@@ -4,32 +4,60 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-async function requireCurrentUser() {
+async function requireCurrentUser(
+  nextPath: "/account/profile" | "/account/deletion-request" = "/account/profile",
+) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/login?status=setup");
 
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) redirect("/login?next=%2Faccount%2Fprofile");
+  if (error || !user) {
+    redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  }
+
   return { supabase, user };
 }
 
 export async function signOutAction() {
   const supabase = await createSupabaseServerClient();
-  if (supabase) await supabase.auth.signOut();
+
+  if (!supabase) redirect("/login?status=setup");
+
+  let signOutFailed = false;
+
+  try {
+    const { error } = await supabase.auth.signOut();
+    signOutFailed = Boolean(error);
+  } catch {
+    signOutFailed = true;
+  }
+
+  if (signOutFailed) {
+    redirect("/account/profile?status=signout-error");
+  }
+
   redirect("/");
 }
 
 export async function updateProfileAction(formData: FormData) {
-  const displayName = String(formData.get("display_name") ?? "").trim();
-  if (!displayName || displayName.length > 80) redirect("/account/profile?status=invalid");
+  const rawDisplayName = formData.get("display_name");
+  const displayName = typeof rawDisplayName === "string" ? rawDisplayName.trim() : "";
+
+  if (!displayName || Array.from(displayName).length > 80) {
+    redirect("/account/profile?status=invalid");
+  }
 
   const { supabase, user } = await requireCurrentUser();
-  const { error } = await supabase
+  const { data: updatedProfile, error } = await supabase
     .from("profiles")
     .update({ display_name: displayName })
-    .eq("id", user.id);
+    .eq("id", user.id)
+    .select("id")
+    .maybeSingle();
 
-  if (error) redirect("/account/profile?status=save-error");
+  if (error || !updatedProfile) {
+    redirect("/account/profile?status=save-error");
+  }
   revalidatePath("/account/profile");
   redirect("/account/profile?status=saved");
 }
@@ -39,7 +67,7 @@ export async function requestAccountDeletionAction(formData: FormData) {
     redirect("/account/deletion-request?status=confirmation-required");
   }
 
-  const { supabase, user } = await requireCurrentUser();
+  const { supabase, user } = await requireCurrentUser("/account/deletion-request");
   const { error } = await supabase
     .from("account_deletion_requests")
     .insert({ user_id: user.id });

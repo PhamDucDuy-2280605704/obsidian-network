@@ -113,3 +113,58 @@ test("Module 2 migration defines and attaches the profile updated_at trigger saf
   assert.ok(triggerIndex > revokeIndex, "trigger must be attached after the function exists");
   assert.match(sql, /new\.updated_at := now\(\)/);
 });
+
+test("password recovery uses PASSWORD_RECOVERY event and does not expose reset form prematurely", async () => {
+  const form = await read("src/components/auth/auth-form.tsx");
+  const resetPage = await read("src/app/reset-password/page.tsx");
+
+  assert.match(form, /onAuthStateChange/);
+  assert.match(form, /PASSWORD_RECOVERY/);
+  assert.match(form, /recoveryReady/);
+  assert.match(form, /new URL\("\/reset-password", window\.location\.origin\)/);
+  assert.match(resetPage, /status === "invalid"/);
+  assert.match(resetPage, /<Suspense/);
+});
+
+test("Auth callback routes failed recovery links to reset-password and disables caching", async () => {
+  const callback = await read("src/app/auth/callback/route.ts");
+
+  assert.match(callback, /nextPath === "\/reset-password"/);
+  assert.match(callback, /\/reset-password\?status=invalid/);
+  assert.match(callback, /\/verify-email\?status=invalid/);
+  assert.match(callback, /Cache-Control", "private, no-store"/);
+});
+
+test("profile update validates Unicode name length and confirms a row was updated", async () => {
+  const actions = await read("src/app/actions/account.ts");
+
+  assert.match(actions, /Array\.from\(displayName\)\.length > 80/);
+  assert.match(actions, /\.select\("id"\)\s*\.maybeSingle\(\)/);
+  assert.match(actions, /error \|\| !updatedProfile/);
+});
+
+test("deletion success feedback is backed by an active database request", async () => {
+  const deletion = await read("src/app/account/deletion-request/page.tsx");
+
+  assert.match(deletion, /!error && activeRequest && params\.status === "requested"/);
+  assert.match(deletion, /!error && activeRequest && params\.status === "already-pending"/);
+  assert.match(deletion, /\.eq\("user_id", user\.id\)/);
+});
+
+test("public Supabase config rejects non-publishable keys and insecure remote URLs", async () => {
+  const env = await read("src/lib/supabase/env.ts");
+
+  assert.match(env, /startsWith\("sb_publishable_"\)/);
+  assert.match(env, /REPLACE\|PLACEHOLDER/i);
+  assert.match(env, /parsed\.protocol !== "https:" && !isLocalHttp/);
+  assert.match(env, /parsed\.username/);
+  assert.match(env, /parsed\.password/);
+});
+
+test("protected route smoke test rejects arbitrary HTTP 200 responses", async () => {
+  const smoke = await read("scripts/smoke-check.mjs");
+
+  assert.match(smoke, /containsLoginRedirect/);
+  assert.match(smoke, /Chưa cấu hình Supabase Local\./);
+  assert.ok(smoke.includes("did not contain the Supabase setup notice or a streamed /login redirect"));
+});

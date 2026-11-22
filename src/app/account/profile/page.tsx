@@ -44,9 +44,14 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
         <section className="account-card" aria-labelledby="profile-title">
           <div className="account-card-heading">
             <div><span className="eyebrow">THÔNG TIN CÁ NHÂN</span><h2 id="profile-title">Hồ sơ tài khoản</h2></div>
-            <span className="account-status">ĐÃ XÁC THỰC PHIÊN</span>
+            <span className="account-status">PHIÊN ĐĂNG NHẬP HỢP LỆ</span>
           </div>
           <p className="account-email">Email: <strong>{user.email ?? "Không có email"}</strong></p>
+          {params.status === "signout-error" && (
+            <p className="auth-feedback auth-feedback--error" role="alert">
+              Chưa thể đăng xuất khỏi phiên này. Hãy thử lại và chỉ đóng trang sau khi đăng xuất thành công.
+            </p>
+          )}
 
           {profileError ? (
             <div className="auth-notice" role="status">
@@ -56,7 +61,7 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
             <form className="auth-form account-profile-form" action={updateProfileAction}>
               <label className="auth-field">
                 <span>Tên hiển thị</span>
-                <input name="display_name" type="text" minLength={1} maxLength={80} defaultValue={profile?.display_name ?? ""} required />
+                <input name="display_name" type="text" minLength={1} maxLength={160} defaultValue={profile?.display_name ?? ""} required />
               </label>
               {params.status === "saved" && <p className="auth-feedback auth-feedback--success" role="status">Đã lưu hồ sơ.</p>}
               {params.status === "invalid" && <p className="auth-feedback auth-feedback--error" role="alert">Tên hiển thị phải có từ 1 đến 80 ký tự.</p>}

@@ -44,23 +44,55 @@ async function check(pathname, expectedStatus = 200) {
   process.stdout.write(`PASS ${pathname} -> ${response.status}\n`);
 }
 
+function containsLoginRedirect(body) {
+  const metaRefresh =
+    /<meta\b[^>]*http-equiv=["']refresh["'][^>]*content=["'][^"']*url=\/login(?:[?&;"'])/i.test(body) ||
+    /<meta\b[^>]*content=["'][^"']*url=\/login(?:[?&;"'])[^>]*http-equiv=["']refresh["']/i.test(body);
+
+  const flightRedirect = /NEXT_REDIRECT;(?:push|replace);\/login(?:[?;"])/i.test(body);
+
+  return metaRefresh || flightRedirect;
+}
+
 async function checkProtected(pathname) {
   const response = await fetch(new URL(pathname, baseUrl), { redirect: "manual" });
-  if (response.status === 200) {
-    const body = await response.text();
-    if (body.length < 100) throw new Error(`${pathname}: empty protected-route response`);
-    process.stdout.write(`PASS ${pathname} -> 200 (local Auth setup state)\n`);
-    return;
-  }
+
   if (response.status === 307 || response.status === 308) {
     const location = response.headers.get("location") ?? "";
+
     if (new URL(location, baseUrl).pathname !== "/login") {
       throw new Error(`${pathname}: unauthenticated redirect did not target /login`);
     }
+
     process.stdout.write(`PASS ${pathname} -> ${response.status} (/login)\n`);
     return;
   }
-  throw new Error(`${pathname}: expected setup page or login redirect, received HTTP ${response.status}`);
+
+  if (response.status === 200) {
+    const body = await response.text();
+
+    if (body.length < 100) {
+      throw new Error(`${pathname}: empty protected-route response`);
+    }
+
+    if (body.includes("Chưa cấu hình Supabase Local.")) {
+      process.stdout.write(`PASS ${pathname} -> 200 (explicit Auth setup notice)\n`);
+      return;
+    }
+
+    if (containsLoginRedirect(body)) {
+      process.stdout.write(`PASS ${pathname} -> 200 (streamed redirect to /login)\n`);
+      return;
+    }
+
+    throw new Error(
+      `${pathname}: HTTP 200 did not contain the Supabase setup notice or a streamed /login redirect`
+    );
+  }
+
+  throw new Error(
+    `${pathname}: expected setup notice or login redirect, received HTTP ${response.status}`
+  );
 }
 
 try {

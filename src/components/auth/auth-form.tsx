@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -20,6 +20,16 @@ function passwordIsStrong(password: string): boolean {
   return password.length >= 10 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password);
 }
 
+const RECOVERY_MARKER_KEY = "obsidian:password-recovery-user";
+
+function clearRecoveryMarker() {
+  try {
+    window.sessionStorage.removeItem(RECOVERY_MARKER_KEY);
+  } catch {
+    // Storage may be unavailable; recovery event remains the primary signal.
+  }
+}
+
 export function AuthForm({
   mode,
   returnTo = "/account/profile",
@@ -30,10 +40,69 @@ export function AuthForm({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [recoveryReady, setRecoveryReady] = useState(mode !== "reset-password");
+
+  useEffect(() => {
+    if (mode !== "reset-password") return;
+
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+
+    let recoveryEventReceived = false;
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session?.user?.id) {
+        recoveryEventReceived = true;
+
+        try {
+          window.sessionStorage.setItem(RECOVERY_MARKER_KEY, session.user.id);
+        } catch {
+          // The current recovery event still enables this mounted form.
+        }
+
+        setRecoveryReady(true);
+        return;
+      }
+
+      if (event === "INITIAL_SESSION") {
+        try {
+          const storedUserId = window.sessionStorage.getItem(RECOVERY_MARKER_KEY);
+          const isSameRecoveryUser = Boolean(
+            session?.user?.id && storedUserId === session.user.id
+          );
+
+          setRecoveryReady(isSameRecoveryUser);
+
+          if (!isSameRecoveryUser) clearRecoveryMarker();
+        } catch {
+          setRecoveryReady(false);
+        }
+
+        return;
+      }
+
+      if (event === "SIGNED_IN" && recoveryEventReceived) return;
+
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        clearRecoveryMarker();
+        setRecoveryReady(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [mode]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFeedback(null);
+
+    if (mode === "reset-password" && !recoveryReady) {
+      setFeedback({
+        kind: "error",
+        text: "Chưa xác nhận được phiên khôi phục mật khẩu. Hãy mở trực tiếp liên kết mới nhất trong email.",
+      });
+      return;
+    }
 
     if (!isSupabaseConfigured()) {
       setFeedback({ kind: "error", text: "Supabase Local chưa được cấu hình. Hãy kiểm tra .env.local." });
@@ -43,7 +112,8 @@ export function AuthForm({
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim().toLowerCase();
     const password = String(form.get("password") ?? "");
-    const displayName = String(form.get("display_name") ?? "").trim();
+    const displayNameValue = form.get("display_name");
+    const displayName = typeof displayNameValue === "string" ? displayNameValue.trim() : "";
     const confirmation = String(form.get("password_confirmation") ?? "");
 
     if ((mode === "register" || mode === "reset-password") && !passwordIsStrong(password)) {
@@ -59,7 +129,7 @@ export function AuthForm({
       return;
     }
 
-    if (mode === "register" && (!displayName || displayName.length > 80)) {
+    if (mode === "register" && (!displayName || Array.from(displayName).length > 80)) {
       setFeedback({ kind: "error", text: "Tên hiển thị phải có từ 1 đến 80 ký tự." });
       return;
     }
@@ -73,6 +143,8 @@ export function AuthForm({
     setPending(true);
     try {
       if (mode === "login") {
+        clearRecoveryMarker();
+
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           setFeedback({ kind: "error", text: "Email hoặc mật khẩu không đúng, hoặc email chưa được xác minh." });
@@ -125,7 +197,7 @@ export function AuthForm({
 
       if (mode === "forgot-password") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: authCallbackUrl("/reset-password"),
+          redirectTo: new URL("/reset-password", window.location.origin).toString(),
         });
         setFeedback({
           kind: error ? "info" : "success",
@@ -144,6 +216,7 @@ export function AuthForm({
         });
         return;
       }
+      clearRecoveryMarker();
       router.replace("/account/profile?password=updated");
       router.refresh();
     } catch {
@@ -157,11 +230,18 @@ export function AuthForm({
 
   return (
     <div className="auth-form-wrap">
+      {mode === "reset-password" && !recoveryReady ? (
+        <div className="auth-notice" role="status">
+          <strong>Chưa phát hiện phiên khôi phục mật khẩu.</strong>
+          <span>Hãy mở trực tiếp liên kết mới nhất trong email khôi phục. Nếu liên kết đã hết hạn, hãy yêu cầu gửi lại.</span>
+          <Link href="/forgot-password">Yêu cầu liên kết mới</Link>
+        </div>
+      ) : (
       <form className="auth-form" onSubmit={handleSubmit}>
         {mode === "register" && (
           <label className="auth-field">
             <span>Tên hiển thị</span>
-            <input name="display_name" type="text" autoComplete="name" minLength={1} maxLength={80} required />
+            <input name="display_name" type="text" autoComplete="name" minLength={1} maxLength={160} required />
           </label>
         )}
 
@@ -213,6 +293,7 @@ export function AuthForm({
                     : "Cập nhật mật khẩu"}
         </button>
       </form>
+      )}
 
       <nav className="auth-form-links" aria-label="Liên kết tài khoản">
         {mode === "login" && (

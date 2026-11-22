@@ -76,8 +76,16 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
               </form>
             </>
           )}
-          {params.status === "requested" && <p className="auth-feedback auth-feedback--success" role="status">Đã ghi nhận yêu cầu xem xét cho <strong>{accountDisplayName}</strong> ({accountEmail}).</p>}
-          {params.status === "already-pending" && <p className="auth-feedback auth-feedback--info" role="status">Bạn đã có một yêu cầu đang được xử lý.</p>}
+          {!error && activeRequest && params.status === "requested" && (
+            <p className="auth-feedback auth-feedback--success" role="status">
+              Đã ghi nhận yêu cầu xem xét cho <strong>{accountDisplayName}</strong> ({accountEmail}).
+            </p>
+          )}
+          {!error && activeRequest && params.status === "already-pending" && (
+            <p className="auth-feedback auth-feedback--info" role="status">
+              Tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}) đã có một yêu cầu đang được xử lý.
+            </p>
+          )}
           {params.status === "confirmation-required" && <p className="auth-feedback auth-feedback--error" role="alert">Hãy xác nhận nội dung trước khi gửi yêu cầu.</p>}
           {params.status === "error" && <p className="auth-feedback auth-feedback--error" role="alert">Chưa thể gửi yêu cầu. Vui lòng thử lại.</p>}
         </section>

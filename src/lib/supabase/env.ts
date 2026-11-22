@@ -10,9 +10,32 @@ export function getSupabasePublicConfig(): SupabasePublicConfig | null {
 
   if (!url || !publishableKey) return null;
 
+  // This browser-facing variable must contain the modern public publishable key,
+  // never a secret/service-role key or an example placeholder.
+  if (
+    !publishableKey.startsWith("sb_publishable_") ||
+    /REPLACE|PLACEHOLDER/i.test(publishableKey)
+  ) {
+    return null;
+  }
+
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+
+    if (
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      return null;
+    }
+
+    const hostname = parsed.hostname.toLowerCase();
+    const isLoopback = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(hostname);
+    const isLocalHttp = parsed.protocol === "http:" && isLoopback;
+
+    if (parsed.protocol !== "https:" && !isLocalHttp) return null;
   } catch {
     return null;
   }

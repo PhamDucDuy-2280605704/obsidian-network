@@ -1174,3 +1174,16 @@ label,
 }
 /* OBSIDIAN MODULE 2 AUTH UI END */
 
+/* Account identity and long Vietnamese/email strings must remain readable on narrow screens. */
+.account-identity-notice,
+.account-identity-notice p,
+.account-identity-notice strong,
+.auth-confirm-row span,
+.account-email strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-identity-notice p {
+  margin: 0;
+}
