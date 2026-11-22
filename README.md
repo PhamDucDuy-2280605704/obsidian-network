@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OBSIDIAN NETWORK
 
-## Getting Started
+OBSIDIAN NETWORK là nền tảng quản lý Workspace, thành viên và quyền truy cập. Tên sản phẩm hiển thị được giữ thống nhất là **OBSIDIAN NETWORK**.
 
-First, run the development server:
+## Trạng thái hiện tại
 
-```bash
+- Module 1 — Public Home và Design System: giao diện công khai, điều hướng, trang thông tin, trang 404, style và responsive.
+- Module 2 — Tài khoản và Xác thực: chưa triển khai backend. `/login` và `/register` hiện là trang thông báo, không có form giả.
+- Dashboard, Workspace Management, Notifications và Admin: chưa triển khai.
+- Supabase: source có cấu hình Local nhưng chưa có migration; không có database backend nghiệp vụ trong source handoff này.
+
+## Quyết định nghiệp vụ đã được duyệt
+
+- Mỗi Workspace chỉ có một Owner; chuyển quyền atomic.
+- Workspace archive và giữ dữ liệu; không auto physical-delete trong release hiện tại.
+- Invitation hết hạn sau 7 ngày.
+- Xóa tài khoản bằng request và quy trình review/fulfil có kiểm soát, không xóa ngay khi submit.
+
+Đây là quyết định ở tầng thiết kế; không phải các tính năng đã được triển khai.
+
+## Yêu cầu
+
+- Node.js 24 LTS hoặc phiên bản tương thích với Next.js 16.
+- npm tương thích với `package-lock.json`.
+
+## Chạy trên Windows PowerShell
+
+```powershell
+Set-Location 'D:\Works\Projects\obsidian-network'
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Kiểm tra
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:smoke
+npm audit
+npm ls eslint eslint-config-next eslint-plugin-import eslint-plugin-jsx-a11y eslint-plugin-react
+```
 
-## Learn More
+`npm run test:smoke` chạy sau khi build thành công và tự khởi động production server cục bộ để kiểm tra các trang công khai.
 
-To learn more about Next.js, take a look at the following resources:
+## Cấu trúc chính
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```text
+src/
+  app/
+  components/
+docs/
+scripts/
+supabase/
+tests/
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Nguyên tắc apply
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Dùng full-source ZIP trực tiếp trên thư mục dự án chính sau khi tạo backup. Giữ `.git`, `.env.local` và secrets hiện có; không chạy Git, Supabase Remote hoặc Vercel deployment tự động. Xem `docs/ZIP-APPLY.md` để áp dụng và chạy QA.

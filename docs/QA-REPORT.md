@@ -1,0 +1,68 @@
+# QA Report — OBSIDIAN NETWORK source handoff
+
+## Phạm vi source
+
+Archive đầu vào có Module 1 Public Home, các route công khai, design tokens, smoke script, unit test, docs và Supabase Local config/seed placeholder. Module 2–6 chưa triển khai. Lượt chỉnh hiện tại thay đổi tài liệu thiết kế và handoff; không thay đổi TypeScript/TSX, package dependencies, lockfile, SQL migration hoặc Supabase config.
+
+## Kết quả QA đã được người dùng báo cáo trên staging (21/11/2026)
+
+| Lệnh | Trạng thái | Ghi chú |
+|---|---|---|
+| `npm ci` trên lockfile trong lượt đóng gói | BLOCKED | Đã thử clean install nhưng npm registry trả `EAI_AGAIN` khi phân giải `registry.npmjs.org`; lệnh timeout sau 120 giây và không tạo `node_modules`. Không thể kết luận dependency install PASS/FAIL từ lần thử này. |
+| `npm run lint` | PASS | Người dùng chạy sau khi khôi phục ESLint 10.15.0. |
+| `npm run typecheck` | PASS | Người dùng chạy trên staging. |
+| `npm test` | PASS | 8/8 tests. |
+| `npm run build` | PASS | Next.js 16.4.6/Turbopack; build hoàn tất và prerender các route công khai. |
+| `npm run test:smoke` | PASS | 6/6 checks: 5 route công khai trả 200, route không tồn tại trả 404. |
+| `npm audit` | PASS | 0 vulnerabilities theo output người dùng báo cáo. |
+| `npm ls eslint eslint-config-next eslint-plugin-import eslint-plugin-jsx-a11y eslint-plugin-react` | FAIL/WARNING — cần xử lý | Peer dependency tree báo `invalid` do các plugin ESLint trong dependency tree chưa khai báo peer range tương thích ESLint 10; không dùng `--force` hoặc `--legacy-peer-deps` để che vấn đề. |
+
+Các trạng thái ở trên là bằng chứng do người dùng cung cấp cho source staging trước lần cập nhật tài liệu này, không phải test run lại trong lượt đóng gói này. Vì lần sửa hiện tại chỉ thay Markdown/docs, không có thay đổi runtime dự kiến; tuy nhiên cần chạy lại QA sau khi apply gói để xác minh đúng working tree.
+
+## Trạng thái kiểm tra trong lượt đóng gói
+
+- Archive integrity/listing: PASS — libarchive đọc hết archive, 25,155 entries.
+- Source extraction: PASS — trích xuất 57 file project-owned; loại bỏ `.git`, `.next`, `node_modules`, cache và environment secrets.
+- Static documentation validation: PASS — 57 file trong working source, 22 Markdown files, UTF-8 hợp lệ, code fences cân bằng, không có replacement character.
+- `npm test`: PASS — 8/8 tests trên source đã cập nhật tài liệu, Node.js 22.16.0.
+- `npm ci`: BLOCKED — registry DNS `EAI_AGAIN`; timeout sau 120 giây, không tạo `node_modules`.
+- Lint/typecheck/build/smoke/audit: NOT RUN trong lượt này vì dependency chưa cài được do lỗi DNS registry.
+- Tài liệu quyết định nghiệp vụ: cập nhật trực tiếp trên source gốc.
+- Supabase migration/RLS tests: NOT RUN; không có migration mới và không kết nối remote.
+- Browser visual QA (desktop/tablet/mobile): NOT RUN trong lượt này.
+
+## Những điểm cần đóng trước khi gọi là release-ready
+
+1. Clean `npm ci` trên package-lock được đóng gói và giải quyết peer dependency tree ESLint; không tự đổi version khi chưa xác minh tương thích.
+2. Chạy đầy đủ lệnh QA trong `ZIP-APPLY.md` trên staging.
+3. Kiểm tra UI thực tế ở desktop/tablet/mobile, Vietnamese long strings, overflow, focus và keyboard.
+4. Khi triển khai Module 2–6: hoàn thiện migrations, RLS/pgTAP, Auth, Workspace, notification, account deletion workflow và security tests trên Supabase Local.
+5. Đo performance thật; các target LCP/INP/CLS trong Performance Plan không phải số đo hiện tại.
+
+Không coi Module 1 QA là nghiệm thu toàn bộ sản phẩm; không có production deploy/database verification trong report này.
+
+
+## Runtime finding sau khi áp dụng source — 22/11/2026
+
+Người dùng chạy `npm run dev` trên thư mục chính và ghi nhận dev server khởi động nhưng route `/` trả HTTP 500 khi xử lý `src/app/globals.css`. Stack trace cho thấy Tailwind Node package cố nạp `@tailwindcss/turbopack/dist/index.js`, nhưng entrypoint không được tìm thấy.
+
+### Root cause đã xác định từ source
+
+- `next.config.ts` cấu hình custom Turbopack CSS loader `@tailwindcss/turbopack` cho mọi file `*.css`.
+- Dự án dùng Tailwind CSS 4.3.3 nhưng chưa có `postcss.config.mjs` và chưa cấu hình `@tailwindcss/postcss`.
+- Next.js 16/Turbopack có xử lý CSS tích hợp sẵn; Tailwind CSS 4 hướng dẫn tích hợp Next.js thông qua `@tailwindcss/postcss` và PostCSS config, không cần custom loader Turbopack.
+
+### Sửa trong full source này
+
+- Gỡ `@tailwindcss/turbopack` khỏi `package.json` và `package-lock.json`.
+- Thêm `@tailwindcss/postcss@4.3.3` và `postcss@8.5.23` làm dev dependencies.
+- Thêm `postcss.config.mjs` sử dụng plugin `@tailwindcss/postcss`.
+- Gỡ custom CSS loader rules khỏi `next.config.ts`; giữ nguyên `cacheComponents` và `partialPrefetching`.
+- Giữ nguyên nội dung `src/app/globals.css` và toàn bộ thiết kế giao diện.
+
+### Trạng thái xác minh
+
+- Source/config/lockfile consistency: PASS — kiểm tra tĩnh JSON và package entries.
+- `npm test`: cần chạy lại sau khi áp dụng full source.
+- `npm ci`, `npm run dev`, HTTP route `/`, `npm run build`, smoke test: NOT RUN trong môi trường đóng gói này; cần xác nhận trên máy Windows của người dùng.
+- Không tuyên bố lỗi runtime đã được chứng minh khắc phục cho đến khi người dùng chạy `npm ci` và `npm run dev` thành công.

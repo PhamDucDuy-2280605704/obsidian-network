@@ -1,0 +1,1 @@
+-- OBSIDIAN NETWORK local development seed data.
