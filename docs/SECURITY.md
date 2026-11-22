@@ -16,3 +16,19 @@ Module Public Home hiện không xử lý thông tin đăng nhập, không có f
 - Không thu thập dữ liệu không cần thiết; không bật analytics bên thứ ba mặc định.
 
 Các mục trên cần được triển khai và kiểm thử trong module tương ứng trước khi được mô tả là tính năng đã hoạt động. Chi tiết retention, anonymization, deletion và backup phải được phê duyệt trước migration/production.
+
+<!-- OBSIDIAN MODULE 2 SECURITY START -->
+
+## Authentication implementation controls
+
+- Dùng cookie-backed SSR/PKCE; Proxy refresh session với `getClaims()`, protected Server Components xác minh user bằng `getUser()` trước khi đọc dữ liệu.
+- Callback chỉ chấp nhận các destination nội bộ cố định; không dùng query `next` tùy ý làm open redirect.
+- Password không lưu trong source/database public; chỉ gửi trực tiếp tới Supabase Auth qua SDK.
+- User metadata chỉ chứa display name; không dùng metadata do user chỉnh sửa để quyết định role hoặc quyền truy cập.
+- Browser chỉ dùng Supabase publishable key. Không có service/secret key trong client, `NEXT_PUBLIC_` hoặc repository.
+- Profile policy giới hạn SELECT/UPDATE theo `auth.uid()`; account deletion request policy giới hạn SELECT/INSERT theo `auth.uid()`. Client không được UPDATE/DELETE request hoặc tự chuyển status sang fulfilled.
+- Auth pages và account pages không được index. Auth callback dùng `Cache-Control: private, no-store`; cookie refresh headers từ `@supabase/ssr` được giữ trên Proxy response. Protected Server Components xác minh bằng cookies nên không được đưa vào static/shared cache.
+- Email confirmation bật trong Supabase Local; reset password yêu cầu PKCE recovery session.
+
+Module 2 chưa được nghiệm thu cho tới khi migration chạy trên Local, pgTAP RLS test đạt và xác minh email qua Mailpit.
+<!-- OBSIDIAN MODULE 2 SECURITY END -->

@@ -42,3 +42,15 @@ Desktop/tablet/mobile 320px; Vietnamese long strings, long email/name; keyboard/
 ## An toàn môi trường
 
 Chỉ dùng Supabase Local; kiểm tra project target trước lệnh ghi/reset. Không chạy test/reset trên Remote/Production.
+
+<!-- OBSIDIAN MODULE 2 AUTH TESTS START -->
+
+## Module 2 Auth acceptance tests
+
+- Static tests xác minh browser/server SSR clients, Proxy `getClaims`, PKCE callback, redirect allowlist, không role metadata và không dùng service key.
+- `npm test`: chạy kiểm tra cấu trúc Auth và test Module 1 hiện có.
+- `npm run test:smoke`: kiểm tra public Auth routes, account setup state hoặc redirect login khi chưa có session.
+- Supabase Local: đăng ký email mới; xác minh qua Mailpit; đăng nhập sai/đúng; logout; yêu cầu reset; mở link reset; đặt mật khẩu mới; thử link cũ/hết hạn.
+- pgTAP `supabase/tests/auth_rls.test.sql`: phải chạy sau migration trên Local; xác minh user A không đọc/sửa profile hoặc deletion request của user B, không tự fulfil request.
+- Không test hoặc reset Supabase Remote/Production.
+<!-- OBSIDIAN MODULE 2 AUTH TESTS END -->

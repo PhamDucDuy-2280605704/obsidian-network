@@ -1,18 +1,36 @@
 import type { Metadata } from "next";
-import { InfoPage } from "@/components/site/info-page";
+import { Suspense } from "react";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { AuthForm } from "@/components/auth/auth-form";
+import { safeInternalPath } from "@/lib/auth/redirects";
 
 export const metadata: Metadata = {
   title: "Đăng nhập",
   robots: { index: false, follow: false },
 };
 
-export default function LoginPage() {
+type LoginPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+async function LoginContent({ searchParams }: LoginPageProps) {
+  const params = await searchParams;
+  const nextValue = typeof params.next === "string" ? params.next : undefined;
+  const returnTo = safeInternalPath(nextValue, "/account/profile");
+
   return (
-    <InfoPage
+    <AuthShell
       eyebrow="TÀI KHOẢN / ĐĂNG NHẬP"
-      title="Luồng đăng nhập đang được chuẩn bị."
-      description="Màn hình xác thực sẽ được hoàn thiện cùng Module Tài khoản và Xác thực, bao gồm quản lý phiên và các trạng thái bảo mật cần thiết."
-      note="Hiện chưa có form đăng nhập hoạt động. Không nhập hoặc gửi thông tin tài khoản trên trang này."
-    />
+      title="Chào mừng trở lại."
+      description="Đăng nhập để tiếp tục đến không gian làm việc của bạn."
+    >
+      <AuthForm mode="login" returnTo={returnTo} />
+    </AuthShell>
+  );
+}
+
+export default function LoginPage(props: LoginPageProps) {
+  return (
+    <Suspense fallback={<AuthShell eyebrow="TÀI KHOẢN / ĐĂNG NHẬP" title="Đang tải đăng nhập." description="Đang chuẩn bị biểu mẫu xác thực an toàn." />}>
+      <LoginContent searchParams={props.searchParams} />
+    </Suspense>
   );
 }

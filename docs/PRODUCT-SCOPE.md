@@ -27,7 +27,14 @@ Không triển khai chat/DM, task management, Kanban, calendar, Gantt, goals, do
 ## Trạng thái trong source hiện tại
 
 - Module 1: giao diện và public routes đã có trong source.
-- Module 2: `/login` và `/register` chỉ là trang thông báo trạng thái; chưa có form xác thực hoặc kết nối Supabase.
+- Module 2: email/password Auth, email verification, password recovery, SSR session, profile và account deletion request đã có trong source; migration/RLS cần apply và test trên Supabase Local.
 - Module 3–6: chưa triển khai.
-- Chưa có database, migration hoặc API nghiệp vụ trong source này.
+- Module 2 có migration profiles/account_deletion_requests được tạo nhưng chưa apply; các module nghiệp vụ còn lại chưa có migration/API.
 - Các quyết định nghiệp vụ ở trên đã được ghi vào thiết kế; không có nghĩa các luồng đã hoạt động.
+
+<!-- OBSIDIAN MODULE 2 STATUS START -->
+
+## Trạng thái Module 2
+
+Source hiện có luồng email/password Auth, email verification, password recovery, server-side session, trang profile và request xóa tài khoản. Database migration/RLS đã được tạo nhưng cần người dùng apply và test trên Supabase Local; chưa được coi là hoàn tất cho tới khi bước này PASS.
+<!-- OBSIDIAN MODULE 2 STATUS END -->

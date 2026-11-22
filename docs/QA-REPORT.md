@@ -66,3 +66,36 @@ Người dùng chạy `npm run dev` trên thư mục chính và ghi nhận dev s
 - `npm test`: cần chạy lại sau khi áp dụng full source.
 - `npm ci`, `npm run dev`, HTTP route `/`, `npm run build`, smoke test: NOT RUN trong môi trường đóng gói này; cần xác nhận trên máy Windows của người dùng.
 - Không tuyên bố lỗi runtime đã được chứng minh khắc phục cho đến khi người dùng chạy `npm ci` và `npm run dev` thành công.
+
+<!-- OBSIDIAN MODULE 2 QA STATUS START -->
+
+## Module 2 — Auth handoff status
+
+- Source checks được thêm cho SSR client, Proxy/PKCE callback, Auth forms, protected account routes và policy/migration.
+- Script chạy lại `npm ci`, lint, typecheck, unit tests, build, smoke, audit và direct dependency check.
+- Supabase migration được tạo nhưng không áp dụng tự động. pgTAP RLS tests và thao tác email qua Mailpit là NOT RUN cho tới khi người dùng khởi động/restart Supabase Local và apply migration.
+- Không có remote DB, production email, Vercel deployment hoặc Git operation trong phần triển khai này.
+<!-- OBSIDIAN MODULE 2 QA STATUS END -->
+
+<!-- OBSIDIAN MODULE 2 COMPILE FIX QA START -->
+## Module 2 source correction — 22/11/2026
+
+- Fixed missing AuthForm imports on register, forgot-password and reset-password pages.
+- Made AuthShell children optional so Suspense fallback shells type-check without children.
+- Repaired the un-applied migration: define set_profile_updated_at() before revoking execution and attach its trigger to profiles.
+- Added unit guards for the compile defects and added three public Auth routes to production smoke checks.
+
+| Check | Result |
+|---|---|
+| ESLint | PASS |
+| TypeScript | PASS |
+| Unit tests | PASS |
+| Production build | PASS |
+| Production smoke tests | PASS |
+| Security audit | PASS |
+| Direct dependencies | PASS |
+| Clean dependency install | PASS - npm ci passed in the immediately preceding Module 2 run; no package files changed by this correction |
+| Supabase Local migration/RLS tests | NOT RUN - migration must be reviewed and then applied to Local |
+
+The migration remains un-applied. Supabase Local Auth/email and pgTAP tests remain pending review and local application.
+<!-- OBSIDIAN MODULE 2 COMPILE FIX QA END -->

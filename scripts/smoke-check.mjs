@@ -44,13 +44,37 @@ async function check(pathname, expectedStatus = 200) {
   process.stdout.write(`PASS ${pathname} -> ${response.status}\n`);
 }
 
+async function checkProtected(pathname) {
+  const response = await fetch(new URL(pathname, baseUrl), { redirect: "manual" });
+  if (response.status === 200) {
+    const body = await response.text();
+    if (body.length < 100) throw new Error(`${pathname}: empty protected-route response`);
+    process.stdout.write(`PASS ${pathname} -> 200 (local Auth setup state)\n`);
+    return;
+  }
+  if (response.status === 307 || response.status === 308) {
+    const location = response.headers.get("location") ?? "";
+    if (new URL(location, baseUrl).pathname !== "/login") {
+      throw new Error(`${pathname}: unauthenticated redirect did not target /login`);
+    }
+    process.stdout.write(`PASS ${pathname} -> ${response.status} (/login)\n`);
+    return;
+  }
+  throw new Error(`${pathname}: expected setup page or login redirect, received HTTP ${response.status}`);
+}
+
 try {
   await waitForServer();
   await check("/");
   await check("/login");
   await check("/register");
+  await check("/forgot-password");
+  await check("/reset-password");
+  await check("/verify-email");
   await check("/privacy-policy");
   await check("/terms-of-use");
+  await checkProtected("/account/profile");
+  await checkProtected("/account/deletion-request");
   await check("/not-a-real-route", 404);
 } catch (error) {
   process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);

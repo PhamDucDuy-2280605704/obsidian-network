@@ -1099,3 +1099,78 @@ label,
   }
 }
 /* OBSIDIAN NETWORK TYPOGRAPHY CLARITY END */
+
+
+/* OBSIDIAN MODULE 2 AUTH UI START */
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  align-items: center;
+  padding: 72px 20px;
+  background:
+    radial-gradient(ellipse at 78% 16%, rgba(212, 181, 139, .12), transparent 34%),
+    linear-gradient(145deg, #0b0d10, #11161c 72%, #0c0f13);
+  color: #f2f4f6;
+}
+
+.auth-shell {
+  width: min(100%, 520px);
+  margin-inline: auto;
+  padding: clamp(26px, 5vw, 46px);
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(255,255,255,.012)), #14191f;
+  box-shadow: 0 28px 70px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.07);
+}
+
+.auth-brand { display: inline-flex; margin-bottom: 32px; }
+.auth-shell > .eyebrow { display: flex; margin-bottom: 12px; }
+.auth-title { margin: 0; color: #f2f4f6; font-size: var(--on-size-section-title, 36px); font-weight: 700; line-height: 1.2; letter-spacing: normal; }
+.auth-description { margin: 12px 0 28px; color: #bdc6cf; font-size: var(--on-size-body, 16px); line-height: 1.7; }
+.auth-form-wrap { display: grid; gap: 20px; }
+.auth-form { display: grid; gap: 16px; }
+.auth-field { display: grid; gap: 8px; color: #e6e9ec; font-size: var(--on-size-support, 14px); font-weight: 600; }
+.auth-field input {
+  width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid rgba(255,255,255,.18);
+  border-radius: 5px; background: #0e1217; color: #f4f6f7; font: inherit; font-weight: 400; outline: none;
+}
+.auth-field input:focus { border-color: #d4b58b; box-shadow: 0 0 0 3px rgba(212,181,139,.15); }
+.auth-field small { color: #aeb8c2; font-size: var(--on-size-caption, 12px); font-weight: 400; line-height: 1.55; }
+.auth-submit { width: 100%; margin-top: 4px; }
+.auth-feedback, .auth-notice { margin: 0; padding: 12px 14px; border: 1px solid rgba(255,255,255,.14); border-radius: 5px; font-size: var(--on-size-support, 14px); line-height: 1.6; }
+.auth-feedback--success { border-color: rgba(129,175,137,.35); background: rgba(80,140,92,.1); color: #d7efda; }
+.auth-feedback--error { border-color: rgba(207,120,112,.4); background: rgba(155,65,58,.1); color: #ffd8d3; }
+.auth-feedback--info, .auth-notice { border-color: rgba(212,181,139,.3); background: rgba(212,181,139,.07); color: #e4d4bd; }
+.auth-notice { display: grid; gap: 7px; }
+.auth-notice code { color: #f5d8aa; }
+.auth-form-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: #bdc6cf; font-size: var(--on-size-support, 14px); line-height: 1.6; }
+.auth-form-links a, .auth-back-link a { color: #e1c59e; text-decoration: underline; text-underline-offset: 3px; }
+.auth-back-link { margin-top: 28px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.1); color: #aeb8c2; font-size: var(--on-size-support, 14px); }
+.account-page { min-height: 100vh; padding: 82px 0 110px; background: linear-gradient(145deg, #0b0d10, #11161c 72%, #0c0f13); color: #f2f4f6; }
+.account-container { display: grid; gap: 24px; max-width: 880px; }
+.account-heading { margin-bottom: 8px; }
+.account-heading h1 { margin: 12px 0; font-size: var(--on-size-section-title, 36px); font-weight: 700; line-height: 1.2; }
+.account-heading p, .account-card > p { color: #bdc6cf; font-size: var(--on-size-body, 16px); line-height: 1.7; }
+.account-card { padding: clamp(22px, 4vw, 34px); border: 1px solid rgba(255,255,255,.15); border-radius: 9px; background: #14191f; box-shadow: 0 16px 44px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.06); }
+.account-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.account-card-heading h2 { margin: 7px 0 0; font-size: var(--on-size-card-title, 18px); font-weight: 700; }
+.account-status { padding: 6px 9px; border: 1px solid rgba(212,181,139,.32); color: #e1c59e; font-size: var(--on-size-caption, 12px); font-weight: 600; text-transform: uppercase; }
+.account-email { margin: 0 0 20px; }
+.account-email strong { color: #f4f6f7; font-weight: 600; }
+.account-profile-form { max-width: 480px; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.deletion-request-form { margin-top: 20px; }
+.auth-confirm-row { display: flex; align-items: flex-start; gap: 11px; color: #d4dbe2; font-size: var(--on-size-support, 14px); line-height: 1.6; }
+.auth-confirm-row input { width: 17px; height: 17px; flex: 0 0 auto; margin-top: 2px; accent-color: #d4b58b; }
+@media (max-width: 600px) {
+  .auth-page { padding: 28px 14px; }
+  .auth-shell { padding: 24px 20px; }
+  .account-page { padding: 46px 0 72px; }
+  .account-card-heading { align-items: flex-start; flex-direction: column; }
+  .account-actions { align-items: stretch; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-field input { scroll-behavior: auto; }
+}
+/* OBSIDIAN MODULE 2 AUTH UI END */
+

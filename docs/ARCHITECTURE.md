@@ -58,3 +58,18 @@ Các thư mục này sẽ được thêm khi module cần dùng, không tạo s�
 - Phải hoàn thiện Auth/RBAC và migration/RLS trước các trang nghiệp vụ phụ thuộc.
 
 Chi tiết schema, flow, role và security nằm trong `TARGET-ARCHITECTURE.md`, `ERD.md`, `BUSINESS-FLOWS.md`, `RBAC-MATRIX.md` và `THREAT-MODEL.md`.
+
+<!-- OBSIDIAN MODULE 2 ARCHITECTURE START -->
+
+## Module 2 — Authentication đã được triển khai trong source
+
+- `src/lib/supabase/client.ts`: browser client qua `@supabase/ssr`.
+- `src/lib/supabase/server.ts`: server client dùng async `cookies()`.
+- `src/proxy.ts`: refresh phiên theo request bằng `auth.getClaims()`; không dùng `getSession()` làm ranh giới bảo mật.
+- `src/app/auth/callback/route.ts`: đổi PKCE code và chỉ redirect tới route nội bộ được allowlist.
+- `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`: các luồng Supabase Auth thực.
+- `/account/profile`, `/account/deletion-request`: Server Components kiểm tra `auth.getUser()` trước khi đọc dữ liệu cá nhân.
+- Mọi thay đổi profile/request đi qua RLS; không dùng `service_role` trong ứng dụng.
+
+Migration Auth được tạo trong `supabase/migrations/` nhưng không tự apply. Chỉ đánh dấu Module 2 hoàn tất sau khi áp dụng và test trên Supabase Local.
+<!-- OBSIDIAN MODULE 2 ARCHITECTURE END -->

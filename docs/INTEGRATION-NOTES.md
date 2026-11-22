@@ -32,3 +32,19 @@ Không chạy Git, không thay remote, không kết nối/ghi Supabase Remote, k
 ## Runtime fix — 22/11/2026
 
 Sau khi người dùng chạy `npm run dev`, `/` trả 500 do custom loader `@tailwindcss/turbopack` không nạp được `dist/index.js`. Đã thay bằng cấu hình Tailwind CSS 4 qua `@tailwindcss/postcss` theo tài liệu chính thức Tailwind/Next.js. Cần xác minh bằng `npm ci`, `npm run dev`, mở `http://localhost:3000`, rồi chạy lại lint/typecheck/tests/build/smoke/audit.
+
+<!-- OBSIDIAN MODULE 2 INTEGRATION START -->
+
+## Module 2 Auth implementation
+
+Email/password Auth, SSR cookie sessions, PKCE callback, profile and account deletion request routes have been added to source. The database migration is generated but has not been applied. Supabase Local/Mailpit verification remains pending; no Remote or production operation was performed.
+<!-- OBSIDIAN MODULE 2 INTEGRATION END -->
+
+<!-- OBSIDIAN MODULE 2 COMPILE FIX START -->
+## Module 2 source correction — 22/11/2026
+
+- AuthForm imports were added to all AuthForm page consumers.
+- AuthShell now accepts empty children for request-time Suspense fallback shells.
+- The pending migration now defines the profiles.updated_at trigger function before revoking direct execution and attaches its trigger.
+- No database migration was applied in this correction. Local Auth/RLS/Mailpit verification remains a separate acceptance gate.
+<!-- OBSIDIAN MODULE 2 COMPILE FIX END -->

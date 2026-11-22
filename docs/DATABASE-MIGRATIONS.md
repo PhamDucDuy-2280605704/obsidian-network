@@ -38,3 +38,16 @@ Còn mở trước khi tạo migration: slug mutability/canonicalization; invita
 - UPDATE policy cần cả điều kiện đọc/`USING` và ghi/`WITH CHECK`.
 - Mọi function nhạy cảm phải review `SECURITY INVOKER`/`DEFINER`, `search_path`, grants và validation `auth.uid()`; tránh `SECURITY DEFINER` nếu không cần.
 - Không tạo seed giả hoặc credential mẫu có thể bị hiểu là production.
+
+<!-- OBSIDIAN MODULE 2 MIGRATION STATUS START -->
+
+## Module 2 Auth migration
+
+Migration `profiles_and_account_deletion_requests` được tạo bằng `supabase migration new` và nằm trong `supabase/migrations/`.
+
+- `profiles`: Auth user profile, trigger tạo display name, RLS SELECT/UPDATE own row.
+- `account_deletion_requests`: user chỉ INSERT/SELECT request của mình; status do trusted admin path trong module sau quản lý; unique index chặn nhiều request đang mở.
+- `supabase/tests/auth_rls.test.sql`: pgTAP kiểm tra profile isolation, own-row update, own request insert và cross-user denial.
+
+Script Module 2 không chạy `db reset`, `migration up`, `db push` hoặc bất kỳ lệnh remote nào. Trước khi apply cần xác nhận `npx supabase status` chỉ Local và kiểm tra migration list; apply/test RLS theo CLI help của Supabase CLI đang cài.
+<!-- OBSIDIAN MODULE 2 MIGRATION STATUS END -->

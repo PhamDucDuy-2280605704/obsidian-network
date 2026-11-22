@@ -40,11 +40,15 @@ test("các đường dẫn điều hướng công khai đều có page", async (
   }
 });
 
-test("trang login và register không giả lập biểu mẫu xác thực", async () => {
+test("login và register dùng form Supabase Auth thực", async () => {
   const login = await read("src/app/login/page.tsx");
   const register = await read("src/app/register/page.tsx");
-  assert.match(login, /chưa có form đăng nhập hoạt động/i);
-  assert.match(register, /chưa có form đăng ký hoạt động/i);
+  const form = await read("src/components/auth/auth-form.tsx");
+  assert.match(login, /AuthForm mode="login"/);
+  assert.match(register, /AuthForm mode="register"/);
+  assert.match(form, /signInWithPassword/);
+  assert.match(form, /signUp\(/);
+  assert.match(form, /href="\/verify-email"/);
 });
 
 test("robots không cho index khu vực tài khoản và riêng tư", async () => {

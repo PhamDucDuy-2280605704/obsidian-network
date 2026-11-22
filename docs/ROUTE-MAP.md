@@ -46,3 +46,19 @@
 - Không thêm route cho Chat, Tasks, Calendar, Goals, Documents, AI, Webhooks, PWA hoặc tính năng ngoài phạm vi.
 
 Đây là route map mục tiêu; các route trên ngoài Module 1 chưa được triển khai.
+
+<!-- OBSIDIAN MODULE 2 ROUTES START -->
+
+## Module 2 route implementation
+
+| Route | Trạng thái hiện tại | Bảo vệ |
+|---|---|---|
+| `/login` | Email/password sign-in | Public, noindex |
+| `/register` | Sign-up và email confirmation | Public, noindex |
+| `/forgot-password` | Gửi reset email | Public, noindex |
+| `/reset-password` | Cập nhật mật khẩu từ recovery session | Public route, yêu cầu recovery session hợp lệ khi submit |
+| `/verify-email` | Hướng dẫn xác minh email | Public, noindex |
+| `/auth/callback` | PKCE exchange; redirect cố định | Callback, no-store |
+| `/account/profile` | Xem/cập nhật profile của user hiện tại | Server `getUser()` + RLS |
+| `/account/deletion-request` | Gửi/xem request của user hiện tại | Server `getUser()` + RLS |
+<!-- OBSIDIAN MODULE 2 ROUTES END -->

@@ -5,7 +5,7 @@ OBSIDIAN NETWORK là nền tảng quản lý Workspace, thành viên và quyền
 ## Trạng thái hiện tại
 
 - Module 1 — Public Home và Design System: giao diện công khai, điều hướng, trang thông tin, trang 404, style và responsive.
-- Module 2 — Tài khoản và Xác thực: chưa triển khai backend. `/login` và `/register` hiện là trang thông báo, không có form giả.
+- Module 2 — Tài khoản và Xác thực: email/password Auth, xác minh email, recovery, SSR session và trang tài khoản đã có trong source; migration/RLS Local vẫn cần apply/test.
 - Dashboard, Workspace Management, Notifications và Admin: chưa triển khai.
 - Supabase: source có cấu hình Local nhưng chưa có migration; không có database backend nghiệp vụ trong source handoff này.
 
@@ -62,3 +62,10 @@ tests/
 ## Nguyên tắc apply
 
 Dùng full-source ZIP trực tiếp trên thư mục dự án chính sau khi tạo backup. Giữ `.git`, `.env.local` và secrets hiện có; không chạy Git, Supabase Remote hoặc Vercel deployment tự động. Xem `docs/ZIP-APPLY.md` để áp dụng và chạy QA.
+
+<!-- OBSIDIAN MODULE 2 README STATUS START -->
+
+## Module 2 — Tài khoản và Xác thực
+
+Source hiện đã có luồng email/password, xác minh email, reset password, session SSR, profile cá nhân và request xóa tài khoản có kiểm soát. Xem `docs/AUTHENTICATION.md` để cấu hình Local. Cần apply migration và chạy pgTAP trên Supabase Local trước khi đánh dấu Auth hoàn tất.
+<!-- OBSIDIAN MODULE 2 README STATUS END -->
