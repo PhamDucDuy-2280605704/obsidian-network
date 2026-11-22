@@ -53,12 +53,18 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
             </p>
           )}
 
+          {params.status === "session-changed" && (
+            <p className="auth-feedback auth-feedback--error" role="alert">
+              PhiÃªn Ä‘Äƒng nháº­p Ä‘Ã£ thay Ä‘á»•i ká»ƒ tá»« khi trang Ä‘Æ°á»£c táº£i. Thao tÃ¡c chÆ°a Ä‘Æ°á»£c thá»±c hiá»‡n. HÃ£y táº£i láº¡i trang vÃ  kiá»ƒm tra tÃ i khoáº£n hiá»‡n táº¡i.
+            </p>
+          )}
           {profileError ? (
             <div className="auth-notice" role="status">
               Chưa đọc được hồ sơ. Hãy xác nhận migration Module 2 đã được áp dụng trên Supabase Local và thử tải lại.
             </div>
           ) : (
             <form className="auth-form account-profile-form" action={updateProfileAction}>
+              <input type="hidden" name="expected_user_id" value={user.id} />
               <label className="auth-field">
                 <span>Tên hiển thị</span>
                 <input name="display_name" type="text" minLength={1} maxLength={160} defaultValue={profile?.display_name ?? ""} required />
@@ -74,7 +80,9 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
 
         <section className="account-actions" aria-label="Bảo mật tài khoản">
           <Link className="button button--outline" href="/account/deletion-request">Yêu cầu xóa tài khoản</Link>
-          <form action={signOutAction}><button className="button button--outline" type="submit">Đăng xuất</button></form>
+          <form action={signOutAction}>
+            <input type="hidden" name="expected_user_id" value={user.id} />
+            <button className="button button--outline" type="submit">Đăng xuất</button></form>
         </section>
       </div>
     </main>

@@ -168,3 +168,65 @@ test("protected route smoke test rejects arbitrary HTTP 200 responses", async ()
   assert.match(smoke, /Chưa cấu hình Supabase Local\./);
   assert.ok(smoke.includes("did not contain the Supabase setup notice or a streamed /login redirect"));
 });
+
+test("account forms submit their rendered user ID and reject stale-session actions", async () => {
+  const actions = await read("src/app/actions/account.ts");
+  const profile = await read("src/app/account/profile/page.tsx");
+  const deletion = await read("src/app/account/deletion-request/page.tsx");
+
+  assert.match(actions, /export async function signOutAction\(formData: FormData\)/);
+  assert.match(actions, /export async function updateProfileAction\(formData: FormData\)/);
+  assert.match(actions, /export async function requestAccountDeletionAction\(formData: FormData\)/);
+
+  assert.equal(
+    [...actions.matchAll(/formData\.get\("expected_user_id"\)\s*!==\s*user\.id/g)].length,
+    3,
+    "Sign out, profile update and deletion request must verify the rendered user ID",
+  );
+
+  const expectedUserField = /<input type="hidden" name="expected_user_id" value=\{user\.id\} \/>/g;
+  assert.equal(
+    [...profile.matchAll(expectedUserField)].length,
+    2,
+    "Profile update and sign-out forms must submit the rendered user ID",
+  );
+  assert.equal(
+    [...deletion.matchAll(expectedUserField)].length,
+    1,
+    "Deletion request form must submit the rendered user ID",
+  );
+
+  assert.match(profile, /status === "session-changed"/);
+  assert.match(deletion, /status === "session-changed"/);
+});
+
+test("profile backfill migration creates missing Auth profiles without overwriting existing names", async () => {
+  const migrationDir = path.join(root, "supabase", "migrations");
+  const names = await readdir(migrationDir);
+  const migrationNames = names.filter((name) => /^\d{14}_backfill_existing_user_profiles\.sql$/.test(name));
+
+  assert.equal(migrationNames.length, 1, "Exactly one profile backfill migration must exist");
+
+  const sql = await readFile(path.join(migrationDir, migrationNames[0]), "utf8");
+  assert.match(sql, /insert into public\.profiles\s*\(\s*id\s*,\s*display_name\s*\)/i);
+  assert.match(sql, /from auth\.users as u/i);
+  assert.match(sql, /raw_user_meta_data\s*->>\s*'display_name'/i);
+  assert.match(sql, /split_part\(coalesce\(u\.email,\s*''\),\s*'@',\s*1\)/i);
+  assert.match(sql, /left\([\s\S]*?,\s*80\s*\)/i);
+  assert.match(sql, /on conflict\s*\(id\)\s*do nothing/i);
+  assert.ok(sql.includes("'Thành viên'"), "Migration must have a safe display-name fallback");
+});
+
+test("profile backfill SQL test simulates legacy rows without altering auth.users ownership", async () => {
+  const sqlTest = await read("supabase/tests/obsidian_auth_profile_backfill.test.sql");
+
+  assert.match(sqlTest, /select plan\(6\);/);
+  assert.doesNotMatch(
+    sqlTest,
+    /alter\s+table\s+auth\.users\s+(?:disable|enable)\s+trigger/i,
+    "The regression test must not require ownership of the Supabase-managed auth.users table",
+  );
+  assert.match(sqlTest, /delete from public\.profiles[\s\S]*90000000-0000-4000-8000-000000000003/i);
+  assert.match(sqlTest, /update public\.profiles\s+set display_name = 'Keep Existing Name'/i);
+  assert.match(sqlTest, /on conflict\s*\(id\)\s*do nothing/i);
+});

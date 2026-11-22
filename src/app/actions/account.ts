@@ -1,3 +1,4 @@
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -11,6 +12,7 @@ async function requireCurrentUser(
   if (!supabase) redirect("/login?status=setup");
 
   const { data: { user }, error } = await supabase.auth.getUser();
+
   if (error || !user) {
     redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   }
@@ -18,10 +20,13 @@ async function requireCurrentUser(
   return { supabase, user };
 }
 
-export async function signOutAction() {
-  const supabase = await createSupabaseServerClient();
+export async function signOutAction(formData: FormData) {
+  const { supabase, user } = await requireCurrentUser();
 
-  if (!supabase) redirect("/login?status=setup");
+  // Reject a form rendered under another user session.
+  if (formData.get("expected_user_id") !== user.id) {
+    redirect("/account/profile?status=session-changed");
+  }
 
   let signOutFailed = false;
 
@@ -41,13 +46,20 @@ export async function signOutAction() {
 
 export async function updateProfileAction(formData: FormData) {
   const rawDisplayName = formData.get("display_name");
-  const displayName = typeof rawDisplayName === "string" ? rawDisplayName.trim() : "";
+  const displayName =
+    typeof rawDisplayName === "string" ? rawDisplayName.trim() : "";
 
   if (!displayName || Array.from(displayName).length > 80) {
     redirect("/account/profile?status=invalid");
   }
 
   const { supabase, user } = await requireCurrentUser();
+
+  // The submitted profile form must belong to the current authenticated user.
+  if (formData.get("expected_user_id") !== user.id) {
+    redirect("/account/profile?status=session-changed");
+  }
+
   const { data: updatedProfile, error } = await supabase
     .from("profiles")
     .update({ display_name: displayName })
@@ -58,6 +70,7 @@ export async function updateProfileAction(formData: FormData) {
   if (error || !updatedProfile) {
     redirect("/account/profile?status=save-error");
   }
+
   revalidatePath("/account/profile");
   redirect("/account/profile?status=saved");
 }
@@ -67,7 +80,15 @@ export async function requestAccountDeletionAction(formData: FormData) {
     redirect("/account/deletion-request?status=confirmation-required");
   }
 
-  const { supabase, user } = await requireCurrentUser("/account/deletion-request");
+  const { supabase, user } = await requireCurrentUser(
+    "/account/deletion-request",
+  );
+
+  // Do not accept a deletion form rendered for a different user.
+  if (formData.get("expected_user_id") !== user.id) {
+    redirect("/account/deletion-request?status=session-changed");
+  }
+
   const { error } = await supabase
     .from("account_deletion_requests")
     .insert({ user_id: user.id });
@@ -75,7 +96,10 @@ export async function requestAccountDeletionAction(formData: FormData) {
   if (error?.code === "23505") {
     redirect("/account/deletion-request?status=already-pending");
   }
-  if (error) redirect("/account/deletion-request?status=error");
+
+  if (error) {
+    redirect("/account/deletion-request?status=error");
+  }
 
   revalidatePath("/account/deletion-request");
   redirect("/account/deletion-request?status=requested");

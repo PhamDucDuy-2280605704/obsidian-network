@@ -60,6 +60,11 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
             <p>Tên hiển thị: <strong>{accountDisplayName}</strong></p>
             <p>Email: <strong>{accountEmail}</strong></p>
           </div>
+          {params.status === "session-changed" && (
+            <p className="auth-feedback auth-feedback--error" role="alert">
+              PhiÃªn Ä‘Äƒng nháº­p Ä‘Ã£ thay Ä‘á»•i ká»ƒ tá»« khi trang Ä‘Æ°á»£c táº£i. YÃªu cáº§u chÆ°a Ä‘Æ°á»£c gá»­i. HÃ£y táº£i láº¡i trang vÃ  xÃ¡c nháº­n láº¡i tÃ i khoáº£n hiá»‡n táº¡i.
+            </p>
+          )}
           {error ? (
             <div className="auth-notice" role="status">Chưa đọc được yêu cầu. Hãy xác nhận migration Module 2 đã được áp dụng trên Supabase Local.</div>
           ) : activeRequest ? (
@@ -68,6 +73,7 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
             <>
               <p>Yêu cầu sẽ được ghi nhận để xem xét. Tài khoản, phiên đăng nhập và dữ liệu Workspace không bị xóa bởi thao tác này.</p>
               <form className="auth-form deletion-request-form" action={requestAccountDeletionAction}>
+                <input type="hidden" name="expected_user_id" value={user.id} />
                 <label className="auth-confirm-row">
                   <input type="checkbox" name="confirm_request" value="yes" required />
                   <span>Tôi xác nhận yêu cầu xem xét này áp dụng cho tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}). Tôi hiểu thao tác này không xóa tài khoản ngay.</span>
