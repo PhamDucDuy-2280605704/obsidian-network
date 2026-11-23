@@ -1,6 +1,6 @@
 # ERD — Mô hình dữ liệu logic mục tiêu
 
-Mô hình hiện gồm **10 bảng mục tiêu**. Đây là thiết kế, không phải schema đã chạy: source hiện chưa có migration SQL và Local baseline trước đó ghi nhận `public_table_count = 0`.
+Mô hình mục tiêu gồm **10 bảng**. Baseline ngày 21/11/2026 ghi nhận `public_table_count = 0` trước khi Module 2 migrations được apply; source hiện có hai migration Auth cho `profiles` và `account_deletion_requests`, đã được người dùng xác nhận apply/test trên Supabase Local. Các bảng Workspace, membership, invitation, notification, preference, audit và Platform Admin vẫn là thiết kế mục tiêu, chưa có migration triển khai.
 
 ## Các bảng
 

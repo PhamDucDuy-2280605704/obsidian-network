@@ -45,7 +45,7 @@
 - Account bị khóa: chặn protected mutations và áp dụng session policy.
 - Không thêm route cho Chat, Tasks, Calendar, Goals, Documents, AI, Webhooks, PWA hoặc tính năng ngoài phạm vi.
 
-Đây là route map mục tiêu; các route trên ngoài Module 1 chưa được triển khai.
+Đây là route map mục tiêu. Các route Module 2 và Dashboard foundation đã có implementation được liệt kê riêng bên dưới; Workspace, Notifications và Admin vẫn là route mục tiêu, chưa triển khai.
 
 <!-- OBSIDIAN MODULE 2 ROUTES START -->
 
@@ -62,3 +62,14 @@
 | `/account/profile` | Xem/cập nhật profile của user hiện tại | Server `getUser()` + RLS |
 | `/account/deletion-request` | Gửi/xem request của user hiện tại | Server `getUser()` + RLS |
 <!-- OBSIDIAN MODULE 2 ROUTES END -->
+
+<!-- OBSIDIAN MODULE 3 ROUTES START -->
+
+## Module 3 route implementation — Dashboard foundation
+
+| Route | Trạng thái hiện tại | Bảo vệ |
+|---|---|---|
+| `/dashboard` | Tổng quan tài khoản, profile và điều hướng nhanh; Workspace/Notifications hiển thị trạng thái chưa triển khai, không bịa số liệu | Server `auth.getUser()`; profile query giới hạn `id = user.id` và RLS |
+
+Dashboard không truy vấn Workspace role hoặc notification vì Module 4/5 chưa có schema/API. Guest được chuyển về `/login?next=%2Fdashboard`. Dữ liệu cá nhân không được cache dùng chung giữa các user.
+<!-- OBSIDIAN MODULE 3 ROUTES END -->

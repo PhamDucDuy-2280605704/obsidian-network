@@ -1,14 +1,14 @@
 # Kiến trúc mục tiêu — OBSIDIAN NETWORK
 
-Tài liệu này hợp nhất kiến trúc mục tiêu với các quyết định nghiệp vụ đã được duyệt. Nó không thay thế bằng chứng triển khai: Module 1 là phần duy nhất hiện có trong source; Module 2–6 vẫn chưa được triển khai.
+Tài liệu này hợp nhất kiến trúc mục tiêu với các quyết định nghiệp vụ đã được duyệt và cần được đọc cùng trạng thái triển khai có ngày trong `docs/QA-REPORT.md`. Source hiện có Module 1, Module 2 Auth và Dashboard foundation thuộc Module 3; Workspace, Notifications và Admin chưa được triển khai.
 
 ## Stack và hiện trạng source
 
-- Next.js `16.4.6`, React `19.3.0`, TypeScript, Tailwind CSS `4.3.3`.
+- Next.js `16.4.6`, React `19.3.0`, TypeScript, Tailwind CSS `4.3.5` (theo `package.json`).
 - Supabase CLI `3.2.0` được khai báo trong `devDependencies`.
 - `eslint` `10.15.0`, `eslint-config-next` `16.4.6`. Cây peer dependency của các plugin ESLint còn cần xác minh; lint pass không tự chứng minh dependency tree hợp lệ.
 - Chưa thêm thư viện Auth/database ngoài các dependency được khai báo.
-- Chưa có migration SQL, backend nghiệp vụ hoặc RLS đã triển khai trong source này.
+- Source có hai migration Auth cho `profiles` và `account_deletion_requests`, với RLS tương ứng. Chưa có schema/migration nghiệp vụ cho Workspace, Notifications hoặc Admin; Dashboard foundation đọc profile qua user-scoped server client.
 
 ## Sáu module chính thức
 

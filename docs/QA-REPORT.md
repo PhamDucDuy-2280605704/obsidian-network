@@ -99,3 +99,45 @@ Người dùng chạy `npm run dev` trên thư mục chính và ghi nhận dev s
 
 The migration remains un-applied. Supabase Local Auth/email and pgTAP tests remain pending review and local application.
 <!-- OBSIDIAN MODULE 2 COMPILE FIX QA END -->
+
+## Module 2 — Local completion evidence (user-reported) — 23/11/2026
+
+Các kết luận `NOT RUN` hoặc migration `un-applied` trong những mục QA lịch sử phía trên mô tả trạng thái trước khi người dùng apply migration trên Supabase Local. Phần này là cập nhật sau đó và thay thế trạng thái cũ về Module 2 Local; không thay đổi kết luận rằng Hosted/Production chưa được triển khai.
+
+### Source and database scope
+
+- Module 2 source includes email/password Auth, email confirmation, PKCE recovery, SSR cookie session, profile, account deletion request and Auth Isolation stale-form checks.
+- Auth migrations in source: `20261122131621_profiles_and_account_deletion_requests.sql` and `20261122155346_backfill_existing_user_profiles.sql`.
+- Người dùng xác nhận hai migration đã apply trên Supabase Local. Không có bằng chứng Hosted/Production migration hoặc deployment.
+
+### Results from previously reported Local runs
+
+| Check | Result | Scope / note |
+|---|---|---|
+| Node.js unit tests | 29/29 PASS | Trước khi thêm Dashboard regression tests của đợt này |
+| Supabase DB / pgTAP tests | 55/55 PASS | Supabase Local; ở lượt chạy trước |
+| Backfill SQL regression | 6/6 PASS | Supabase Local |
+| Auth Isolation E2E | 3/3 PASS | Stale profile update, deletion request và sign-out |
+| E2E cleanup | PASS | Theo structured output người dùng cung cấp |
+| ESLint | PASS | Lượt QA người dùng cung cấp |
+| TypeScript | PASS | Lượt QA người dùng cung cấp |
+| `npm run build` | PASS | Lượt QA người dùng cung cấp |
+
+### Quality runner — latest run 23/11/2026
+
+- `Changed files: 0`.
+- ESLint: PASS.
+- Node.js tests: 29 passed, 0 failed.
+- TypeScript: PASS.
+- Supabase DB tests: SKIPPED vì không phát hiện thay đổi SQL.
+- Auth Isolation E2E: SKIPPED vì không phát hiện thay đổi Auth.
+- `npm run build`: PASS.
+- `npm run dev`: khởi động thành công sau build.
+
+Vì DB tests và Auth E2E được skip, không ghi chúng là đã chạy lại trong lượt mới nhất. Tất cả kết quả Local do người dùng chạy và cung cấp; không có Production verification.
+
+## Module 3 — Dashboard foundation
+
+Đợt triển khai này thêm `/dashboard` dưới dạng Server Component: xác thực user bằng `auth.getUser()`, đọc đúng profile theo `user.id`, hiển thị email/verification state do Auth cung cấp và các liên kết đến account routes có thật. Workspace và Notifications hiển thị trạng thái chưa triển khai, không có count/role/dữ liệu giả. Guest được kiểm tra trong production smoke script và chuyển về login. Không có migration hoặc dependency mới.
+
+Kết quả của đợt triển khai này chỉ được cập nhật sau khi người dùng chạy quality runner; trước thời điểm đó các kiểm tra runtime/visual được ghi là PENDING.

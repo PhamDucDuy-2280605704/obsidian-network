@@ -31,7 +31,7 @@ Lấy URL và publishable key từ Supabase Local status output. Chỉ dùng pub
 
 Supabase Local config yêu cầu email confirmation, mật khẩu ít nhất 10 ký tự với chữ thường/chữ hoa/chữ số, và redirect allowlist cho `localhost:3000` cùng `127.0.0.1:3000`. Email Local được giữ trong Mailpit tại `http://127.0.0.1:54324`.
 
-Sau khi thay `supabase/config.toml`, cần restart Supabase Local để nạp cấu hình mới. Migration được tạo nhưng script không tự áp dụng/reset database. Trước khi apply, xác nhận đúng Local target và đọc `npx supabase migration list`.
+Sau khi thay `supabase/config.toml`, cần restart Supabase Local để nạp cấu hình mới. Hai migration Module 2 đã được người dùng xác nhận apply trên Supabase Local. Với migration mới trong tương lai, phải xác nhận đúng Local target và đọc `npx supabase migration list` trước khi apply; không để script kiểm thử tự reset/apply database.
 
 ## Database và RLS
 
@@ -50,3 +50,9 @@ Migration `profiles_and_account_deletion_requests` tạo:
 - Request deletion chỉ được ghi nhận, không thực hiện xóa tài khoản.
 - Chưa có production SMTP, production redirect URLs hoặc production Auth configuration.
 - Đây là bước triển khai Auth đầu tiên; không coi toàn bộ hệ thống là production-ready cho tới khi Local Auth, RLS tests và security review hoàn tất.
+
+## Trạng thái kiểm thử Module 2 — 23/11/2026
+
+Theo kết quả người dùng cung cấp: hai migration Auth đã apply trên Supabase Local; Node unit tests 29/29 PASS, Supabase pgTAP/DB tests 55/55 PASS ở lượt trước, backfill SQL tests 6/6 PASS, Auth Isolation E2E 3/3 PASS và cleanup PASS. ESLint, TypeScript và production build cũng đã PASS. Lượt quality runner ngày 23/11 có `Changed files: 0`, vì vậy DB tests và Auth E2E được skip ở chính lượt đó; không diễn giải chúng là vừa chạy lại.
+
+Supabase Hosted Project chưa được tạo/cấu hình; Production SMTP, redirect URLs, schema và deployment chưa thực hiện. Module 2 hoàn tất trong phạm vi source và Local, không được gọi là Production-ready.

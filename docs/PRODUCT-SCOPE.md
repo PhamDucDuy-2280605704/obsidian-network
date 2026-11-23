@@ -27,14 +27,14 @@ Không triển khai chat/DM, task management, Kanban, calendar, Gantt, goals, do
 ## Trạng thái trong source hiện tại
 
 - Module 1: giao diện và public routes đã có trong source.
-- Module 2: email/password Auth, email verification, password recovery, SSR session, profile và account deletion request đã có trong source; migration/RLS cần apply và test trên Supabase Local.
-- Module 3–6: chưa triển khai.
-- Module 2 có migration profiles/account_deletion_requests được tạo nhưng chưa apply; các module nghiệp vụ còn lại chưa có migration/API.
+- Module 2: email/password Auth, email verification, password recovery, SSR session, profile và account deletion request đã có trong source; hai migration Auth được người dùng xác nhận apply và test trên Supabase Local. Xem `docs/QA-REPORT.md` để biết phạm vi từng lượt.
+- Module 3: Dashboard foundation đã triển khai với xác thực server-side và dữ liệu profile thật; Workspace/Notifications chưa có nguồn dữ liệu và chờ Module 4/5. Module 4–6 chưa hoàn tất.
+- Module 2 có hai migration Auth trong source và đã được người dùng xác nhận apply trên Supabase Local. Chưa có migration/API cho Workspace, Notifications hoặc Admin.
 - Các quyết định nghiệp vụ ở trên đã được ghi vào thiết kế; không có nghĩa các luồng đã hoạt động.
 
 <!-- OBSIDIAN MODULE 2 STATUS START -->
 
 ## Trạng thái Module 2
 
-Source hiện có luồng email/password Auth, email verification, password recovery, server-side session, trang profile và request xóa tài khoản. Database migration/RLS đã được tạo nhưng cần người dùng apply và test trên Supabase Local; chưa được coi là hoàn tất cho tới khi bước này PASS.
+Source Module 2 có email/password Auth, email verification, password recovery, SSR session, profile, account deletion request và hai migration Auth. Người dùng xác nhận Local đã apply và test; đây không phải xác nhận Hosted/Production. Module 3 hiện có Dashboard foundation nhưng chưa có dữ liệu Workspace/Notifications; Module 4/5 sẽ cung cấp các phần phụ thuộc đó.
 <!-- OBSIDIAN MODULE 2 STATUS END -->

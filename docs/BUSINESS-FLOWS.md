@@ -2,7 +2,7 @@
 
 ## Auth
 
-Đăng ký → xác minh email → tạo profile idempotent qua trusted flow → login/session SSR → logout. Forgot-password dùng phản hồi chung không tiết lộ email có tồn tại. Reset token do Supabase Auth quản lý. Không coi trang login/register thông báo hiện tại là Auth đã hoạt động.
+Đăng ký → xác minh email → tạo profile idempotent qua trigger/backfill → login/session SSR → logout. Forgot-password dùng phản hồi chung không tiết lộ email có tồn tại. Reset token do Supabase Auth quản lý. Các form hiện gọi Supabase Auth methods thực; hai migration Auth và các kiểm thử Local được ghi nhận trong `docs/QA-REPORT.md`. Không dùng user metadata làm nguồn phân quyền.
 
 ## Tạo Workspace
 

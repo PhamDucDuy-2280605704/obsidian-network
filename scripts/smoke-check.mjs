@@ -105,6 +105,7 @@ try {
   await check("/verify-email");
   await check("/privacy-policy");
   await check("/terms-of-use");
+  await checkProtected("/dashboard");
   await checkProtected("/account/profile");
   await checkProtected("/account/deletion-request");
   await check("/not-a-real-route", 404);

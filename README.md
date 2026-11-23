@@ -5,9 +5,9 @@ OBSIDIAN NETWORK là nền tảng quản lý Workspace, thành viên và quyền
 ## Trạng thái hiện tại
 
 - Module 1 — Public Home và Design System: giao diện công khai, điều hướng, trang thông tin, trang 404, style và responsive.
-- Module 2 — Tài khoản và Xác thực: email/password Auth, xác minh email, recovery, SSR session và trang tài khoản đã có trong source; migration/RLS Local vẫn cần apply/test.
-- Dashboard, Workspace Management, Notifications và Admin: chưa triển khai.
-- Supabase: source có cấu hình Local nhưng chưa có migration; không có database backend nghiệp vụ trong source handoff này.
+- Module 2 — Tài khoản và Xác thực: source đã triển khai; hai migration Auth đã được người dùng xác nhận apply và kiểm thử trên Supabase Local. Bằng chứng và phạm vi từng lượt QA được ghi trong `docs/QA-REPORT.md`.
+- Module 3 — Dashboard: đã có nền tảng Dashboard được bảo vệ phía server, hiển thị dữ liệu tài khoản thật; phần Workspace và Notifications chờ Module 4/5. Module 4–6 chưa hoàn tất.
+- Supabase Local: có hai migration thuộc Module 2 và đã được người dùng xác nhận apply/test. Chưa tạo Supabase Hosted Project, chưa cấu hình Production và chưa deploy ứng dụng.
 
 ## Quyết định nghiệp vụ đã được duyệt
 
@@ -67,5 +67,5 @@ Dùng full-source ZIP trực tiếp trên thư mục dự án chính sau khi t�
 
 ## Module 2 — Tài khoản và Xác thực
 
-Source hiện đã có luồng email/password, xác minh email, reset password, session SSR, profile cá nhân và request xóa tài khoản có kiểm soát. Xem `docs/AUTHENTICATION.md` để cấu hình Local. Cần apply migration và chạy pgTAP trên Supabase Local trước khi đánh dấu Auth hoàn tất.
+Source Module 2 và hai migration Auth đã hoàn tất trong phạm vi Local. Người dùng xác nhận migrations đã apply; unit tests, pgTAP/RLS, backfill SQL và Auth Isolation E2E đã có kết quả PASS ở các lượt được ghi trong `docs/QA-REPORT.md`. Điều này không đồng nghĩa Supabase Hosted hoặc Production đã cấu hình.
 <!-- OBSIDIAN MODULE 2 README STATUS END -->

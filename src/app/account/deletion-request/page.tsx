@@ -62,7 +62,7 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
           </div>
           {params.status === "session-changed" && (
             <p className="auth-feedback auth-feedback--error" role="alert">
-              PhiÃªn Ä‘Äƒng nháº­p Ä‘Ã£ thay Ä‘á»•i ká»ƒ tá»« khi trang Ä‘Æ°á»£c táº£i. YÃªu cáº§u chÆ°a Ä‘Æ°á»£c gá»­i. HÃ£y táº£i láº¡i trang vÃ  xÃ¡c nháº­n láº¡i tÃ i khoáº£n hiá»‡n táº¡i.
+              Phiên đăng nhập đã thay đổi kể từ khi trang được tải. Yêu cầu chưa được gửi. Hãy tải lại trang và xác nhận lại tài khoản hiện tại.
             </p>
           )}
           {error ? (

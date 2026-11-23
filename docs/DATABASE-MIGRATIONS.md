@@ -10,14 +10,21 @@
 
 Đây là baseline lịch sử do người dùng cung cấp; cần xác minh lại trên đúng working copy trước khi apply migration mới.
 
-## Migration sequence dự kiến
+## Migration đã triển khai và trình tự còn lại
 
-1. `profiles_and_platform_admins`
+Đã có trong source và được người dùng xác nhận apply trên Supabase Local:
+
+1. `20261122131621_profiles_and_account_deletion_requests.sql` — `profiles`, `account_deletion_requests`, trigger, grants và RLS.
+2. `20261122155346_backfill_existing_user_profiles.sql` — backfill profile cho Auth users cũ, không ghi đè profile đã có.
+
+Các migration mục tiêu còn lại (chưa triển khai; thứ tự chi tiết cần review theo policy trước khi tạo):
+
+1. `platform_admins` — trusted bootstrap và quyền Platform Admin.
 2. `workspaces_and_memberships` — bao gồm đúng một Owner/Workspace và archive state.
 3. `workspace_invitations` — expiry mặc định 7 ngày, token hash và atomic accept.
-4. `notifications_and_preferences`
-5. `audit_and_security_events`
-6. `account_deletion_requests` — request/review/fulfil state machine, RLS và audit.
+4. `notifications_and_preferences`.
+5. `audit_and_security_events`.
+6. Mở rộng account deletion request cho review/fulfil chỉ sau khi hoàn tất policy retention, anonymization và audit.
 
 Tên file timestamp phải do `npx supabase migration new <name>` tạo; không tự đoán timestamp.
 
@@ -49,5 +56,16 @@ Migration `profiles_and_account_deletion_requests` được tạo bằng `supaba
 - `account_deletion_requests`: user chỉ INSERT/SELECT request của mình; status do trusted admin path trong module sau quản lý; unique index chặn nhiều request đang mở.
 - `supabase/tests/auth_rls.test.sql`: pgTAP kiểm tra profile isolation, own-row update, own request insert và cross-user denial.
 
-Script Module 2 không chạy `db reset`, `migration up`, `db push` hoặc bất kỳ lệnh remote nào. Trước khi apply cần xác nhận `npx supabase status` chỉ Local và kiểm tra migration list; apply/test RLS theo CLI help của Supabase CLI đang cài.
+Hai migration Module 2 đã được người dùng xác nhận apply trên Supabase Local. Các lần apply/test là thao tác Local có kiểm soát; quality runner thông thường không chạy `db reset`, `db push` hoặc lệnh remote. Với migration mới, trước khi apply phải xác nhận `npx supabase status` chỉ Local và kiểm tra migration list; chạy pgTAP/RLS trên Local.
 <!-- OBSIDIAN MODULE 2 MIGRATION STATUS END -->
+
+## Trạng thái hiện tại — 23/11/2026
+
+Hai migration trong source đã được người dùng xác nhận applied trên Supabase Local:
+
+1. `20261122131621_profiles_and_account_deletion_requests.sql`
+2. `20261122155346_backfill_existing_user_profiles.sql`
+
+Bằng chứng người dùng cung cấp: 55/55 Supabase DB tests PASS trên Local ở lượt trước; backfill SQL regression 6/6 PASS; integrity audit trước đó có 3 Auth users, 3 profiles, không thiếu/orphan profile, không có display name không hợp lệ và migration backfill được ghi nhận applied. Đây là bằng chứng Local, không phải Hosted/Production.
+
+Dashboard foundation không thêm migration hoặc thay đổi schema. Các migration Workspace, membership, invitation, Notifications, Admin và audit chỉ được thiết kế sau khi policy tương ứng được duyệt và kiểm thử trên Local. Không dùng `--remote`, không chạy `db reset` trong quality runner.

@@ -230,3 +230,14 @@ test("profile backfill SQL test simulates legacy rows without altering auth.user
   assert.match(sqlTest, /update public\.profiles\s+set display_name = 'Keep Existing Name'/i);
   assert.match(sqlTest, /on conflict\s*\(id\)\s*do nothing/i);
 });
+
+test("Auth session-change feedback is readable Vietnamese and not mojibake", async () => {
+  const profile = await read("src/app/account/profile/page.tsx");
+  const deletion = await read("src/app/account/deletion-request/page.tsx");
+
+  assert.match(profile, /Phiên đăng nhập đã thay đổi kể từ khi trang được tải/);
+  assert.match(profile, /Thao tác chưa được thực hiện/);
+  assert.match(deletion, /Phiên đăng nhập đã thay đổi kể từ khi trang được tải/);
+  assert.match(deletion, /Yêu cầu chưa được gửi/);
+  assert.doesNotMatch(`${profile}\n${deletion}`, /PhiÃ|Ä‘Äƒ|nháº­p|tÃ i khoáº£n/);
+});
