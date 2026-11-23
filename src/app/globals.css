@@ -1187,3 +1187,199 @@ label,
 .account-identity-notice p {
   margin: 0;
 }
+
+/* OBSIDIAN VIOLET THEME START */
+:root {
+  color-scheme: dark;
+
+  --accent: #b58cff;
+  --accent-deep: #8b5cf6;
+  --accent-soft: rgba(181, 140, 255, .14);
+  --accent-line: rgba(181, 140, 255, .30);
+
+  --violet-50: #f5f0ff;
+  --violet-100: #e9ddff;
+  --violet-200: #d7c2ff;
+  --violet-300: #c4a6ff;
+  --violet-400: #b58cff;
+  --violet-500: #a06cff;
+  --violet-600: #8b5cf6;
+  --violet-700: #7542d5;
+
+  --cyan-accent: #67e8f9;
+  --pink-accent: #f0abfc;
+
+  --ui-font-caption: 13px;
+  --ui-font-label: 14px;
+  --ui-font-body: 16px;
+  --ui-font-section: 19px;
+  --ui-font-title: 23px;
+
+  --line: rgba(181, 140, 255, .16);
+}
+
+::selection {
+  background: rgba(181, 140, 255, .34);
+  color: #fff;
+}
+
+body {
+  font-size: var(--ui-font-body);
+  line-height: 1.65;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:where(label, .form-label, [data-field-label]) {
+  font-size: var(--ui-font-label);
+}
+
+:where(small, .caption, .meta, [data-text-role="caption"]) {
+  font-size: var(--ui-font-caption);
+  line-height: 1.5;
+}
+
+/* Focus and interactive states */
+:where(a, button, input, select, textarea, [role="button"], [role="tab"]):focus-visible {
+  outline: 2px solid var(--violet-300);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(181, 140, 255, .15);
+}
+
+:where(button, a, [role="button"], [role="tab"]) {
+  -webkit-tap-highlight-color: rgba(181, 140, 255, .18);
+}
+
+/* Primary actions */
+:where(
+  .button--light,
+  .button--primary,
+  .btn-primary,
+  .primary-button,
+  button[data-variant="primary"],
+  a[data-variant="primary"]
+) {
+  border-color: rgba(196, 166, 255, .72);
+  background: linear-gradient(
+    135deg,
+    #b58cff 0%,
+    #8b5cf6 58%,
+    #7542d5 100%
+  );
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(139, 92, 246, .20);
+}
+
+:where(
+  .button--light,
+  .button--primary,
+  .btn-primary,
+  .primary-button,
+  button[data-variant="primary"],
+  a[data-variant="primary"]
+):hover {
+  border-color: #d7c2ff;
+  background: linear-gradient(
+    135deg,
+    #c4a6ff 0%,
+    #a06cff 58%,
+    #8b5cf6 100%
+  );
+  box-shadow: 0 10px 28px rgba(139, 92, 246, .28);
+  transform: translateY(-1px);
+}
+
+/* Current navigation and selected tabs */
+:where(
+  [aria-current="page"],
+  [aria-selected="true"],
+  [aria-pressed="true"],
+  [data-active="true"],
+  [data-state="active"]
+) {
+  border-color: var(--accent-line);
+}
+
+:where(
+  [role="tab"][aria-selected="true"],
+  [data-workspace-filter][aria-pressed="true"]
+) {
+  background: linear-gradient(
+    135deg,
+    rgba(181, 140, 255, .18),
+    rgba(139, 92, 246, .08)
+  );
+  color: var(--violet-200);
+  box-shadow: inset 0 0 0 1px rgba(181, 140, 255, .12);
+}
+
+/* Workspace cards and selector */
+:where(
+  .workspace-card,
+  .workspace-stat-card,
+  .workspace-summary-card,
+  .workspace-switcher,
+  .workspace-selector,
+  [data-workspace-switcher],
+  [data-workspace-stat]
+) {
+  border-color: var(--line);
+}
+
+:where(
+  .workspace-card,
+  .workspace-stat-card,
+  .workspace-summary-card,
+  [data-workspace-stat]
+):hover {
+  border-color: rgba(181, 140, 255, .38);
+  box-shadow: 0 10px 28px rgba(75, 45, 125, .12);
+}
+
+/* Chevron animation */
+:where(
+  .workspace-switcher,
+  .workspace-selector,
+  [data-workspace-switcher]
+) :where(button[aria-expanded], [aria-expanded]) svg {
+  transition: transform 180ms ease, color 180ms ease;
+}
+
+:where(
+  .workspace-switcher,
+  .workspace-selector,
+  [data-workspace-switcher]
+) :where(button[aria-expanded="true"], [aria-expanded="true"]) svg {
+  transform: rotate(180deg);
+}
+
+:where([data-accent="cyan"], .accent-cyan) {
+  color: var(--cyan-accent);
+}
+
+:where([data-accent="pink"], .accent-pink) {
+  color: var(--pink-accent);
+}
+
+@media (max-width: 600px) {
+  body {
+    font-size: 16px;
+  }
+
+  :where(button, input, select, textarea) {
+    font-size: max(14px, 1em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a, [role="button"], [role="tab"], input, select, textarea, svg) {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
+/* OBSIDIAN VIOLET THEME END */
