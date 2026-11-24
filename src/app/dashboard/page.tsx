@@ -52,12 +52,35 @@ export default async function DashboardPage() {
 
   const profileState = profileError ? "error" : profile ? "ready" : "missing";
 
+  const { data: workspaceRows, error: workspaceError } = await supabase
+    .from("workspaces")
+    .select("id,name,slug,status")
+    .order("created_at", { ascending: false });
+  const { data: membershipRows, error: membershipError } = await supabase
+    .from("workspace_members")
+    .select("workspace_id,role")
+    .eq("user_id", user.id);
+  const roleByWorkspace = new Map((membershipRows ?? []).map((membership) => [membership.workspace_id, membership.role]));
+  const workspaces = (workspaceRows ?? []).flatMap((workspace) => {
+    const role = roleByWorkspace.get(workspace.id);
+    if (role !== "owner" && role !== "member" && role !== "viewer") return [];
+    return [{
+      id: workspace.id,
+      name: workspace.name,
+      slug: workspace.slug,
+      status: workspace.status as "active" | "archived",
+      role,
+    }];
+  });
+
   return (
     <DashboardShell
       displayName={profile?.display_name ?? null}
       email={user.email ?? null}
       emailConfirmed={Boolean(user.email_confirmed_at)}
       profileState={profileState}
+      workspaces={workspaces}
+      workspaceLoadError={Boolean(workspaceError || membershipError)}
     />
   );
 }

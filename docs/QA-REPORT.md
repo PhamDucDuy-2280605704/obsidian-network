@@ -141,3 +141,43 @@ Vì DB tests và Auth E2E được skip, không ghi chúng là đã chạy lại
 Đợt triển khai này thêm `/dashboard` dưới dạng Server Component: xác thực user bằng `auth.getUser()`, đọc đúng profile theo `user.id`, hiển thị email/verification state do Auth cung cấp và các liên kết đến account routes có thật. Workspace và Notifications hiển thị trạng thái chưa triển khai, không có count/role/dữ liệu giả. Guest được kiểm tra trong production smoke script và chuyển về login. Không có migration hoặc dependency mới.
 
 Kết quả của đợt triển khai này chỉ được cập nhật sau khi người dùng chạy quality runner; trước thời điểm đó các kiểm tra runtime/visual được ghi là PENDING.
+
+
+## Module 4 Workspace implementation — working tree 24/11/2026
+
+Phần này ghi nhận source và test artifacts đã được bổ sung; **không phải kết quả QA**.
+
+- 4A migration được chỉnh về đúng ba Workspace role `owner`, `member`, `viewer`; RPC quản trị giới hạn Owner; transfer hạ Owner cũ xuống Member.
+- 4A pgTAP được chỉnh tương ứng.
+- 4B invitation migration template và pgTAP được bổ sung: token hash, verified-email accept, one-time token, revoke/resend rotation, service-role delivery bookkeeping và revoke pending invitations khi archive.
+- Next.js server actions và UI được thêm: Workspace list/create, dashboard context, selector, settings, member management, invitation, accept, transfer, archive/restore.
+- Local email adapter dùng SMTP port 54325; Mailpit capture UI port 54324. Production adapter Resend có mặt nhưng chưa được cấu hình hoặc kiểm thử.
+- `supabase/config.toml` bật `local_smtp.smtp_port = 54325`.
+- SQL migration, pgTAP, lint, typecheck, Node tests, production build, smoke tests, browser/mobile QA và email end-to-end: **NOT RUN** theo quy trình chỉ kiểm thử một đợt sau khi hoàn thiện module.
+- Supabase Local migration chưa được apply; không có remote/database/Git operation trong lượt chuẩn bị source.
+
+Module 4 chỉ được nghiệm thu sau một đợt QA tổng hợp trên đúng working tree, gồm apply migrations tới Supabase Local, pgTAP, lint, typecheck, unit tests, build, production smoke và kiểm tra email capture trên Mailpit. Nếu có lỗi, sửa theo output QA trước khi Git.
+
+
+## Module 4 — Workspace implementation handoff — 24/11/2026
+
+### Source scope in this patch
+
+- Workspace roles are exactly Owner, Member and Viewer. Workspace Admin is removed from role constraints, RPC authorization, UI, invitation role options and pgTAP. Platform Admin remains a separate future platform-level permission domain.
+- Module 4A core migration source enforces one Owner per Workspace, Owner-only management, Member/Viewer membership changes, former Owner to Member on transfer, archive/restore and Workspace-scoped RLS/RPC.
+- Module 4B invitation source adds normalized email, Member/Viewer-only invitation, SHA-256 token hash persistence, seven-day expiry, verified-email acceptance, replay protection, revoke/resend token rotation, service-role-only delivery bookkeeping and atomic invitation revocation on archive. The timestamped migration is created at apply time by the installed Supabase CLI from the checked-in template.
+- UI/server actions include Workspace list/create, status tabs and scoped search, selector, detail/settings, membership role change/removal, Owner transfer, invitation create/resend/revoke/accept, archive/restore, verified-email gating and protected route response headers. Dashboard uses user-scoped membership data and does not invent fallback roles.
+- Email uses Supabase Local SMTP/Mailpit for local QA and Resend REST API only when explicitly configured in production. The service-role client is server-only and limited to delivery bookkeeping.
+
+### Migration and QA state
+
+- Source, docs and tests are packaged as a guarded patch. Existing destination files are accepted only when their SHA-256 equals the uploaded pre-patch baseline; otherwise the apply script stops before writing.
+- Apply script backs up modified files outside the repository, creates the 4B filename using `supabase migration new`, verifies post-write hashes and rolls back only paths touched by that script on failure.
+- The final QA script runs Local migration apply (no reset), database lint, pgTAP, ESLint, TypeScript, Node tests, npm audit, production build and the two production-route smoke suites. It never runs Git writes or remote database commands.
+- **No Module 4 tests, lint, typecheck, build, migration apply or browser interaction tests have been run during patch preparation.** They are intentionally deferred to the single final QA pass requested by the user.
+- Local invitation delivery and complete authenticated user journeys still require manual acceptance against the user's Supabase Local instance and Mailpit; the smoke suite only covers unauthenticated route behavior and invitation response security headers.
+- Module 4 must not be committed until the final QA pass and manual invitation/role walkthrough are successful.
+
+### Security packaging note
+
+The uploaded source archive contained a Supabase Local runtime environment file beneath `supabase/.temp` with local service credentials. That file was excluded from the extracted source and all outgoing patch artifacts. Do not add `supabase/.temp`, `.env*`, service-role keys, JWT secrets or database URLs to future source bundles or Git. Consider rotating the local runtime secrets if the uploaded archive is treated as exposed.

@@ -1,0 +1,28 @@
+.section { display: grid; gap: 18px; }
+.sectionHeader { display:flex; align-items:end; justify-content:space-between; gap:18px; }
+.sectionHeader h2 { margin:0; color:#f2f0f7; font-size:22px; font-weight:700; }
+.eyebrow { margin:0 0 6px; color:#b58cff; font-size:12px; font-weight:800; letter-spacing:.16em; }
+.total { color:#a7a0b7; font-size:13px; font-variant-numeric:tabular-nums; }
+.tabs { display:flex; flex-wrap:wrap; gap:8px; border-bottom:1px solid rgba(255,255,255,.1); padding-bottom:10px; }
+.tab,.tabActive { display:inline-flex; align-items:center; gap:10px; min-height:40px; padding:0 13px; border:1px solid transparent; border-radius:6px; background:transparent; color:#9ea3ad; cursor:pointer; font:inherit; font-size:13px; }
+.tab strong,.tabActive strong { color:inherit; font-variant-numeric:tabular-nums; }
+.tab:hover { color:#f3edff; background:rgba(181,140,255,.08); }
+.tabActive { border-color:rgba(181,140,255,.36); background:rgba(139,92,246,.15); color:#e6d8ff; }
+.search { display:grid; gap:6px; max-width:420px; color:#b6b0c4; font-size:12px; font-weight:650; }
+.search input { width:100%; min-height:42px; padding:0 12px; border:1px solid rgba(255,255,255,.14); border-radius:6px; background:#11141b; color:#f4f1fa; font:inherit; }
+.search input:focus { outline:2px solid rgba(181,140,255,.45); outline-offset:1px; }
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.card { min-width:0; padding:20px; border:1px solid rgba(255,255,255,.12); border-radius:8px; background:linear-gradient(145deg,rgba(181,140,255,.075),rgba(255,255,255,.02)); }
+.cardTop { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.statusActive,.statusArchived,.role { display:inline-flex; align-items:center; min-height:24px; padding:3px 7px; border:1px solid rgba(255,255,255,.12); border-radius:4px; color:#aeb3bf; font-size:10px; font-weight:800; letter-spacing:.08em; }
+.statusActive { border-color:rgba(103,232,249,.25); color:#9beaf1; }
+.statusArchived { border-color:rgba(240,171,252,.25); color:#edbafa; }
+.role { color:#d0c6e3; }
+.card h3 { margin:17px 0 2px; color:#f1edfa; font-size:19px; overflow-wrap:anywhere; }
+.slug { margin:0; color:#b58cff; font-size:12px; }
+.description { min-height:43px; margin:13px 0 18px; color:#a8a6b1; font-size:13px; line-height:1.65; }
+.openLink { display:inline-flex; align-items:center; gap:9px; color:#c8aaff; font-size:13px; font-weight:750; }
+.openLink:hover { color:#fff; }
+.empty { display:grid; gap:5px; padding:28px; border:1px dashed rgba(181,140,255,.3); border-radius:8px; color:#b9b4c4; }
+.empty strong { color:#f0eafd; }
+@media(max-width:680px){.grid{grid-template-columns:1fr}.sectionHeader{align-items:start}.tabs{gap:4px}.tab,.tabActive{flex:1 1 auto;justify-content:space-between;padding-inline:9px;font-size:12px}}

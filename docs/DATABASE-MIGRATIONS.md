@@ -17,16 +17,19 @@
 1. `20261122131621_profiles_and_account_deletion_requests.sql` — `profiles`, `account_deletion_requests`, trigger, grants và RLS.
 2. `20261122155346_backfill_existing_user_profiles.sql` — backfill profile cho Auth users cũ, không ghi đè profile đã có.
 
-Các migration mục tiêu còn lại (chưa triển khai; thứ tự chi tiết cần review theo policy trước khi tạo):
+Module 4 đang được triển khai trong working tree:
+
+1. `20261123163755_workspace_core.sql` — `workspaces`, `workspace_members` (owner/member/viewer), `workspace_audit_logs`, RLS, grants và RPC; vẫn pending ở trạng thái Local đã báo trước đó.
+2. Migration `workspace_invitations` — SQL source nằm trong patch template; tên timestamp phải được `npx supabase migration new workspace_invitations` tạo trước khi apply. Migration tạo invitation, append FK cho audit, RPC accept/revoke/resend/list, delivery bookkeeping và archive cascade.
+
+Sau Module 4, các migration còn lại thuộc các module sau:
 
 1. `platform_admins` — trusted bootstrap và quyền Platform Admin.
-2. `workspaces_and_memberships` — bao gồm đúng một Owner/Workspace và archive state.
-3. `workspace_invitations` — expiry mặc định 7 ngày, token hash và atomic accept.
-4. `notifications_and_preferences`.
-5. `audit_and_security_events`.
-6. Mở rộng account deletion request cho review/fulfil chỉ sau khi hoàn tất policy retention, anonymization và audit.
+2. `notifications_and_preferences`.
+3. `admin_audit_logs` và `security_events`.
+4. Mở rộng account deletion request cho review/fulfil chỉ sau khi hoàn tất policy retention, anonymization và audit.
 
-Tên file timestamp phải do `npx supabase migration new <name>` tạo; không tự đoán timestamp.
+Tên file timestamp phải do `npx supabase migration new <name>` tạo; không tự đoán timestamp. Hướng dẫn local SMTP và migration order Module 4 xem `MODULE-4-LOCAL-SETUP.md`.
 
 ## Validation bắt buộc
 
@@ -36,7 +39,7 @@ Tạo migration → review SQL → apply/reset Supabase Local → inspect schema
 
 Đã chốt: một Owner/Workspace; archive và giữ dữ liệu, không auto physical-delete trong release hiện tại; invitation 7 ngày; account deletion qua request và controlled review/fulfil.
 
-Còn mở trước khi tạo migration: slug mutability/canonicalization; invitation email provider; notification types/preferences; trusted Platform Admin bootstrap; account deletion SLA, session policy trong thời gian chờ, data disposition/anonymization, legal hold, backup retention và xử lý account đang là Owner/Platform Admin cuối cùng; grant/policy cho reviewer và audit visibility.
+Slug mutability/canonicalization đã được chốt và triển khai trong 4A. Invitation provider code và Local SMTP port có trong working tree; cần nghiệm thu trên Mailpit. Còn mở cho các module sau: notification types/preferences; trusted Platform Admin bootstrap; account deletion SLA, session policy trong thời gian chờ, data disposition/anonymization, legal hold, backup retention và xử lý account đang là Owner/Platform Admin cuối cùng; grant/policy cho reviewer và audit visibility.
 
 ## Migration safety
 
@@ -68,4 +71,4 @@ Hai migration trong source đã được người dùng xác nhận applied trê
 
 Bằng chứng người dùng cung cấp: 55/55 Supabase DB tests PASS trên Local ở lượt trước; backfill SQL regression 6/6 PASS; integrity audit trước đó có 3 Auth users, 3 profiles, không thiếu/orphan profile, không có display name không hợp lệ và migration backfill được ghi nhận applied. Đây là bằng chứng Local, không phải Hosted/Production.
 
-Dashboard foundation không thêm migration hoặc thay đổi schema. Các migration Workspace, membership, invitation, Notifications, Admin và audit chỉ được thiết kế sau khi policy tương ứng được duyệt và kiểm thử trên Local. Không dùng `--remote`, không chạy `db reset` trong quality runner.
+Dashboard foundation không thêm migration hoặc thay đổi schema. Module 4 đã có source migration Workspace core và invitation trong working tree; cả hai phải được apply/pgTAP trên Supabase Local trong đợt nghiệm thu cuối. Các migration Notifications, Platform Admin và admin audit thuộc các module sau. Không dùng `--remote`, không chạy `db reset` trong quality runner.

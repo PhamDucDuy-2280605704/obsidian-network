@@ -6,7 +6,9 @@ OBSIDIAN NETWORK là nền tảng quản lý Workspace, thành viên và quyền
 
 - Module 1 — Public Home và Design System: giao diện công khai, điều hướng, trang thông tin, trang 404, style và responsive.
 - Module 2 — Tài khoản và Xác thực: source đã triển khai; hai migration Auth đã được người dùng xác nhận apply và kiểm thử trên Supabase Local. Bằng chứng và phạm vi từng lượt QA được ghi trong `docs/QA-REPORT.md`.
-- Module 3 — Dashboard: đã có nền tảng Dashboard được bảo vệ phía server, hiển thị dữ liệu tài khoản thật; phần Workspace và Notifications chờ Module 4/5. Module 4–6 chưa hoàn tất.
+- Module 3 — Dashboard: đã có Dashboard được bảo vệ phía server, hiển thị dữ liệu tài khoản thật và liên kết/switcher Workspace từ Module 4; Notifications thuộc Module 5.
+- Module 4 — Workspace Management: source implementation hoàn chỉnh đang được chuẩn bị bàn giao trong patch: Workspace create/list/settings, membership/roles, Owner transfer, invitation lifecycle, email adapter, switcher, archive/restore và protected routes. Chưa được nghiệm thu cho tới khi áp dụng source, apply migrations và final QA trên Supabase Local đạt.
+- Module 5 — In-app Notifications: chưa triển khai. Module 6 — Platform Admin: chưa triển khai; Platform Admin độc lập với Workspace roles.
 - Supabase Local: có hai migration thuộc Module 2 và đã được người dùng xác nhận apply/test. Chưa tạo Supabase Hosted Project, chưa cấu hình Production và chưa deploy ứng dụng.
 
 ## Quyết định nghiệp vụ đã được duyệt
@@ -16,7 +18,7 @@ OBSIDIAN NETWORK là nền tảng quản lý Workspace, thành viên và quyền
 - Invitation hết hạn sau 7 ngày.
 - Xóa tài khoản bằng request và quy trình review/fulfil có kiểm soát, không xóa ngay khi submit.
 
-Đây là quyết định ở tầng thiết kế; không phải các tính năng đã được triển khai.
+Workspace role đã chốt: Owner, Member, Viewer; Platform Admin là miền quyền cấp nền tảng độc lập. Owner cũ trở thành Member sau transfer. Source implementation chưa đồng nghĩa module đã được nghiệm thu.
 
 ## Yêu cầu
 
@@ -28,7 +30,8 @@ OBSIDIAN NETWORK là nền tảng quản lý Workspace, thành viên và quyền
 ```powershell
 Set-Location 'D:\Works\Projects\obsidian-network'
 npm ci
-npm run dev
+npm run build
+if ($LASTEXITCODE -eq 0) { npm run dev } else { throw 'Build failed; dev server was not started.' }
 ```
 
 Mở `http://localhost:3000`.
@@ -61,7 +64,7 @@ tests/
 
 ## Nguyên tắc apply
 
-Dùng full-source ZIP trực tiếp trên thư mục dự án chính sau khi tạo backup. Giữ `.git`, `.env.local` và secrets hiện có; không chạy Git, Supabase Remote hoặc Vercel deployment tự động. Xem `docs/ZIP-APPLY.md` để áp dụng và chạy QA.
+Với Module 4, dùng `APPLY-MODULE4.ps1` cùng `obsidian-network-module4-patch.zip` để kiểm tra baseline, backup ngoài repository và áp dụng các file có hash xác định. Sau đó chạy `FINAL-MODULE4-QA.ps1` một lần để apply migration Local và chạy toàn bộ QA; không dùng remote hoặc `db reset`. Giữ `.git`, `.env.local` và secrets hiện có.
 
 <!-- OBSIDIAN MODULE 2 README STATUS START -->
 

@@ -8,7 +8,7 @@ Bắt buộc ghi PASS/FAIL/NOT RUN và bằng chứng cho: `npm ci`, `npm run li
 
 - Migration trên Supabase Local sạch.
 - Kiểm tra FK, unique, check, index, triggers, functions, grants, policies.
-- Kiểm tra anon, authenticated, Owner/Admin/Member/Viewer, Platform Admin.
+- Kiểm tra anon, authenticated, Owner/Member/Viewer, Platform Admin.
 - Hai Workspace và nhiều user; cross-workspace read/write phải bị chặn.
 - Viewer write bị chặn; member role escalation bị chặn.
 - Mỗi Workspace có một Owner; thử concurrent transfer, remove, role downgrade và deactivate.
@@ -27,10 +27,10 @@ Register/verify/login/logout/reset; unverified/disabled; bootstrap missing/wrong
 <!-- OBSIDIAN OWNER MEMBERSHIP TESTS START -->
 ### Owner-scoped member management
 
-- Tạo tối thiểu hai Workspace A/B và các user có vai trò Owner, Admin, Member, Viewer; kiểm tra Owner chỉ mời/gỡ trong Workspace mình sở hữu.
+- Tạo tối thiểu hai Workspace A/B và các user có vai trò Owner, Member, Viewer; kiểm tra Owner chỉ mời/gỡ trong Workspace mình sở hữu.
 - Owner A gỡ user có membership ở A và B: chỉ hàng `(A, user)` bị xóa; hàng `(B, user)`, `auth.users` và `profiles` vẫn tồn tại.
 - Owner A gửi request với `workspace_id` của B hoặc target membership thuộc B: server và RLS phải deny, không thay đổi dữ liệu.
-- Admin/Member/Viewer không được gỡ membership; Admin chỉ được mời theo policy đã duyệt.
+- Chỉ Owner được quản trị Workspace; Member/Viewer không có quyền mutation. Không tồn tại Workspace Admin role.
 - Không thể gỡ Owner hoặc Owner cuối; phải chuyển quyền atomic trước.
 - Invitation chưa accept không tạo membership; expired/revoked/wrong-email/replay vẫn bị từ chối.
 <!-- OBSIDIAN OWNER MEMBERSHIP TESTS END -->
@@ -54,3 +54,12 @@ Chỉ dùng Supabase Local; kiểm tra project target trước lệnh ghi/reset.
 - pgTAP `supabase/tests/auth_rls.test.sql`: phải chạy sau migration trên Local; xác minh user A không đọc/sửa profile hoặc deletion request của user B, không tự fulfil request.
 - Không test hoặc reset Supabase Remote/Production.
 <!-- OBSIDIAN MODULE 2 AUTH TESTS END -->
+
+## Module 4 acceptance scope
+
+- 4A core + 4B invitations được apply trên Supabase Local theo timestamp do CLI tạo; không chạy `db reset`.
+- Workspace switcher, list tabs (all/active/archived), search theo tab, create, detail, settings, member role change/remove, Owner transfer, archive/restore.
+- Invitation: create Member/Viewer, normalized email, raw token không ghi DB, token hash, expiry 7 ngày, delivery queued/sent/failed, revoke, resend token rotation, verified matching-email accept, replay/wrong-email/unverified reject.
+- Concurrent accept với archive/revoke: lock order phải nhất quán Workspace → Invitation; xác minh DB row locking trong Local QA nếu công cụ test concurrency được bổ sung.
+- Local email được capture trên Mailpit, không gửi outbound. Production Resend yêu cầu secret/server env và verified sender/domain, chưa test production.
+- `sent` chỉ là provider accepted, không phải bảo đảm inbox delivery.

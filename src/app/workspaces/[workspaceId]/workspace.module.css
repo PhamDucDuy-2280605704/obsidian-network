@@ -1,0 +1,45 @@
+.pageHeader { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; }
+.pageHeader h1 { margin:10px 0 4px; color:#f4f0fb; font-size:clamp(34px,5vw,48px); line-height:1.12; letter-spacing:-.045em; }
+.pageHeader p { margin:0; color:#b58cff; font-size:14px; }
+.headerActions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.activeStatus,.archivedStatus { display:inline-flex; align-items:center; min-height:28px; padding:5px 9px; border:1px solid rgba(103,232,249,.27); border-radius:4px; color:#9aeaf0; font-size:10px; font-weight:800; letter-spacing:.09em; }
+.archivedStatus { border-color:rgba(240,171,252,.26); color:#e9b9f4; }
+.identityCard { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; border:1px solid rgba(181,140,255,.2); border-radius:8px; background:linear-gradient(120deg,rgba(139,92,246,.12),rgba(255,255,255,.025)); }
+.identityCard > div { display:grid; gap:4px; padding:20px 24px; border-right:1px solid rgba(255,255,255,.1); }
+.identityCard > div:last-child { border:0; }
+.identityCard strong { color:#f2edff; font-size:22px; font-weight:750; }
+.identityCard small { color:#a7a1b5; font-size:12px; }
+.label { color:#b58cff; font-size:11px; font-weight:800; letter-spacing:.14em; }
+.archivedNotice { padding:15px 18px; border:1px solid rgba(240,171,252,.3); border-radius:7px; background:rgba(240,171,252,.07); color:#e8c1ef; font-size:13px; }
+.separator { width:100%; height:1px; margin:22px 0; border:0; background:rgba(255,255,255,.1); }
+.memberList,.invitationList { display:grid; }
+.memberRow,.invitationRow { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:15px; padding:14px 0; border-bottom:1px solid rgba(255,255,255,.08); }
+.memberRow:last-child,.invitationRow:last-child { border-bottom:0; }
+.memberIdentity { display:flex; min-width:0; align-items:center; gap:12px; }
+.memberIdentity > span:last-child { display:grid; min-width:0; gap:2px; }
+.memberIdentity strong,.invitationRow strong { color:#f0edf7; font-size:14px; overflow-wrap:anywhere; }
+.memberIdentity small,.invitationRow small { color:#9693a3; font-size:11px; overflow-wrap:anywhere; }
+.avatar { display:grid; width:36px; height:36px; flex:0 0 36px; place-items:center; border:1px solid rgba(181,140,255,.32); border-radius:50%; background:rgba(139,92,246,.14); color:#d1b9ff; font-size:14px; font-weight:800; }
+.ownerBadge,.memberBadge { padding:5px 8px; border:1px solid rgba(181,140,255,.32); border-radius:4px; color:#d5c1ff; font-size:10px; font-weight:800; letter-spacing:.1em; }
+.memberBadge { border-color:rgba(255,255,255,.13); color:#b6b7c0; }
+.memberActions,.invitationActions { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
+.memberActions form,.invitationActions form { display:flex; align-items:center; gap:6px; }
+.memberActions select,.invitationActions select { min-height:34px; max-width:118px; padding:0 7px; border:1px solid rgba(255,255,255,.16); border-radius:4px; background:#10131a; color:#eee9f7; font:inherit; font-size:12px; }
+.smallButton,.removeButton,.dangerButton { display:inline-flex; min-height:34px; align-items:center; justify-content:center; padding:0 11px; border:1px solid rgba(181,140,255,.38); border-radius:4px; background:rgba(139,92,246,.15); color:#ddcbff; cursor:pointer; font:inherit; font-size:12px; font-weight:750; }
+.smallButton:hover { background:rgba(139,92,246,.26); }
+.removeButton,.dangerButton { border-color:rgba(248,113,113,.3); background:rgba(248,113,113,.07); color:#f0aaaa; }
+.removeButton:hover,.dangerButton:hover { background:rgba(248,113,113,.15); }
+.sectionText { margin:0 0 18px; color:#b3aebe; font-size:13px; line-height:1.7; }
+.invitationRow { grid-template-columns:minmax(0,1fr) auto; }
+.invitationRow > div:first-child { display:grid; gap:4px; }
+.emptyText { color:#a9a5b1; font-size:13px; }
+.confirm { display:flex; align-items:flex-start; gap:9px; color:#b8b2c2; font-size:12px; }
+.confirm input { margin-top:3px; accent-color:#8b5cf6; }
+.dangerZone { display:flex; align-items:center; justify-content:space-between; gap:22px; padding:22px; border:1px solid rgba(248,113,113,.24); border-radius:8px; background:rgba(248,113,113,.04); }
+.dangerZone h2 { margin:6px 0; color:#f4eded; font-size:19px; }
+.dangerZone p { max-width:600px; margin:0; color:#b3a8a8; font-size:12px; line-height:1.7; }
+.dangerZone form { display:grid; justify-items:start; gap:10px; }
+.footer { display:flex; align-items:center; justify-content:space-between; gap:15px; padding-top:10px; }
+.footer a { color:#c5a9ff; font-size:13px; font-weight:650; }
+.srOnly { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; clip-path:inset(50%); }
+@media(max-width:760px){.pageHeader{align-items:flex-start;flex-direction:column}.identityCard{grid-template-columns:1fr}.identityCard>div{border-right:0;border-bottom:1px solid rgba(255,255,255,.1)}.identityCard>div:last-child{border-bottom:0}.memberRow{grid-template-columns:minmax(0,1fr) auto}.memberActions{grid-column:1/-1;justify-content:flex-start}.invitationRow{grid-template-columns:1fr}.invitationActions{justify-content:flex-start}.dangerZone{align-items:flex-start;flex-direction:column}}

@@ -1,0 +1,296 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
+import {
+  archiveWorkspaceAction,
+  changeWorkspaceMemberRoleAction,
+  changeWorkspaceSlugAction,
+  createWorkspaceInvitationAction,
+  removeWorkspaceMemberAction,
+  resendWorkspaceInvitationAction,
+  restoreWorkspaceAction,
+  revokeWorkspaceInvitationAction,
+  transferWorkspaceOwnerAction,
+  updateWorkspaceDetailsAction,
+} from "@/app/actions/workspaces";
+import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
+import { WorkspaceSwitcher, type WorkspaceSwitcherItem } from "@/components/workspaces/workspace-switcher";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import styles from "./workspace.module.css";
+
+export const metadata: Metadata = {
+  title: "Quản lý Workspace",
+  robots: { index: false, follow: false },
+};
+
+type PageProps = {
+  params: Promise<{ workspaceId: string }>;
+  searchParams: Promise<{ status?: string }>;
+};
+
+type MemberRow = { user_id: string; display_name: string | null; role: string; joined_at: string };
+type InvitationRow = {
+  invitation_id: string;
+  email_normalized: string;
+  role: string;
+  created_at: string;
+  expires_at: string;
+  status: string;
+  delivery_status: string;
+  sent_at: string | null;
+  last_delivery_error_code: string | null;
+};
+
+const notices: Record<string, { text: string; kind: "success" | "error" | "info" }> = {
+  created: { text: "Workspace đã được tạo và bạn hiện là Owner.", kind: "success" },
+  updated: { text: "Thông tin Workspace đã được cập nhật.", kind: "success" },
+  "slug-updated": { text: "Slug Workspace đã được thay đổi.", kind: "success" },
+  "role-updated": { text: "Vai trò thành viên đã được cập nhật.", kind: "success" },
+  "member-removed": { text: "Thành viên đã được gỡ khỏi Workspace này.", kind: "success" },
+  "owner-transferred": { text: "Quyền Owner đã được chuyển. Vai trò của Owner cũ đã trở thành Member.", kind: "success" },
+  archived: { text: "Workspace đã được lưu trữ. Các lời mời đang chờ đã bị thu hồi.", kind: "success" },
+  restored: { text: "Workspace đã được khôi phục.", kind: "success" },
+  "invitation-accepted": { text: "Bạn đã tham gia Workspace thành công.", kind: "success" },
+  "invitation-sent": { text: "Provider đã chấp nhận yêu cầu gửi email lời mời.", kind: "success" },
+  "invitation-failed": { text: "Không gửi được email. Lời mời được giữ ở trạng thái lỗi; Owner có thể gửi lại để tạo token mới.", kind: "error" },
+  "invitation-queued": { text: "Lời mời đã tạo nhưng chưa xác nhận được kết quả gửi email. Không coi là đã gửi thành công; hãy gửi lại để tạo token mới.", kind: "info" },
+  "invitation-revoked": { text: "Lời mời đã bị thu hồi.", kind: "success" },
+  "email-unverified": { text: "Bạn cần xác minh email trước khi quản lý lời mời.", kind: "error" },
+  "confirmation-required": { text: "Bạn cần đánh dấu xác nhận trước khi thực hiện thao tác quan trọng.", kind: "error" },
+  "invitation-config-required": { text: "Chưa cấu hình WORKSPACE_APP_URL hoặc Supabase service-role key ở server. Chưa tạo/gửi lời mời.", kind: "error" },
+  "invalid-invitation": { text: "Thông tin lời mời không hợp lệ.", kind: "error" },
+  "invitation-create-error": { text: "Không thể tạo lời mời. Kiểm tra email trùng, Workspace đang hoạt động và migration 4B.", kind: "error" },
+  "invitation-resend-error": { text: "Không thể gửi lại lời mời này. Lời mời phải đang chờ hoặc đã hết hạn.", kind: "error" },
+  "invitation-revoke-error": { text: "Không thể thu hồi lời mời. Chỉ lời mời đang chờ mới có thể thu hồi.", kind: "error" },
+  "update-error": { text: "Không thể cập nhật Workspace. Kiểm tra quyền Owner và trạng thái archive.", kind: "error" },
+  "slug-taken": { text: "Slug đã được sử dụng bởi Workspace khác.", kind: "error" },
+  "slug-error": { text: "Không thể đổi slug. Kiểm tra định dạng và quyền Owner.", kind: "error" },
+  "invalid-slug": { text: "Slug phải dài 3–48 ký tự, chỉ gồm chữ thường ASCII, số và dấu gạch nối đơn.", kind: "error" },
+  "invalid-details": { text: "Tên hoặc mô tả Workspace không hợp lệ.", kind: "error" },
+  "role-error": { text: "Không thể đổi role. Workspace chỉ có Owner, Member và Viewer.", kind: "error" },
+  "remove-error": { text: "Không thể gỡ thành viên. Không thể gỡ Owner hiện tại.", kind: "error" },
+  "transfer-error": { text: "Không thể chuyển Owner. Người nhận phải là Member hoặc Viewer trong Workspace này.", kind: "error" },
+  "archive-error": { text: "Không thể lưu trữ Workspace. Chỉ Owner của Workspace đang hoạt động được phép.", kind: "error" },
+  "restore-error": { text: "Không thể khôi phục Workspace. Chỉ Owner mới được phép.", kind: "error" },
+};
+
+function displayDate(value: string) {
+  return new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(new Date(value));
+}
+
+async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
+  await connection();
+  const { workspaceId } = await params;
+  const query = await searchParams;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workspaceId)) notFound();
+  if (!isSupabaseConfigured()) return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect(`/login?next=${encodeURIComponent(`/workspaces/${workspaceId}`)}`);
+
+  const { data: workspace, error: workspaceError } = await supabase
+    .from("workspaces")
+    .select("id,name,slug,description,status,created_at,archived_at")
+    .eq("id", workspaceId)
+    .maybeSingle();
+  if (workspaceError || !workspace) notFound();
+
+  const { data: membership } = await supabase
+    .from("workspace_members")
+    .select("role,joined_at")
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!membership || !["owner", "member", "viewer"].includes(membership.role)) notFound();
+
+  const { data: switcherRows, error: switcherWorkspaceError } = await supabase
+    .from("workspaces")
+    .select("id,name,slug,status")
+    .order("created_at", { ascending: false });
+  const { data: switcherMemberships, error: switcherMembershipError } = await supabase
+    .from("workspace_members")
+    .select("workspace_id,role")
+    .eq("user_id", user.id);
+  const switcherLoadError = Boolean(switcherWorkspaceError || switcherMembershipError);
+  const switcherRoleByWorkspace = new Map((switcherMemberships ?? []).map((row) => [row.workspace_id, row.role]));
+  const switcherWorkspaces: WorkspaceSwitcherItem[] = (switcherRows ?? []).flatMap((row) => {
+    const role = switcherRoleByWorkspace.get(row.id);
+    if (role !== "owner" && role !== "member" && role !== "viewer") return [];
+    return [{
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      status: row.status as "active" | "archived",
+      role,
+    }];
+  });
+
+  const { data: memberData, error: membersError } = await supabase.rpc("list_workspace_members", { p_workspace_id: workspaceId });
+  const members = (memberData ?? []) as MemberRow[];
+  const isOwner = membership.role === "owner";
+  let invitations: InvitationRow[] = [];
+  let invitationsError = false;
+  if (isOwner) {
+    const { data, error } = await supabase.rpc("list_workspace_invitations", { p_workspace_id: workspaceId });
+    invitations = (data ?? []) as InvitationRow[];
+    invitationsError = Boolean(error);
+  }
+  const selectableMembers = members.filter((member) => member.user_id !== user.id && ["member", "viewer"].includes(member.role));
+  const notice = query.status ? notices[query.status] : undefined;
+
+  return (
+    <main className="account-page">
+      <div className="container account-container" style={{ maxWidth: 1080 }}>
+        <header className={styles.pageHeader}>
+          <div>
+            <span className="eyebrow">OBSIDIAN NETWORK / WORKSPACE</span>
+            <h1>{workspace.name}</h1>
+            <p>/{workspace.slug}</p>
+          </div>
+          <div className={styles.headerActions}>
+            <span className={workspace.status === "active" ? styles.activeStatus : styles.archivedStatus}>{workspace.status === "active" ? "ĐANG HOẠT ĐỘNG" : "ĐÃ LƯU TRỮ"}</span>
+            <Link href="/workspaces" className="button button--outline button--small">Tất cả Workspace</Link>
+          </div>
+        </header>
+
+        {notice && <p className={`auth-feedback auth-feedback--${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}>{notice.text}</p>}
+
+        {switcherLoadError && <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải danh sách Workspace để chuyển ngữ cảnh. Trang hiện tại vẫn được giới hạn theo membership của bạn.</p>}
+        {!switcherLoadError && <WorkspaceSwitcher workspaces={switcherWorkspaces} currentWorkspaceId={workspaceId} />}
+
+        <section className={styles.identityCard}>
+          <div><span className={styles.label}>VAI TRÒ CỦA BẠN</span><strong>{isOwner ? "Owner" : membership.role === "member" ? "Member" : "Viewer"}</strong><small>Tham gia từ {displayDate(membership.joined_at)}</small></div>
+          <div><span className={styles.label}>THÀNH VIÊN</span><strong>{members.length}</strong><small>Thành viên thuộc Workspace này</small></div>
+          <div><span className={styles.label}>TẠO NGÀY</span><strong>{displayDate(workspace.created_at)}</strong><small>Mã Workspace: {workspace.id.slice(0, 8)}…</small></div>
+        </section>
+
+        {workspace.status === "archived" && <div className={styles.archivedNotice} role="status">Workspace đang lưu trữ. Các lời mời chờ đã bị thu hồi và thao tác ghi thông thường bị khóa.</div>}
+        {membersError && <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải danh sách thành viên. Kiểm tra RPC list_workspace_members.</p>}
+
+        {isOwner && workspace.status === "active" && (
+          <section className="account-card">
+            <div className="account-card-heading"><div><span className="eyebrow">THÔNG TIN</span><h2>Cài đặt Workspace</h2></div><span className="account-status">OWNER ONLY</span></div>
+            <form className="auth-form" action={updateWorkspaceDetailsAction}>
+              <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} />
+              <label className="auth-field"><span>Tên</span><input name="name" defaultValue={workspace.name} required minLength={1} maxLength={100} /></label>
+              <label className="auth-field"><span>Mô tả</span><textarea name="description" defaultValue={workspace.description ?? ""} maxLength={500} rows={3} /></label>
+              <button className="button button--light" type="submit">Lưu thông tin</button>
+            </form>
+            <hr className={styles.separator} />
+            <form className="auth-form" action={changeWorkspaceSlugAction}>
+              <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} />
+              <label className="auth-field"><span>Slug duy nhất</span><input name="slug" defaultValue={workspace.slug} required minLength={3} maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
+              <button className="button button--outline" type="submit">Đổi slug</button>
+            </form>
+          </section>
+        )}
+
+        <section className="account-card">
+          <div className="account-card-heading"><div><span className="eyebrow">MEMBERSHIP</span><h2>Thành viên Workspace</h2></div><span className="account-status">{members.length} THÀNH VIÊN</span></div>
+          <div className={styles.memberList}>
+            {members.map((member) => (
+              <article className={styles.memberRow} key={member.user_id}>
+                <div className={styles.memberIdentity}>
+                  <span className={styles.avatar}>{(member.display_name || member.user_id).slice(0, 1).toUpperCase()}</span>
+                  <span><strong>{member.display_name || "Chưa có tên hiển thị"}</strong><small>{member.user_id === user.id ? "Bạn" : `ID ${member.user_id.slice(0, 8)}…`} · tham gia {displayDate(member.joined_at)}</small></span>
+                </div>
+                <span className={member.role === "owner" ? styles.ownerBadge : styles.memberBadge}>{member.role === "owner" ? "OWNER" : member.role.toUpperCase()}</span>
+                {isOwner && workspace.status === "active" && member.role !== "owner" && (
+                  <div className={styles.memberActions}>
+                    <form action={changeWorkspaceMemberRoleAction}>
+                      <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><input type="hidden" name="target_user_id" value={member.user_id} />
+                      <label className={styles.srOnly} htmlFor={`role-${member.user_id}`}>Vai trò của {member.display_name ?? member.user_id}</label>
+                      <select id={`role-${member.user_id}`} name="role" defaultValue={member.role}>
+                        <option value="member">Member</option><option value="viewer">Viewer</option>
+                      </select>
+                      <button type="submit" className={styles.smallButton}>Lưu</button>
+                    </form>
+                    <form action={removeWorkspaceMemberAction}>
+                      <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><input type="hidden" name="target_user_id" value={member.user_id} />
+                      <button type="submit" className={styles.removeButton}>Gỡ</button>
+                    </form>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {isOwner && workspace.status === "active" && (
+          <section className="account-card">
+            <div className="account-card-heading"><div><span className="eyebrow">INVITATIONS</span><h2>Mời thành viên</h2></div><span className="account-status">OWNER ONLY</span></div>
+            <p className={styles.sectionText}>Lời mời có hiệu lực 7 ngày. Người nhận phải đăng nhập bằng chính email đã xác minh trùng với địa chỉ được mời. Resend sẽ tạo token mới và vô hiệu hóa liên kết cũ.</p>
+            <form className="auth-form" action={createWorkspaceInvitationAction}>
+              <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} />
+              <label className="auth-field"><span>Email người nhận</span><input type="email" name="email" required maxLength={254} placeholder="teammate@example.com" /></label>
+              <label className="auth-field"><span>Vai trò khi tham gia</span><select name="role" defaultValue="member"><option value="member">Member</option><option value="viewer">Viewer</option></select></label>
+              <button className="button button--light" type="submit">Tạo và gửi lời mời</button>
+            </form>
+            {invitationsError ? <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải invitation. Kiểm tra migration 4B.</p> : (
+              <div className={styles.invitationList}>
+                {invitations.length === 0 ? <p className={styles.emptyText}>Chưa có lời mời nào.</p> : invitations.map((invitation) => (
+                  <article className={styles.invitationRow} key={invitation.invitation_id}>
+                    <div><strong>{invitation.email_normalized}</strong><small>{invitation.role.toUpperCase()} · hết hạn {displayDate(invitation.expires_at)}</small><small>Trạng thái: {invitation.status} · gửi: {invitation.delivery_status}{invitation.last_delivery_error_code ? ` (${invitation.last_delivery_error_code})` : ""}</small></div>
+                    <div className={styles.invitationActions}>
+                      {workspace.status === "active" && ["pending", "expired"].includes(invitation.status) && <form action={resendWorkspaceInvitationAction}><input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><input type="hidden" name="invitation_id" value={invitation.invitation_id} /><button className={styles.smallButton} type="submit">Gửi lại</button></form>}
+                      {workspace.status === "active" && invitation.status === "pending" && <form action={revokeWorkspaceInvitationAction}><input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><input type="hidden" name="invitation_id" value={invitation.invitation_id} /><button className={styles.removeButton} type="submit">Thu hồi</button></form>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {isOwner && workspace.status === "active" && selectableMembers.length > 0 && (
+          <section className="account-card">
+            <div className="account-card-heading"><div><span className="eyebrow">OWNERSHIP</span><h2>Chuyển quyền Owner</h2></div><span className="account-status">THAO TÁC QUAN TRỌNG</span></div>
+            <p className={styles.sectionText}>Sau khi chuyển, Owner hiện tại trở thành Member. Quyền quản trị Workspace sẽ thuộc về người được chọn.</p>
+            <form className="auth-form" action={transferWorkspaceOwnerAction}>
+              <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} />
+              <label className="auth-field"><span>Owner mới</span><select name="target_user_id" required defaultValue=""><option value="" disabled>Chọn thành viên...</option>{selectableMembers.map((member) => <option value={member.user_id} key={member.user_id}>{member.display_name || member.user_id} — {member.role}</option>)}</select></label>
+              <label className={styles.confirm}><input type="checkbox" name="confirm_transfer" value="yes" required /> Tôi hiểu mình sẽ trở thành Member sau khi chuyển quyền.</label>
+              <button className="button button--outline" type="submit">Chuyển quyền Owner</button>
+            </form>
+          </section>
+        )}
+
+        {isOwner && (
+          <section className={styles.dangerZone}>
+            <div><span className={styles.label}>VÒNG ĐỜI WORKSPACE</span><h2>{workspace.status === "active" ? "Lưu trữ Workspace" : "Khôi phục Workspace"}</h2><p>{workspace.status === "active" ? "Lưu trữ sẽ khóa thao tác ghi và thu hồi tất cả lời mời đang chờ. Dữ liệu và membership được giữ lại." : "Khôi phục sẽ mở lại Workspace. Các invitation đã thu hồi không được khôi phục."}</p></div>
+            {workspace.status === "active" ? (
+              <form action={archiveWorkspaceAction}><input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><label className={styles.confirm}><input type="checkbox" name="confirm_archive" value="yes" required /> Tôi xác nhận lưu trữ Workspace này.</label><button className={styles.dangerButton} type="submit">Lưu trữ Workspace</button></form>
+            ) : (
+              <form action={restoreWorkspaceAction}><input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><button className={styles.smallButton} type="submit">Khôi phục Workspace</button></form>
+            )}
+          </section>
+        )}
+
+        <footer className={styles.footer}><Link href="/workspaces">← Danh sách Workspace</Link><Link href="/dashboard">Dashboard</Link></footer>
+      </div>
+    </main>
+  );
+}
+
+export default function WorkspaceDetailPage({ params, searchParams }: PageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="account-page">
+          <div className="container account-card" role="status">
+            Äang táº£i Workspace...
+          </div>
+        </main>
+      }
+    >
+      <WorkspaceDetailPageContent
+        params={params}
+        searchParams={searchParams}
+      />
+    </Suspense>
+  );
+}

@@ -15,11 +15,9 @@
 
 ## Workspace
 
-- `/workspaces`
-- `/workspaces/[workspaceId]`
-- `/workspaces/[workspaceId]/members`
-- `/workspaces/[workspaceId]/invitations`
-- `/workspaces/[workspaceId]/settings`
+- `/workspaces` — list, search/status tabs, create, Workspace switcher.
+- `/workspaces/[workspaceId]` — overview, switcher, settings, membership, invitations, ownership transfer, archive/restore.
+- `/workspace-invitations/accept?token=...` — accept invitation after authenticated session and verified matching email.
 
 ## Notifications
 
@@ -45,7 +43,7 @@
 - Account bị khóa: chặn protected mutations và áp dụng session policy.
 - Không thêm route cho Chat, Tasks, Calendar, Goals, Documents, AI, Webhooks, PWA hoặc tính năng ngoài phạm vi.
 
-Đây là route map mục tiêu. Các route Module 2 và Dashboard foundation đã có implementation được liệt kê riêng bên dưới; Workspace, Notifications và Admin vẫn là route mục tiêu, chưa triển khai.
+Đây là route map và trạng thái implementation. Module 4 Workspace routes đã có source implementation trong working tree nhưng chờ Supabase Local migration và acceptance QA; Notifications và Admin vẫn là các module sau.
 
 <!-- OBSIDIAN MODULE 2 ROUTES START -->
 
@@ -69,7 +67,7 @@
 
 | Route | Trạng thái hiện tại | Bảo vệ |
 |---|---|---|
-| `/dashboard` | Tổng quan tài khoản, profile và điều hướng nhanh; Workspace/Notifications hiển thị trạng thái chưa triển khai, không bịa số liệu | Server `auth.getUser()`; profile query giới hạn `id = user.id` và RLS |
+| `/dashboard` | Tổng quan tài khoản, profile và Workspace summary/switcher; Notifications thuộc Module 5 | Server `auth.getUser()`; profile/membership queries user-scoped và RLS |
 
-Dashboard không truy vấn Workspace role hoặc notification vì Module 4/5 chưa có schema/API. Guest được chuyển về `/login?next=%2Fdashboard`. Dữ liệu cá nhân không được cache dùng chung giữa các user.
+Dashboard đọc Workspace summary/membership qua user-scoped server client và hiển thị Workspace switcher. Notifications vẫn chưa có schema/API. Guest được chuyển về `/login?next=%2Fdashboard`. Dữ liệu cá nhân không được cache dùng chung giữa các user.
 <!-- OBSIDIAN MODULE 3 ROUTES END -->

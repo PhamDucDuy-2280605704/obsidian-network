@@ -3,7 +3,7 @@
 Module Public Home hiện không xử lý thông tin đăng nhập, không có form thu thập dữ liệu và không gọi backend. Tài liệu này mô tả nguyên tắc kiến trúc dự kiến, không xác nhận backend hoặc RLS đã được triển khai.
 
 - Xác thực và phân quyền được kiểm tra ở phía server; RLS là lớp bảo vệ database.
-- Platform Admin tách khỏi role Owner/Admin/Member/Viewer ở cấp Workspace.
+- Platform Admin tách khỏi ba Workspace role Owner/Member/Viewer ở cấp Workspace.
 - Mỗi Workspace có một Owner; transfer atomic; không thể loại bỏ Owner cuối.
 - Dữ liệu giữa Workspace được cô lập theo membership.
 - Không tin role hoặc user metadata do client tự gửi.
@@ -15,7 +15,7 @@ Module Public Home hiện không xử lý thông tin đăng nhập, không có f
 - Thao tác nhạy cảm cần xác nhận, kiểm tra quyền và ghi audit phù hợp.
 - Không thu thập dữ liệu không cần thiết; không bật analytics bên thứ ba mặc định.
 
-Các mục trên cần được triển khai và kiểm thử trong module tương ứng trước khi được mô tả là tính năng đã hoạt động. Chi tiết retention, anonymization, deletion và backup phải được phê duyệt trước migration/production.
+Các mục Module 4 được triển khai trong working tree bằng RPC có `SECURITY DEFINER`, `search_path=''`, RLS, grants tối thiểu, token hash và server-only email delivery. Chưa nghiệm thu runtime cho tới khi migration/pgTAP và end-to-end Local QA đạt. Chi tiết retention, anonymization, deletion và backup phải được phê duyệt trước migration/production.
 
 <!-- OBSIDIAN MODULE 2 SECURITY START -->
 

@@ -6,18 +6,18 @@
 
 ## Tạo Workspace
 
-User active gửi name/slug → server validate → transaction tạo Workspace ở trạng thái `active` và membership Owner → trả DTO tối thiểu. Workspace mới có đúng một Owner ngay từ transaction tạo.
+User đã xác minh email gửi name/slug → server trim/validate name và normalize slug lowercase ASCII (3–48 ký tự, unique toàn hệ thống) → transaction tạo Workspace ở trạng thái `active`, membership Owner và audit event → trả DTO tối thiểu. Workspace mới có đúng một Owner ngay từ transaction tạo. Slug chỉ Owner được đổi và không dùng làm căn cứ authorization.
 
 ## Invitation
 
-Owner/Admin nhập email và role hợp lệ → normalize và kiểm tra membership/invitation trùng → tạo token entropy cao → chỉ lưu token hash → đặt `expires_at = created_at + 7 days` → gửi qua provider đã cấu hình → accept kiểm tra token, email đã xác minh, expiry/revocation/accepted state → transaction tạo membership và đánh dấu accepted → notification/audit. Phải xử lý replay và concurrent accept. Database state không được giả làm email đã gửi thành công.
+Chỉ Owner của Workspace active nhập email và role `member/viewer` → normalize và kiểm tra membership/invitation trùng → server tạo token ngẫu nhiên tối thiểu 32 bytes, chỉ lưu SHA-256 hash → đặt `expires_at = created_at + 7 days` → gửi qua provider đã cấu hình → accept kiểm tra token hash, email đã xác minh khớp, expiry/revocation/accepted state → transaction tạo membership và đánh dấu accepted → audit. Không có Workspace Admin role. Phải xử lý replay và concurrent accept. Database state không được giả làm email đã gửi thành công.
 
 <!-- OBSIDIAN OWNER MEMBERSHIP FLOW START -->
 ## Quản lý thành viên theo Workspace
 
 1. Owner mở đúng Workspace của mình và yêu cầu mời thành viên. Lời mời phải gắn với `workspace_id` đã được server xác thực; role được chọn chỉ trong tập role được phép, không cho client tự cấp Owner.
 2. Việc thêm người mới đi qua invitation: tạo lời mời, lưu token hash, hết hạn sau 7 ngày; chỉ tạo `workspace_members` sau khi người nhận chấp nhận lời mời hợp lệ và email đã xác minh khớp. Không tạo membership chỉ vì Owner nhập một email.
-3. Admin giữ quyền gửi lời mời theo ma trận RBAC hiện hành; quyền gỡ thành viên không được cấp cho Admin trong thiết kế này.
+3. Chỉ Owner được tạo/revoke/resend invitation, đổi role Member/Viewer và gỡ thành viên. Member/Viewer không có quyền quản trị. Không tạo membership chỉ bằng cách nhập email; người nhận phải accept invitation hợp lệ.
 4. Khi Owner gỡ một thành viên, server xác thực actor từ session, xác thực Owner của chính `workspace_id` đó, rồi chỉ xóa membership `(workspace_id hiện tại, target_user_id)`. Client không được quyết định actor role hoặc tự đổi `workspace_id` để vượt phạm vi.
 5. Gỡ membership không phải xóa tài khoản: không xóa `auth.users`, `profiles`, notification history hoặc membership của target ở Workspace khác. Người đó vẫn là thành viên của Workspace khác nếu còn membership ở đó.
 6. Không cho gỡ Owner của Workspace; không cho tự xóa Owner cuối. Muốn đổi Owner phải chạy luồng chuyển quyền atomic trước.
@@ -27,11 +27,11 @@ Owner/Admin nhập email và role hợp lệ → normalize và kiểm tra member
 
 ## Role / ownership
 
-Chỉ Owner hiện tại được chuyển Owner. Dùng transaction/row locking và constraint để ngăn Workspace không có Owner hoặc có nhiều Owner. Admin role bị giới hạn; mọi thay đổi nhạy cảm được audit. Không thể remove/deactivate Owner cuối cùng nếu chưa chuyển quyền hợp lệ.
+Chỉ Owner hiện tại được chuyển Owner. Dùng transaction/row locking, partial unique index và deferred constraint trigger để ngăn Workspace không có Owner hoặc có nhiều Owner. Khi transfer, Owner cũ trở thành Member theo mặc định. Không tồn tại Workspace Admin role; mọi thay đổi nhạy cảm được audit trong cùng transaction. Không thể remove/deactivate Owner cuối cùng nếu chưa chuyển quyền hợp lệ.
 
 ## Archive/restore
 
-Owner archive Workspace. Archive giữ nguyên Workspace và dữ liệu liên quan; không tự động physical-delete/purge trong release hiện tại. Khi archived, chặn invitation mới và ordinary business writes; giữ dữ liệu để tra cứu/restore theo policy. Owner có thể restore qua luồng có authorization và audit. Thời hạn retention của bản sao lưu/log cần policy riêng, không suy diễn từ trạng thái archive.
+Owner archive Workspace. Archive giữ nguyên Workspace và dữ liệu liên quan; không tự động physical-delete/purge trong release hiện tại. Cùng transaction archive phải revoke mọi invitation đang pending; restore không làm invitation cũ sống lại. Khi archived, chặn invitation mới và ordinary business writes; giữ dữ liệu để tra cứu/restore theo policy. Owner có thể restore qua luồng có authorization và audit. Thời hạn retention của bản sao lưu/log cần policy riêng, không suy diễn từ trạng thái archive.
 
 ## Notifications
 

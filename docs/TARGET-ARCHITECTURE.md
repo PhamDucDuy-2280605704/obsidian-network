@@ -1,6 +1,6 @@
 # Kiến trúc mục tiêu — OBSIDIAN NETWORK
 
-Tài liệu này hợp nhất kiến trúc mục tiêu với các quyết định nghiệp vụ đã được duyệt và cần được đọc cùng trạng thái triển khai có ngày trong `docs/QA-REPORT.md`. Source hiện có Module 1, Module 2 Auth và Dashboard foundation thuộc Module 3; Workspace, Notifications và Admin chưa được triển khai.
+Tài liệu này hợp nhất kiến trúc mục tiêu với các quyết định nghiệp vụ đã được duyệt và cần được đọc cùng trạng thái triển khai có ngày trong `docs/QA-REPORT.md`. Source hiện có Module 1, Module 2 Auth, Dashboard foundation thuộc Module 3 và implementation Module 4 Workspace trong working tree. Notifications và Admin vẫn thuộc các module sau; Module 4 chỉ dùng role Owner/Member/Viewer và tách riêng Platform Admin.
 
 ## Stack và hiện trạng source
 
@@ -8,7 +8,7 @@ Tài liệu này hợp nhất kiến trúc mục tiêu với các quyết địn
 - Supabase CLI `3.2.0` được khai báo trong `devDependencies`.
 - `eslint` `10.15.0`, `eslint-config-next` `16.4.6`. Cây peer dependency của các plugin ESLint còn cần xác minh; lint pass không tự chứng minh dependency tree hợp lệ.
 - Chưa thêm thư viện Auth/database ngoài các dependency được khai báo.
-- Source có hai migration Auth cho `profiles` và `account_deletion_requests`, với RLS tương ứng. Chưa có schema/migration nghiệp vụ cho Workspace, Notifications hoặc Admin; Dashboard foundation đọc profile qua user-scoped server client.
+- Source có hai migration Auth cho `profiles` và `account_deletion_requests`, với RLS tương ứng. Schema Workspace được triển khai qua migration 4A core và 4B invitations; UI/server actions dùng user-scoped SSR client, service-role chỉ ghi delivery bookkeeping. Notifications và Admin schema chưa thuộc phạm vi Module 4.
 
 ## Sáu module chính thức
 
@@ -63,6 +63,8 @@ Browser → Next.js Server → xác thực session → kiểm tra quyền ở se
 <!-- OBSIDIAN OWNER MEMBERSHIP ARCHITECTURE END -->
 
 ## Quyết định nghiệp vụ đã duyệt
+
+Đặc tả chi tiết có hiệu lực cho Module 4 là [`MODULE-4-WORKSPACE-SPEC.md`](./MODULE-4-WORKSPACE-SPEC.md). Khi có khác biệt giữa các bảng quyền/luồng cũ và đặc tả Module 4, dùng quyết định đã chuẩn hóa trong tài liệu này.
 
 | Chủ đề | Quyết định | Hệ quả thiết kế |
 |---|---|---|

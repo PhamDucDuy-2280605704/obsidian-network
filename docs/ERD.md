@@ -1,19 +1,22 @@
 # ERD — Mô hình dữ liệu logic mục tiêu
 
-Mô hình mục tiêu gồm **10 bảng**. Baseline ngày 21/11/2026 ghi nhận `public_table_count = 0` trước khi Module 2 migrations được apply; source hiện có hai migration Auth cho `profiles` và `account_deletion_requests`, đã được người dùng xác nhận apply/test trên Supabase Local. Các bảng Workspace, membership, invitation, notification, preference, audit và Platform Admin vẫn là thiết kế mục tiêu, chưa có migration triển khai.
+Mô hình mục tiêu gồm **11 bảng** sau khi bổ sung `workspace_audit_logs` cho audit nghiệp vụ theo Workspace. Baseline ngày 21/11/2026 ghi nhận `public_table_count = 0` trước khi Module 2 migrations được apply; source hiện có hai migration Auth cho `profiles` và `account_deletion_requests`, đã được người dùng xác nhận apply/test trên Supabase Local. Working tree Module 4 đang có migration core `workspaces`, `workspace_members`, `workspace_audit_logs` và migration template invitations; chưa xác nhận apply/pgTAP trên Local. Notifications, preferences, Platform Admin và admin audit vẫn là thiết kế mục tiêu.
+
+Đặc tả chi tiết schema, RBAC, RLS và invariant Module 4: [`MODULE-4-WORKSPACE-SPEC.md`](./MODULE-4-WORKSPACE-SPEC.md).
 
 ## Các bảng
 
 1. `profiles`: hồ sơ mở rộng, quan hệ 0..1 với `auth.users`.
 2. `platform_admins`: quyền Platform Admin tách riêng khỏi workspace role; không cho public tự đăng ký/nâng quyền.
 3. `workspaces`: thông tin Workspace, trạng thái `active`/`archived`, thời điểm archive và actor tương ứng.
-4. `workspace_members`: liên kết user–Workspace với role `owner`, `admin`, `member`, `viewer`.
+4. `workspace_members`: liên kết user–Workspace với role `owner`, `member`, `viewer`.
 5. `workspace_invitations`: email được mời, role được cấp khi accept, token hash, thời điểm hết hạn, accepted/revoked state.
 6. `notifications`: notification theo recipient, read state và context tối thiểu.
 7. `notification_preferences`: preference theo user và loại notification được policy cho phép tùy chỉnh.
-8. `admin_audit_logs`: audit append-only, actor/action/target và metadata allowlist đã redacted.
-9. `security_events`: security event append-only, actor nullable cho system/anonymous và metadata redacted.
-10. `account_deletion_requests`: yêu cầu xóa tài khoản, trạng thái review, reviewer, quyết định và thời điểm fulfil; không trực tiếp xóa user khi request được gửi.
+8. `admin_audit_logs`: audit append-only cho thao tác quản trị cấp nền tảng.
+9. `workspace_audit_logs`: audit append-only cho thao tác nhạy cảm trong từng Workspace.
+10. `security_events`: security event append-only, actor nullable cho system/anonymous và metadata redacted.
+11. `account_deletion_requests`: yêu cầu xóa tài khoản, trạng thái review, reviewer, quyết định và thời điểm fulfil; không trực tiếp xóa user khi request được gửi.
 
 ## Các quan hệ chính
 
@@ -21,8 +24,9 @@ Mô hình mục tiêu gồm **10 bảng**. Baseline ngày 21/11/2026 ghi nhận 
 - `auth.users` — `platform_admins`: 1–0..1.
 - `auth.users` — `workspace_members`: 1–N; `workspaces` — `workspace_members`: 1–N.
 - `workspaces` — `workspace_invitations`: 1–N.
+- `workspaces` — `workspace_audit_logs`: 1–N.
 - `auth.users` — `notifications`: recipient 1–N; `auth.users` — `notification_preferences`: 1–0..1.
-- `auth.users` — `admin_audit_logs` / `security_events`: actor 1–N hoặc nullable cho system event.
+- `auth.users` — `admin_audit_logs` / `workspace_audit_logs` / `security_events`: actor 1–N hoặc nullable cho system event.
 - `auth.users` — `account_deletion_requests`: requester 1–N về lịch sử; tối đa một request đang mở theo user.
 
 ## ERD Mermaid
@@ -34,6 +38,7 @@ erDiagram
   AUTH_USERS ||--o{ WORKSPACE_MEMBERS : joins
   WORKSPACES ||--o{ WORKSPACE_MEMBERS : contains
   WORKSPACES ||--o{ WORKSPACE_INVITATIONS : invites
+  WORKSPACES ||--o{ WORKSPACE_AUDIT_LOGS : records
   AUTH_USERS ||--o{ NOTIFICATIONS : receives
   AUTH_USERS ||--o| NOTIFICATION_PREFERENCES : configures
   AUTH_USERS o|--o{ ADMIN_AUDIT_LOGS : acts
@@ -43,6 +48,10 @@ erDiagram
 ```
 
 ## Invariant và constraint bắt buộc
+
+### Workspace roles, Owner và Platform Admin
+
+- Workspace có đúng ba role `owner`, `member`, `viewer`; không có Workspace Admin. Platform Admin là miền quyền cấp nền tảng độc lập.
 
 ### Workspace và Owner
 
@@ -83,8 +92,8 @@ erDiagram
 
 ## ERD và policy còn cần chốt trước migration
 
-- Slug có đổi được không; unique/case normalization.
-- Email provider và retry/delivery semantics cho invitation.
+- Chính sách slug đã được chốt trong `MODULE-4-WORKSPACE-SPEC.md`: lowercase ASCII, 3–48 ký tự, unique toàn hệ thống, Owner được đổi.
+- Local SMTP/Mailpit và production Resend adapters có trong source; Local success/failure/resend và production provider configuration vẫn cần nghiệm thu.
 - Các notification type chính thức và preference nào được phép tắt.
 - Trusted bootstrap Platform Admin và quy trình break-glass.
 - Thời hạn xử lý account deletion request, dữ liệu phải giữ/anonymize/xóa, legal hold và backup retention.

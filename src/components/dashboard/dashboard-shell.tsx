@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { WorkspaceSwitcher, type WorkspaceSwitcherItem } from "@/components/workspaces/workspace-switcher";
 import styles from "./dashboard.module.css";
 
 type DashboardShellProps = {
@@ -7,6 +8,14 @@ type DashboardShellProps = {
   email: string | null;
   emailConfirmed: boolean;
   profileState: "ready" | "missing" | "error";
+  workspaceLoadError: boolean;
+  workspaces: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    status: "active" | "archived";
+    role: "owner" | "member" | "viewer";
+  }>;
 };
 
 export function DashboardShell({
@@ -14,6 +23,8 @@ export function DashboardShell({
   email,
   emailConfirmed,
   profileState,
+  workspaces,
+  workspaceLoadError,
 }: DashboardShellProps) {
   return (
     <main className={styles.page}>
@@ -86,19 +97,33 @@ export function DashboardShell({
           <div className={styles.sectionHeading}>
             <div>
               <p className={styles.eyebrow}>MODULE 4</p>
-              <h2 id="workspace-heading">Workspace</h2>
+              <h2 id="workspace-heading">Workspace của bạn</h2>
             </div>
-            <span className={styles.comingSoon}>CHƯA TRIỂN KHAI</span>
+            <Link className={styles.secondaryAction} href="/workspaces">Quản lý tất cả <span aria-hidden="true">↗</span></Link>
           </div>
-          <div className={styles.dependencyCard}>
-            <div className={styles.cardGlyph} aria-hidden="true">W</div>
-            <div>
-              <h3>Quản lý không gian làm việc sẽ có tại Module 4.</h3>
-              <p>
-                Schema và chức năng Workspace chưa được triển khai, vì vậy Dashboard chưa thể xác định hoặc thống kê Workspace của tài khoản.
-              </p>
+          {!workspaceLoadError && <WorkspaceSwitcher workspaces={workspaces as WorkspaceSwitcherItem[]} />}
+          {workspaceLoadError ? (
+            <p className={styles.notice} role="alert">Không thể tải Workspace và membership. Dữ liệu tạo mới chưa được hiển thị để tránh nhầm rằng tài khoản chưa tham gia Workspace.</p>
+          ) : workspaces.length === 0 ? (
+            <div className={styles.dependencyCard}>
+              <div className={styles.cardGlyph} aria-hidden="true">W</div>
+              <div>
+                <h3>Bắt đầu bằng Workspace đầu tiên.</h3>
+                <p>Workspace là không gian cộng tác có Owner, Member và Viewer. Bạn cần xác minh email trước khi tạo Workspace.</p>
+                <p><Link className={styles.primaryAction} href="/workspaces">Tạo Workspace <span aria-hidden="true">↗</span></Link></p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className={styles.workspacePreview}>
+              {workspaces.slice(0, 4).map((workspace) => (
+                <Link className={styles.quickLink} href={`/workspaces/${workspace.id}`} key={workspace.id}>
+                  <span><strong>{workspace.name}</strong><small>/{workspace.slug} · {workspace.role.toUpperCase()} · {workspace.status === "active" ? "Đang hoạt động" : "Đã lưu trữ"}</small></span>
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              ))}
+              {workspaces.length > 4 && <p className={styles.notice}>Còn {workspaces.length - 4} Workspace khác trong danh sách.</p>}
+            </div>
+          )}
         </section>
 
         <section className={styles.section} aria-labelledby="notifications-heading">

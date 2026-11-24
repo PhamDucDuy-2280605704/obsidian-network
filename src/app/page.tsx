@@ -129,8 +129,8 @@ export default function Home() {
                       </div>
                       <div className="role-row">
                         <span className="role-avatar role-avatar--blue">A</span>
-                        <span className="role-copy"><b>Quản trị viên</b><small>Hỗ trợ điều phối nhóm</small></span>
-                        <span className="role-badge">ADMIN</span>
+                        <span className="role-copy"><b>Thành viên điều phối</b><small>Hỗ trợ công việc trong nhóm</small></span>
+                        <span className="role-badge">MEMBER</span>
                         <span className="member-row-action">GỠ</span>
                       </div>
                       <div className="role-row">

@@ -499,3 +499,5 @@
     transition: none;
   }
 }
+.workspacePreview { display:grid; gap:9px; }
+.workspacePreview .quickLink { border:1px solid rgba(181,140,255,.22); background:rgba(139,92,246,.06); }
