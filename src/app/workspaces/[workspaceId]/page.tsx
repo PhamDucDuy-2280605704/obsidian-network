@@ -143,9 +143,62 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
   const notice = query.status ? notices[query.status] : undefined;
 
   return (
-    <main className="account-page">
-      <div className="container account-container" style={{ maxWidth: 1080 }}>
-        <header className={styles.pageHeader}>
+    <main className={`account-page ${styles.workspacePage}`}>
+      <div className={`container account-container ${styles.workspaceLayout}`}>
+        <aside className={styles.leftRail} aria-label="Điều hướng Workspace">
+          <div className={styles.railBrand}>
+            <span className={styles.railMark} aria-hidden="true">O</span>
+            <span className={styles.railBrandCopy}>
+              <small>OBSIDIAN WORKSPACE</small>
+              <strong>{workspace.name}</strong>
+            </span>
+          </div>
+
+          <span className={styles.railSectionLabel}>ĐIỀU HƯỚNG</span>
+          <nav className={styles.railNav} aria-label="Mục quản lý Workspace">
+            <a className={styles.railLink} href="#workspace-overview">
+              <span className={styles.railIcon} aria-hidden="true">⌂</span>
+              <span>Tổng quan</span>
+            </a>
+            {isOwner && workspace.status === "active" && (
+              <a className={styles.railLink} href="#workspace-settings">
+                <span className={styles.railIcon} aria-hidden="true">⚙</span>
+                <span>Cài đặt</span>
+              </a>
+            )}
+            <a className={styles.railLink} href="#workspace-members">
+              <span className={styles.railIcon} aria-hidden="true">♙</span>
+              <span>Thành viên</span>
+            </a>
+            {isOwner && workspace.status === "active" && (
+              <a className={styles.railLink} href="#workspace-invitations">
+                <span className={styles.railIcon} aria-hidden="true">＋</span>
+                <span>Lời mời</span>
+              </a>
+            )}
+            {isOwner && workspace.status === "active" && selectableMembers.length > 0 && (
+              <a className={styles.railLink} href="#workspace-ownership">
+                <span className={styles.railIcon} aria-hidden="true">⇄</span>
+                <span>Chuyển quyền</span>
+              </a>
+            )}
+            {isOwner && (
+              <a className={styles.railLink} href="#workspace-lifecycle">
+                <span className={styles.railIcon} aria-hidden="true">◷</span>
+                <span>Vòng đời</span>
+              </a>
+            )}
+          </nav>
+
+          <div className={styles.railFooter}>
+            <span className={styles.railFooterLabel}>VAI TRÒ CỦA BẠN</span>
+            <strong>{isOwner ? "Owner" : membership.role === "member" ? "Member" : "Viewer"}</strong>
+            <Link href="/workspaces">Danh sách Workspace <span aria-hidden="true">↗</span></Link>
+          </div>
+        </aside>
+
+        <div className={styles.mainColumn}>
+          <header id="workspace-overview" className={styles.pageHeader}>
           <div>
             <span className="eyebrow">OBSIDIAN NETWORK / WORKSPACE</span>
             <h1>{workspace.name}</h1>
@@ -162,7 +215,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
         {switcherLoadError && <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải danh sách Workspace để chuyển ngữ cảnh. Trang hiện tại vẫn được giới hạn theo membership của bạn.</p>}
         {!switcherLoadError && <WorkspaceSwitcher workspaces={switcherWorkspaces} currentWorkspaceId={workspaceId} />}
 
-        <section className={styles.identityCard}>
+        <section id="workspace-summary" className={styles.identityCard}>
           <div><span className={styles.label}>VAI TRÒ CỦA BẠN</span><strong>{isOwner ? "Owner" : membership.role === "member" ? "Member" : "Viewer"}</strong><small>Tham gia từ {displayDate(membership.joined_at)}</small></div>
           <div><span className={styles.label}>THÀNH VIÊN</span><strong>{members.length}</strong><small>Thành viên thuộc Workspace này</small></div>
           <div><span className={styles.label}>TẠO NGÀY</span><strong>{displayDate(workspace.created_at)}</strong><small>Mã Workspace: {workspace.id.slice(0, 8)}…</small></div>
@@ -172,7 +225,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
         {membersError && <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải danh sách thành viên. Kiểm tra RPC list_workspace_members.</p>}
 
         {isOwner && workspace.status === "active" && (
-          <section className="account-card">
+          <section id="workspace-settings" className="account-card">
             <div className="account-card-heading"><div><span className="eyebrow">THÔNG TIN</span><h2>Cài đặt Workspace</h2></div><span className="account-status">OWNER ONLY</span></div>
             <form className="auth-form" action={updateWorkspaceDetailsAction}>
               <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} />
@@ -189,7 +242,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
           </section>
         )}
 
-        <section className="account-card">
+        <section id="workspace-members" className="account-card">
           <div className="account-card-heading"><div><span className="eyebrow">MEMBERSHIP</span><h2>Thành viên Workspace</h2></div><span className="account-status">{members.length} THÀNH VIÊN</span></div>
           <div className={styles.memberList}>
             {members.map((member) => (
@@ -221,7 +274,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
         </section>
 
         {isOwner && workspace.status === "active" && (
-          <section className="account-card">
+          <section id="workspace-invitations" className="account-card">
             <div className="account-card-heading"><div><span className="eyebrow">INVITATIONS</span><h2>Mời thành viên</h2></div><span className="account-status">OWNER ONLY</span></div>
             <p className={styles.sectionText}>Lời mời có hiệu lực 7 ngày. Người nhận phải đăng nhập bằng chính email đã xác minh trùng với địa chỉ được mời. Resend sẽ tạo token mới và vô hiệu hóa liên kết cũ.</p>
             <form className="auth-form" action={createWorkspaceInvitationAction}>
@@ -247,7 +300,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
         )}
 
         {isOwner && workspace.status === "active" && selectableMembers.length > 0 && (
-          <section className="account-card">
+          <section id="workspace-ownership" className="account-card">
             <div className="account-card-heading"><div><span className="eyebrow">OWNERSHIP</span><h2>Chuyển quyền Owner</h2></div><span className="account-status">THAO TÁC QUAN TRỌNG</span></div>
             <p className={styles.sectionText}>Sau khi chuyển, Owner hiện tại trở thành Member. Quyền quản trị Workspace sẽ thuộc về người được chọn.</p>
             <form className="auth-form" action={transferWorkspaceOwnerAction}>
@@ -260,7 +313,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
         )}
 
         {isOwner && (
-          <section className={styles.dangerZone}>
+          <section id="workspace-lifecycle" className={styles.dangerZone}>
             <div><span className={styles.label}>VÒNG ĐỜI WORKSPACE</span><h2>{workspace.status === "active" ? "Lưu trữ Workspace" : "Khôi phục Workspace"}</h2><p>{workspace.status === "active" ? "Lưu trữ sẽ khóa thao tác ghi và thu hồi tất cả lời mời đang chờ. Dữ liệu và membership được giữ lại." : "Khôi phục sẽ mở lại Workspace. Các invitation đã thu hồi không được khôi phục."}</p></div>
             {workspace.status === "active" ? (
               <form action={archiveWorkspaceAction}><input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><label className={styles.confirm}><input type="checkbox" name="confirm_archive" value="yes" required /> Tôi xác nhận lưu trữ Workspace này.</label><button className={styles.dangerButton} type="submit">Lưu trữ Workspace</button></form>
@@ -270,7 +323,48 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
           </section>
         )}
 
-        <footer className={styles.footer}><Link href="/workspaces">← Danh sách Workspace</Link><Link href="/dashboard">Dashboard</Link></footer>
+          <footer className={styles.footer}><Link href="/workspaces">← Danh sách Workspace</Link><Link href="/dashboard">Tổng quan tài khoản</Link></footer>
+        </div>
+
+        <aside className={styles.rightRail} aria-label="Thông tin và quyền truy cập Workspace">
+          <section className={styles.contextCard}>
+            <div className={styles.contextHeader}>
+              <span className={styles.contextEyebrow}>WORKSPACE OVERVIEW</span>
+              <span className={workspace.status === "active" ? styles.contextActive : styles.contextArchived}>
+                <i aria-hidden="true" />
+                {workspace.status === "active" ? "Đang hoạt động" : "Đã lưu trữ"}
+              </span>
+            </div>
+            <h2>{workspace.name}</h2>
+            <p className={styles.contextDescription}>{workspace.description || "Workspace chưa có mô tả."}</p>
+            <dl className={styles.contextFacts}>
+              <div><dt>Vai trò của bạn</dt><dd>{isOwner ? "Owner" : membership.role === "member" ? "Member" : "Viewer"}</dd></div>
+              <div><dt>Thành viên</dt><dd>{members.length}</dd></div>
+              <div><dt>Ngày tạo</dt><dd>{displayDate(workspace.created_at)}</dd></div>
+              <div><dt>Đường dẫn</dt><dd>/{workspace.slug}</dd></div>
+              <div><dt>Mã Workspace</dt><dd>{workspace.id.slice(0, 8)}…</dd></div>
+            </dl>
+          </section>
+
+          <section className={styles.contextCard}>
+            <span className={styles.contextEyebrow}>QUYỀN TRUY CẬP</span>
+            <div className={styles.contextRole}>{isOwner ? "Workspace Owner" : membership.role === "member" ? "Workspace Member" : "Workspace Viewer"}</div>
+            <p className={styles.contextDescription}>
+              {isOwner
+                ? "Bạn có quyền quản trị Workspace: cập nhật thông tin, quản lý thành viên, lời mời và trạng thái lưu trữ."
+                : "Các cài đặt và thao tác quản trị trên trang này chỉ hiển thị với Owner. Liên hệ Owner khi cần thay đổi thông tin hoặc quyền truy cập."}
+            </p>
+          </section>
+
+          {isOwner && workspace.status === "active" && (
+            <section className={styles.contextTip}>
+              <span className={styles.contextEyebrow}>INVITATION POLICY</span>
+              <h3>Quy tắc lời mời</h3>
+              <p>Lời mời có hiệu lực 7 ngày. Người nhận phải đăng nhập bằng đúng email đã xác minh trùng với địa chỉ được mời.</p>
+              <a href="#workspace-invitations">Đi đến quản lý lời mời <span aria-hidden="true">↗</span></a>
+            </section>
+          )}
+        </aside>
       </div>
     </main>
   );

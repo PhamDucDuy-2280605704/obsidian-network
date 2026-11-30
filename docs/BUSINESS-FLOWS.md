@@ -50,4 +50,4 @@ Thời hạn review, quyền rút request, cơ chế khiếu nại, session poli
 
 ## Admin
 
-Mỗi request xác thực Platform Admin phía server. Hành động phá hủy cần xác nhận/lý do. Bảo vệ Platform Admin cuối cùng. Mặc định admin chỉ xem operational metadata, không xem nội dung riêng tư Workspace. Queue account deletion chỉ hiển thị dữ liệu tối thiểu cần để review; mọi quyết định được audit.
+Mỗi request xác thực Platform Admin phía server. Hành động phá hủy cần xác nhận/lý do. Bảo vệ Platform Admin cuối cùng. Platform Admin được đọc toàn bộ nội dung riêng tư thuộc mọi Workspace theo policy cấp nền tảng; quyền này chỉ đọc. Hành động thay đổi dữ liệu vẫn phải qua authorization riêng và không được suy diễn từ quyền đọc. Queue account deletion chỉ hiển thị dữ liệu tối thiểu cần để review; mọi quyết định được audit.

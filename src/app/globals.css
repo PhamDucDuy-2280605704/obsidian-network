@@ -681,13 +681,13 @@ body {
 :root {
   /* One shared type scale for every current and future module. */
   --on-font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
-  --on-size-caption: 12px;
-  --on-size-support: 14px;
-  --on-size-body: 16px;
-  --on-size-card-title: 18px;
-  --on-size-panel-title: 20px;
-  --on-size-section-title: clamp(32px, 4vw, 48px);
-  --on-size-display: clamp(42px, 5vw, 64px);
+  --on-size-caption: 13px;
+  --on-size-support: 15px;
+  --on-size-body: 17px;
+  --on-size-card-title: 20px;
+  --on-size-panel-title: 22px;
+  --on-size-section-title: clamp(34px, 3.8vw, 50px);
+  --on-size-display: clamp(44px, 5vw, 68px);
   --on-weight-regular: 400;
   --on-weight-medium: 500;
   --on-weight-semibold: 600;
@@ -769,7 +769,7 @@ h2,
   font-weight: inherit !important;
 }
 
-/* Heading level 3: all cards and sub-sections use the same 18px scale. */
+/* Heading level 3: all cards and sub-sections use the same 20px scale. */
 h3,
 .feature-card h3,
 .workflow-card h3,
@@ -792,7 +792,7 @@ h6 {
   letter-spacing: normal !important;
 }
 
-/* Body copy: 16px at every normal content location. */
+/* Body copy: 17px at every normal content location. */
 p,
 li,
 .hero-description,
@@ -829,7 +829,7 @@ li,
   color: var(--on-light-body);
 }
 
-/* Secondary descriptions and interactive controls: consistently 14px. */
+/* Secondary descriptions and interactive controls: consistently 15px. */
 .desktop-nav a,
 .header-login,
 .mobile-nav a,
@@ -891,7 +891,7 @@ label,
   text-transform: uppercase;
 }
 
-/* Caption tier: 12px only for metadata, indexes and compact role badges. */
+/* Caption tier: 13px only for metadata, indexes and compact role badges. */
 .eyebrow,
 .hero-bottomline,
 .hero-bottomline > *,
@@ -1130,11 +1130,16 @@ label,
 .auth-form-wrap { display: grid; gap: 20px; }
 .auth-form { display: grid; gap: 16px; }
 .auth-field { display: grid; gap: 8px; color: #e6e9ec; font-size: var(--on-size-support, 14px); font-weight: 600; }
-.auth-field input {
+.auth-field input,
+.auth-field textarea {
   width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid rgba(255,255,255,.18);
   border-radius: 5px; background: #0e1217; color: #f4f6f7; font: inherit; font-weight: 400; outline: none;
 }
-.auth-field input:focus { border-color: #d4b58b; box-shadow: 0 0 0 3px rgba(212,181,139,.15); }
+.auth-field textarea {
+  min-height: 112px; resize: vertical; line-height: 1.6;
+}
+.auth-field input:focus,
+.auth-field textarea:focus { border-color: #d4b58b; box-shadow: 0 0 0 3px rgba(212,181,139,.15); }
 .auth-field small { color: #aeb8c2; font-size: var(--on-size-caption, 12px); font-weight: 400; line-height: 1.55; }
 .auth-submit { width: 100%; margin-top: 4px; }
 .auth-feedback, .auth-notice { margin: 0; padding: 12px 14px; border: 1px solid rgba(255,255,255,.14); border-radius: 5px; font-size: var(--on-size-support, 14px); line-height: 1.6; }

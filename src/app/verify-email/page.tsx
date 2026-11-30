@@ -24,7 +24,7 @@ async function VerifyEmailContent({ searchParams }: VerifyEmailPageProps) {
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
-    if (user) redirect("/account/profile");
+    if (user) redirect("/workspaces");
   }
 
   return (

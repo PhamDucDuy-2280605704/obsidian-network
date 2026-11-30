@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { FeatureIcon } from "@/components/site/feature-icon";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -52,7 +57,23 @@ const workflow = [
   },
 ];
 
-export default function Home() {
+async function HomeContent() {
+  await connection();
+
+  if (isSupabaseConfigured()) {
+    let authenticated = false;
+    try {
+      const supabase = await createSupabaseServerClient();
+      if (supabase) {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        authenticated = !error && Boolean(user);
+      }
+    } catch {
+      // Keep the public landing page available if local Auth is temporarily unreachable.
+    }
+    if (authenticated) redirect("/workspaces");
+  }
+
   return (
     <>
       <SiteHeader />
@@ -72,7 +93,7 @@ export default function Home() {
               </p>
               <div className="hero-actions">
                 <Link className="button button--light" href="/register">
-                  Khám phá tài khoản <span aria-hidden="true">↗</span>
+                  Tạo tài khoản <span aria-hidden="true">↗</span>
                 </Link>
                 <a className="button button--outline" href="#workspaces">
                   Tìm hiểu nền tảng <span aria-hidden="true">↓</span>
@@ -252,13 +273,21 @@ export default function Home() {
             <div>
               <span className="eyebrow">OBSIDIAN NETWORK</span>
               <h2>Bắt đầu với một cấu trúc rõ ràng.</h2>
-              <p>Trải nghiệm tài khoản sẽ được kích hoạt sau khi hoàn tất Module xác thực.</p>
+              <p>Sau khi đăng nhập, bạn sẽ được đưa thẳng tới khu vực Workspace để tạo không gian làm việc đầu tiên.</p>
             </div>
-            <Link className="button button--light" href="/register">Tìm hiểu đăng ký <span aria-hidden="true">↗</span></Link>
+            <Link className="button button--light" href="/register">Bắt đầu ngay <span aria-hidden="true">↗</span></Link>
           </div>
         </section>
       </main>
       <SiteFooter />
     </>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<main className="account-page"><div className="container account-card" role="status">Đang mở OBSIDIAN NETWORK...</div></main>}>
+      <HomeContent />
+    </Suspense>
   );
 }

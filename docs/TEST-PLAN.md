@@ -12,7 +12,7 @@ Bắt buộc ghi PASS/FAIL/NOT RUN và bằng chứng cho: `npm ci`, `npm run li
 - Hai Workspace và nhiều user; cross-workspace read/write phải bị chặn.
 - Viewer write bị chặn; member role escalation bị chặn.
 - Mỗi Workspace có một Owner; thử concurrent transfer, remove, role downgrade và deactivate.
-- Platform Admin không đọc private Workspace content mặc định.
+- Platform Admin đọc được private Workspace content trên mọi Workspace, kể cả không có membership; kiểm tra SELECT-only và không có quyền mutation.
 - Invitation hết hạn đúng 7 ngày; expired/revoked/wrong-email/replay/concurrent accept bị từ chối.
 - Archived Workspace không nhận invitation/ordinary writes; dữ liệu vẫn tồn tại và restore chỉ đúng quyền.
 - Notification chỉ recipient đọc được.
@@ -63,3 +63,14 @@ Chỉ dùng Supabase Local; kiểm tra project target trước lệnh ghi/reset.
 - Concurrent accept với archive/revoke: lock order phải nhất quán Workspace → Invitation; xác minh DB row locking trong Local QA nếu công cụ test concurrency được bổ sung.
 - Local email được capture trên Mailpit, không gửi outbound. Production Resend yêu cầu secret/server env và verified sender/domain, chưa test production.
 - `sent` chỉ là provider accepted, không phải bảo đảm inbox delivery.
+
+
+## Module 5 — In-app Notifications
+
+- Verify audit insert creates the event and recipient inbox rows in the same transaction; rollback on trigger failure.
+- Verify invite received/revoked/accepted routing; no synthetic recipient for unregistered invite email; actor does not receive self-notifications.
+- Verify member removed/role changed/owner transferred and archive/restore access notices are mandatory despite ordinary preferences.
+- Verify user can list only own notifications, stable cursor paging, category/read-state filters, unread count, mark-one and mark-all.
+- Verify user cannot mark another recipient's notification read or read another user's preferences.
+- Verify Platform Admin can SELECT every Workspace/member/audit/invitation projection/event content without membership, but cannot mutate Workspace or read another user's inbox/read state/preferences.
+- Verify no service-role or anon direct access; verify no token hash in invitation projection; verify no realtime/push/email campaign side effects.

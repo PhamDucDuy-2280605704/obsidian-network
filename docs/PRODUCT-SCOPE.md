@@ -28,13 +28,13 @@ Không triển khai chat/DM, task management, Kanban, calendar, Gantt, goals, do
 
 - Module 1: giao diện và public routes đã có trong source.
 - Module 2: email/password Auth, email verification, password recovery, SSR session, profile và account deletion request đã có trong source; hai migration Auth được người dùng xác nhận apply và test trên Supabase Local. Xem `docs/QA-REPORT.md` để biết phạm vi từng lượt.
-- Module 3: Dashboard foundation đã triển khai với xác thực server-side, dữ liệu profile thật và Workspace entry/switcher. Module 4 Workspace source đang được hoàn thiện trong working tree; chờ Local migration và final QA. Notifications và Admin chưa hoàn tất.
-- Module 2 có hai migration Auth trong source và đã được người dùng xác nhận apply trên Supabase Local. Migration/RPC source cho Workspace có trong working tree Module 4; Notifications và Admin chưa có migration/API.
+- Module 3: Dashboard foundation đã triển khai với xác thực server-side, dữ liệu profile thật và Workspace entry/switcher. Module 4 Workspace đã có source. Module 5 In-app Notifications có source migration, RPC, routes, preference và dashboard integration; chờ Local migration/pgTAP/final QA. Admin UI thuộc Module 6.
+- Module 2 có hai migration Auth trong source và đã được người dùng xác nhận apply trên Supabase Local. Migration/RPC source cho Workspace có trong working tree Module 4; Notifications đã có migration/API source; Platform Admin trusted bootstrap và Admin UI vẫn cần triển khai riêng.
 - Các quyết định nghiệp vụ ở trên đã được ghi vào thiết kế; không có nghĩa các luồng đã hoạt động.
 
 <!-- OBSIDIAN MODULE 2 STATUS START -->
 
 ## Trạng thái Module 2
 
-Source Module 2 có email/password Auth, email verification, password recovery, SSR session, profile, account deletion request và hai migration Auth. Người dùng xác nhận Local đã apply và test; đây không phải xác nhận Hosted/Production. Module 3 hiện có Dashboard foundation đọc Workspace summary từ Module 4; Notifications vẫn chờ Module 5. Module 4 chưa được nghiệm thu cho tới khi migration và final QA Local đạt.
+Source Module 2 có email/password Auth, email verification, password recovery, SSR session, profile, account deletion request và hai migration Auth. Người dùng xác nhận Local đã apply và test; đây không phải xác nhận Hosted/Production. Module 3 hiện có Dashboard foundation đọc Workspace summary từ Module 4; Notifications có source Module 5 nhưng chưa được xác nhận apply/QA trên Supabase Local. Module 4 chưa được nghiệm thu cho tới khi migration và final QA Local đạt.
 <!-- OBSIDIAN MODULE 2 STATUS END -->

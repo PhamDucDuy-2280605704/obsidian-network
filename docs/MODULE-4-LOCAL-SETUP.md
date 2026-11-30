@@ -91,7 +91,7 @@ Dùng hai tài khoản Auth riêng biệt, email đã xác minh; không dùng c�
 2. Owner mời email thử nghiệm với Member, mở Mailpit `http://127.0.0.1:54324`, kiểm tra link; invitee đăng nhập bằng đúng email đã xác minh và accept. Xác nhận membership và role trong UI.
 3. Thử wrong-email, email chưa xác minh, token replay, resend (link cũ phải hỏng), revoke và invitation hết hạn. Không được tự nâng role thành Owner từ invitation.
 4. Với Member và Viewer, thử trực tiếp các route/action quản trị; cả hai phải bị DB RPC từ chối, không chỉ ẩn nút. Owner được đổi role Member ↔ Viewer, remove member và transfer Owner. Sau transfer, Owner cũ phải là Member.
-5. Thử truy cập Workspace khác bằng UUID đã biết nhưng không có membership; server phải trả 404/denial và không có dữ liệu. Platform Admin không có membership cũng không được bypass Workspace RLS.
+5. Thử truy cập Workspace khác bằng UUID đã biết nhưng không có membership; server phải trả 404/denial và không có dữ liệu. Platform Admin không có membership vẫn đọc được Workspace qua RLS; phải xác nhận chỉ SELECT được và không có mutation quyền Owner.
 6. Archive: pending invitations bị revoke atomically; ghi thông thường bị khóa. Restore chỉ mở lại Workspace, không hồi sinh invitation cũ.
 7. Dùng Dashboard, Workspace list, detail và switcher ở desktop/mobile; kiểm tra tab Tổng/Đang hoạt động/Đã lưu trữ, search theo tab, bàn phím Escape, click ra ngoài, focus và không tràn nội dung.
 

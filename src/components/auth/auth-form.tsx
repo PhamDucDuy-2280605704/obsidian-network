@@ -32,7 +32,7 @@ function clearRecoveryMarker() {
 
 export function AuthForm({
   mode,
-  returnTo = "/account/profile",
+  returnTo = "/workspaces",
 }: {
   mode: AuthMode;
   returnTo?: string;
@@ -169,7 +169,7 @@ export function AuthForm({
           return;
         }
         if (data.session) {
-          router.replace("/account/profile");
+          router.replace("/workspaces");
           router.refresh();
           return;
         }

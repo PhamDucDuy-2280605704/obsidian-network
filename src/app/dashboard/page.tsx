@@ -51,6 +51,10 @@ export default async function DashboardPage() {
     .maybeSingle();
 
   const profileState = profileError ? "error" : profile ? "ready" : "missing";
+  const { data: unreadNotificationData, error: unreadNotificationError } = await supabase.rpc("count_my_unread_notifications");
+  const unreadNotificationCount = unreadNotificationError || typeof unreadNotificationData !== "number"
+    ? null
+    : unreadNotificationData;
 
   const { data: workspaceRows, error: workspaceError } = await supabase
     .from("workspaces")
@@ -80,6 +84,7 @@ export default async function DashboardPage() {
       emailConfirmed={Boolean(user.email_confirmed_at)}
       profileState={profileState}
       workspaces={workspaces}
+      unreadNotificationCount={unreadNotificationCount}
       workspaceLoadError={Boolean(workspaceError || membershipError)}
     />
   );

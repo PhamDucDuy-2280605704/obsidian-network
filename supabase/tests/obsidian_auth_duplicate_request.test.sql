@@ -2,6 +2,28 @@ begin;
 
 select plan(3);
 
+-- MODULE5 QA SELF-CONTAINED AUTH FIXTURES: duplicate-request
+-- This test owns its Auth user and existing request; it does not depend on
+-- accounts left behind by an earlier manual QA session.
+insert into auth.users (
+  id, aud, role, email, encrypted_password,
+  email_confirmed_at, created_at, updated_at, raw_user_meta_data
+)
+values (
+  '23000000-0000-4000-8000-000000000002',
+  'authenticated',
+  'authenticated',
+  'obsidian-auth-test-2-20261122@example.com',
+  '',
+  now(),
+  now(),
+  now(),
+  '{"display_name":"Auth QA 2"}'::jsonb
+);
+
+insert into public.account_deletion_requests (user_id)
+values ('23000000-0000-4000-8000-000000000002'::uuid);
+
 select set_config(
   'test.qa2_id',
   (select id::text

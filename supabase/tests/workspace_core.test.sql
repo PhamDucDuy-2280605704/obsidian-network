@@ -63,8 +63,13 @@ SELECT ok(
   'authenticated has no direct membership mutation privileges'
 );
 SELECT ok(
-  NOT pg_catalog.has_table_privilege('authenticated', 'public.workspace_audit_logs', 'SELECT,INSERT,UPDATE,DELETE'),
-  'authenticated has no direct access to workspace audit logs'
+  pg_catalog.has_table_privilege('authenticated', 'public.workspace_audit_logs', 'SELECT')
+  AND NOT pg_catalog.has_table_privilege('authenticated', 'public.workspace_audit_logs', 'INSERT')
+  AND NOT pg_catalog.has_table_privilege('authenticated', 'public.workspace_audit_logs', 'UPDATE')
+  AND NOT pg_catalog.has_table_privilege('authenticated', 'public.workspace_audit_logs', 'DELETE')
+  AND (SELECT c.relrowsecurity FROM pg_catalog.pg_class AS c
+       WHERE c.oid = 'public.workspace_audit_logs'::pg_catalog.regclass),
+  'authenticated has SELECT only behind RLS; direct audit mutations remain denied'
 );
 SELECT ok(
   NOT pg_catalog.has_table_privilege('service_role', 'public.workspaces', 'SELECT')
@@ -129,6 +134,7 @@ SELECT pg_catalog.set_config('request.jwt.claim.sub', '41000000-0000-4000-8000-0
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"41000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspaces), 1, 'Owner A sees only Workspace A');
+SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspace_audit_logs), 0, 'A regular Workspace Owner cannot read audit logs reserved for Platform Admin');
 SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspace_members), 4, 'Owner A sees all memberships in Workspace A');
 SELECT is((SELECT pg_catalog.count(*)::integer FROM public.list_workspace_members(pg_catalog.current_setting('test.workspace_a')::uuid)), 4, 'Member projection returns only Workspace A members');
 SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspaces WHERE id = pg_catalog.current_setting('test.workspace_b')::uuid), 0, 'Owner A cannot read Workspace B by UUID');

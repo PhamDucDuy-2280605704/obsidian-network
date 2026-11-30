@@ -3,9 +3,9 @@
 Module Public Home hiện không xử lý thông tin đăng nhập, không có form thu thập dữ liệu và không gọi backend. Tài liệu này mô tả nguyên tắc kiến trúc dự kiến, không xác nhận backend hoặc RLS đã được triển khai.
 
 - Xác thực và phân quyền được kiểm tra ở phía server; RLS là lớp bảo vệ database.
-- Platform Admin tách khỏi ba Workspace role Owner/Member/Viewer ở cấp Workspace.
+- Platform Admin tách khỏi ba Workspace role Owner/Member/Viewer; được đọc private content của mọi Workspace nhưng không tự có quyền mutation.
 - Mỗi Workspace có một Owner; transfer atomic; không thể loại bỏ Owner cuối.
-- Dữ liệu giữa Workspace được cô lập theo membership.
+- Dữ liệu Workspace được cô lập theo membership đối với user thông thường; Platform Admin có read-only access toàn nền tảng qua `private.can_read_workspace`. Quyền này không được dùng làm điều kiện cho mutation.
 - Không tin role hoặc user metadata do client tự gửi.
 - Service-role key chỉ được dùng ở server trong phạm vi tối thiểu, không bao giờ đưa vào client.
 - Invitation chỉ lưu token hash, mặc định hết hạn sau 7 ngày và chỉ accept một lần sau khi email đã xác minh khớp.

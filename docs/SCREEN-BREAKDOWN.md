@@ -22,10 +22,10 @@ List/create; overview/settings; members and role actions. Owner xem danh sách t
 
 ## Notifications
 
-Inbox, unread, type filter, pagination, preferences; feedback chỉ sau server result.
+Inbox, unread, type filter, cursor pagination, mark one/all read, preferences; Workspace event content tách khỏi inbox/read state. Security/access notices luôn bật.
 
 ## Admin
 
-Overview aggregates thật; users; Workspace operational metadata; Platform Admin; account deletion request queue/review/decision/fulfil; read-only paginated audit/security logs. Không truy cập private Workspace content mặc định. Account deletion queue chỉ hiện metadata cần thiết cho việc review.
+Overview aggregates thật; users; Workspace operational metadata; Platform Admin; account deletion request queue/review/decision/fulfil; read-only paginated audit/security logs. Platform Admin có thể đọc private Workspace content theo policy cấp nền tảng; màn hình quản trị phải giữ read-only trừ khi có quyền mutation riêng được duyệt. Account deletion queue chỉ hiện metadata cần thiết cho việc review.
 
 Mỗi screen cần loading, empty, error, unauthorized và responsive states. Không dùng mock data trong production UI. Notifications và Admin thuộc các module sau; Module 4 cung cấp Workspace list/create, switcher, settings, membership, invitation, ownership transfer và archive/restore.

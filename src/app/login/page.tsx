@@ -3,6 +3,10 @@ import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthForm } from "@/components/auth/auth-form";
 import { safeInternalPath } from "@/lib/auth/redirects";
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export const metadata: Metadata = {
   title: "Đăng nhập",
@@ -12,9 +16,24 @@ export const metadata: Metadata = {
 type LoginPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 async function LoginContent({ searchParams }: LoginPageProps) {
+  await connection();
   const params = await searchParams;
   const nextValue = typeof params.next === "string" ? params.next : undefined;
-  const returnTo = safeInternalPath(nextValue, "/account/profile");
+  const returnTo = safeInternalPath(nextValue, "/workspaces");
+
+  if (isSupabaseConfigured()) {
+    let authenticated = false;
+    try {
+      const supabase = await createSupabaseServerClient();
+      if (supabase) {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        authenticated = !error && Boolean(user);
+      }
+    } catch {
+      // Keep the login form available if the local Auth service is temporarily unreachable.
+    }
+    if (authenticated) redirect(returnTo);
+  }
 
   return (
     <AuthShell

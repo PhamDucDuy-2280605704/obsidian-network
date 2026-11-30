@@ -35,7 +35,7 @@ const messages: Record<
     kind: "error",
   },
   "invalid-workspace": {
-    text: "Tên, slug hoặc mô tả chưa hợp lệ. Slug cần 3–48 ký tự chữ thường, số và dấu gạch nối.",
+    text: "Tên hoặc mô tả chưa hợp lệ. Slug sau chuẩn hóa cần 3–48 ký tự chữ thường, số và dấu gạch nối.",
     kind: "error",
   },
   "slug-taken": {
@@ -159,7 +159,7 @@ async function WorkspacesPageContent({ searchParams }: PageProps) {
               href="/dashboard"
               className="account-back-link"
             >
-              ← Quay lại Dashboard
+              ← Tổng quan tài khoản
             </Link>
           </p>
         </header>
@@ -234,13 +234,14 @@ async function WorkspacesPageContent({ searchParams }: PageProps) {
                 <span>Slug (không bắt buộc)</span>
                 <input
                   name="slug"
-                  minLength={3}
-                  maxLength={48}
-                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                  placeholder="obsidian-studio"
+                  maxLength={100}
+                  autoComplete="off"
+                  placeholder="ban-test-dau-tien"
                 />
                 <small>
-                  Để trống để hệ thống tự tạo slug từ tên Workspace.
+                  Có thể nhập tiếng Việt hoặc dấu cách; hệ thống sẽ tự chuẩn hóa
+                  thành chữ thường không dấu và dấu gạch nối. Để trống để tạo slug
+                  từ tên Workspace.
                 </small>
               </label>
 

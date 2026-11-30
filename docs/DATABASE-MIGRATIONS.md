@@ -17,29 +17,28 @@
 1. `20261122131621_profiles_and_account_deletion_requests.sql` — `profiles`, `account_deletion_requests`, trigger, grants và RLS.
 2. `20261122155346_backfill_existing_user_profiles.sql` — backfill profile cho Auth users cũ, không ghi đè profile đã có.
 
-Module 4 đang được triển khai trong working tree:
+Module 4 migration source và Local history:
 
-1. `20261123163755_workspace_core.sql` — `workspaces`, `workspace_members` (owner/member/viewer), `workspace_audit_logs`, RLS, grants và RPC; vẫn pending ở trạng thái Local đã báo trước đó.
-2. Migration `workspace_invitations` — SQL source nằm trong patch template; tên timestamp phải được `npx supabase migration new workspace_invitations` tạo trước khi apply. Migration tạo invitation, append FK cho audit, RPC accept/revoke/resend/list, delivery bookkeeping và archive cascade.
+1. `20261123163755_workspace_core.sql` — `workspaces`, `workspace_members` (owner/member/viewer), `workspace_audit_logs`, RLS, grants và RPC; người dùng đã xác nhận version này có trong Local migration history.
+2. `20261124162332_workspace_invitations.sql` — tạo invitation, append FK cho audit, RPC accept/revoke/resend/list, delivery bookkeeping và archive cascade. Người dùng đã xác nhận version này có trong Local migration history.
 
-Sau Module 4, các migration còn lại thuộc các module sau:
+Sau Module 4, source Module 5 hiện có migration:
 
-1. `platform_admins` — trusted bootstrap và quyền Platform Admin.
-2. `notifications_and_preferences`.
-3. `admin_audit_logs` và `security_events`.
-4. Mở rộng account deletion request cho review/fulfil chỉ sau khi hoàn tất policy retention, anonymization và audit.
+1. `20261125130000_in_app_notifications.sql` — `platform_admins` tối thiểu (không có client bootstrap), helper read authorization, read-only Platform Admin RLS, `workspace_notification_events`, personal `notifications`, `notification_preferences`, audit trigger, inbox RPC. Source đã được tạo; chờ apply/pgTAP trên Supabase Local. Registry `platform_admins` chưa có trusted bootstrap/UI.
+2. `admin_audit_logs` và `security_events`.
+3. Mở rộng account deletion request cho review/fulfil chỉ sau khi hoàn tất policy retention, anonymization và audit.
 
 Tên file timestamp phải do `npx supabase migration new <name>` tạo; không tự đoán timestamp. Hướng dẫn local SMTP và migration order Module 4 xem `MODULE-4-LOCAL-SETUP.md`.
 
 ## Validation bắt buộc
 
-Tạo migration → review SQL → apply/reset Supabase Local → inspect schema/constraints/indexes/functions/triggers/policies/grants → pgTAP RLS tests → advisors security/performance → generate TypeScript types → xác nhận types/schema khớp. Không push remote; không chạy reset/test trên Production.
+Review SQL → apply migrations trên Supabase Local (không reset database trừ khi có yêu cầu riêng và backup phù hợp) → inspect schema/constraints/indexes/functions/triggers/policies/grants → pgTAP RLS tests → advisors security/performance → generate TypeScript types → xác nhận types/schema khớp. Không push remote; không chạy reset/test trên Production.
 
 ## Gate đã chốt và còn mở
 
 Đã chốt: một Owner/Workspace; archive và giữ dữ liệu, không auto physical-delete trong release hiện tại; invitation 7 ngày; account deletion qua request và controlled review/fulfil.
 
-Slug mutability/canonicalization đã được chốt và triển khai trong 4A. Invitation provider code và Local SMTP port có trong working tree; cần nghiệm thu trên Mailpit. Còn mở cho các module sau: notification types/preferences; trusted Platform Admin bootstrap; account deletion SLA, session policy trong thời gian chờ, data disposition/anonymization, legal hold, backup retention và xử lý account đang là Owner/Platform Admin cuối cùng; grant/policy cho reviewer và audit visibility.
+Slug mutability/canonicalization đã được chốt và triển khai trong 4A. Invitation provider code và Local SMTP port có trong working tree; cần nghiệm thu trên Mailpit. Còn mở cho các module sau: trusted Platform Admin bootstrap/UI và quản trị admin; admin_audit_logs/security_events; account deletion SLA, session policy trong thời gian chờ, data disposition/anonymization, legal hold, backup retention và xử lý account đang là Owner/Platform Admin cuối cùng; grant/policy cho reviewer.
 
 ## Migration safety
 
@@ -71,4 +70,4 @@ Hai migration trong source đã được người dùng xác nhận applied trê
 
 Bằng chứng người dùng cung cấp: 55/55 Supabase DB tests PASS trên Local ở lượt trước; backfill SQL regression 6/6 PASS; integrity audit trước đó có 3 Auth users, 3 profiles, không thiếu/orphan profile, không có display name không hợp lệ và migration backfill được ghi nhận applied. Đây là bằng chứng Local, không phải Hosted/Production.
 
-Dashboard foundation không thêm migration hoặc thay đổi schema. Module 4 đã có source migration Workspace core và invitation trong working tree; cả hai phải được apply/pgTAP trên Supabase Local trong đợt nghiệm thu cuối. Các migration Notifications, Platform Admin và admin audit thuộc các module sau. Không dùng `--remote`, không chạy `db reset` trong quality runner.
+Dashboard foundation không thêm migration hoặc thay đổi schema. Module 4 đã có source migration Workspace core và invitation trong working tree; cả hai phải được apply/pgTAP trên Supabase Local trong đợt nghiệm thu cuối. Migration Module 5 hiện có trong source: `20261125130000_in_app_notifications.sql`; migration này tạo registry `platform_admins` read-only ở database nhưng không triển khai trusted bootstrap UI/workflow. Admin audit vẫn thuộc module sau. Không dùng `--remote`, không chạy `db reset` trong quality runner.

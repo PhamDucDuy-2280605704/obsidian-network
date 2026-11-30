@@ -49,7 +49,7 @@ export async function createWorkspaceAction(formData: FormData) {
   const name = textField(formData, "name");
   const description = textField(formData, "description") || null;
   const providedSlug = textField(formData, "slug");
-  const slug = providedSlug ? providedSlug.toLowerCase() : workspaceSlugFromName(name);
+  const slug = workspaceSlugFromName(providedSlug || name);
   if (!name || Array.from(name).length > 100 || (description && Array.from(description).length > 500) || !isValidWorkspaceSlug(slug)) {
     redirect("/workspaces?status=invalid-workspace");
   }

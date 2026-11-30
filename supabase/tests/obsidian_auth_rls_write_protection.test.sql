@@ -2,6 +2,46 @@ begin;
 
 select plan(22);
 
+-- MODULE5 QA SELF-CONTAINED AUTH FIXTURES: rls-write-protection
+-- Provision all users and existing request rows inside this test transaction.
+insert into auth.users (
+  id, aud, role, email, encrypted_password,
+  email_confirmed_at, created_at, updated_at, raw_user_meta_data
+)
+values
+  (
+    '23200000-0000-4000-8000-000000000001',
+    'authenticated',
+    'authenticated',
+    'obsidian-auth-test-20261122@example.com',
+    '',
+    now(), now(), now(),
+    '{"display_name":"Auth QA"}'::jsonb
+  ),
+  (
+    '23200000-0000-4000-8000-000000000002',
+    'authenticated',
+    'authenticated',
+    'obsidian-auth-test-2-20261122@example.com',
+    '',
+    now(), now(), now(),
+    '{"display_name":"Auth QA 2"}'::jsonb
+  ),
+  (
+    '23200000-0000-4000-8000-000000000003',
+    'authenticated',
+    'authenticated',
+    'obsidian-auth-test-3-20261122@example.com',
+    '',
+    now(), now(), now(),
+    '{"display_name":"Auth QA 3"}'::jsonb
+  );
+
+insert into public.account_deletion_requests (user_id)
+values
+  ('23200000-0000-4000-8000-000000000001'::uuid),
+  ('23200000-0000-4000-8000-000000000002'::uuid);
+
 -- Lưu ID của ba tài khoản và hai yêu cầu hiện có.
 select set_config(
   'test.qa1_id',

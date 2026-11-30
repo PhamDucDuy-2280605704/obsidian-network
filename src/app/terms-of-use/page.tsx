@@ -30,7 +30,7 @@ export default function TermsOfUsePage() {
           </section>
           <section>
             <h2>3. Quyền truy cập workspace</h2>
-            <p>Workspace chỉ có ba vai trò: Owner, Member và Viewer. Owner quản trị thành viên và cài đặt trong Workspace của mình. Platform Admin là quyền cấp nền tảng riêng, không mặc định được xem nội dung riêng tư của Workspace.</p>
+            <p>Workspace chỉ có ba vai trò: Owner, Member và Viewer. Owner quản trị thành viên và cài đặt trong Workspace của mình. Platform Admin là quyền cấp nền tảng riêng, được đọc nội dung riêng tư của mọi Workspace kể cả khi không có membership; quyền đọc này không mặc định cho phép sửa, xóa hoặc thực hiện thao tác thay người dùng.</p>
           </section>
           <section>
             <h2>4. Thay đổi điều khoản</h2>

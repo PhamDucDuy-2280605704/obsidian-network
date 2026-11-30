@@ -95,7 +95,10 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
           {params.status === "confirmation-required" && <p className="auth-feedback auth-feedback--error" role="alert">Hãy xác nhận nội dung trước khi gửi yêu cầu.</p>}
           {params.status === "error" && <p className="auth-feedback auth-feedback--error" role="alert">Chưa thể gửi yêu cầu. Vui lòng thử lại.</p>}
         </section>
-        <div className="auth-form-links"><Link href="/account/profile">Quay lại hồ sơ</Link></div>
+        <div className="auth-form-links">
+          <Link href="/workspaces">← Về Workspace</Link>
+          <Link href="/account/profile">Quay lại hồ sơ</Link>
+        </div>
       </div>
     </main>
   );

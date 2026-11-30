@@ -39,6 +39,9 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
           <span className="eyebrow">TÀI KHOẢN / HỒ SƠ</span>
           <h1>Hồ sơ của bạn.</h1>
           <p>Thông tin cá nhân chỉ được truy cập bởi tài khoản đang đăng nhập.</p>
+          <div className="auth-form-links">
+            <Link href="/workspaces">← Quay về Workspace</Link>
+          </div>
         </header>
 
         <section className="account-card" aria-labelledby="profile-title">

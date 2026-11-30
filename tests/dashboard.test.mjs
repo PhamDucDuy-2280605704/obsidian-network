@@ -36,17 +36,15 @@ test("Dashboard validates the server user before reading the private profile", a
   );
 });
 
-test("Dashboard identifies Module 4 and does not invent notification data", async () => {
+test("Dashboard identifies Module 4 and reads the real notification count", async () => {
   const shell = await read(
     "src/components/dashboard/dashboard-shell.tsx",
   );
 
   assert.match(shell, /MODULE 4/i);
-  assert.match(shell, /Module 5/);
-  assert.match(
-    shell,
-    /không hiển thị số lượng hay nội dung thông báo giả/,
-  );
+  assert.match(shell, /Module 5/i);
+  assert.match(shell, /unreadNotificationCount/);
+  assert.match(shell, /href="\/notifications"/);
 
   // Workspace is implemented in Module 4, so the old assertion
   // claiming Workspace cannot be identified is no longer valid.
@@ -77,7 +75,7 @@ test("Dashboard quick links include implemented account and Workspace routes", a
     "Dashboard must expose the implemented Workspace routes",
   );
 
-  assert.doesNotMatch(shell, /href="\/notifications/);
+  assert.match(shell, /href="\/notifications/);
   assert.doesNotMatch(shell, /href="\/admin(?:\/|")/);
 });
 

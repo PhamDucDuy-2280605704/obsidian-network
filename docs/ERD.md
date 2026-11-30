@@ -1,22 +1,25 @@
 # ERD — Mô hình dữ liệu logic mục tiêu
 
-Mô hình mục tiêu gồm **11 bảng** sau khi bổ sung `workspace_audit_logs` cho audit nghiệp vụ theo Workspace. Baseline ngày 21/11/2026 ghi nhận `public_table_count = 0` trước khi Module 2 migrations được apply; source hiện có hai migration Auth cho `profiles` và `account_deletion_requests`, đã được người dùng xác nhận apply/test trên Supabase Local. Working tree Module 4 đang có migration core `workspaces`, `workspace_members`, `workspace_audit_logs` và migration template invitations; chưa xác nhận apply/pgTAP trên Local. Notifications, preferences, Platform Admin và admin audit vẫn là thiết kế mục tiêu.
+Mô hình source hiện có **10 bảng**: 2 bảng Auth, 3 bảng Workspace core, 1 bảng invitation, 1 bảng Platform Admin registry và 3 bảng notification. ERD mục tiêu hiển thị thêm 2 bảng cấp nền tảng (`admin_audit_logs`, `security_events`) chưa được triển khai. Baseline ngày 21/11/2026 ghi nhận `public_table_count = 0` trước khi Module 2 migrations được apply; source hiện có hai migration Auth cho `profiles` và `account_deletion_requests`, đã được người dùng xác nhận apply/test trên Supabase Local. Module 4 migrations đã được người dùng xác nhận có trong Local migration history; QA Module 4 trước đó đã được nghiệm thu riêng. Module 5 source đã thêm Workspace notification events, personal inbox/preferences và Platform Admin read-only registry/policies; Admin UI, trusted bootstrap, admin audit và security events vẫn là phần việc sau.
 
 Đặc tả chi tiết schema, RBAC, RLS và invariant Module 4: [`MODULE-4-WORKSPACE-SPEC.md`](./MODULE-4-WORKSPACE-SPEC.md).
 
 ## Các bảng
+
+Trong danh sách dưới đây, `admin_audit_logs` và `security_events` là bảng mục tiêu cho Module 6, chưa được tạo bởi migration Module 5.
 
 1. `profiles`: hồ sơ mở rộng, quan hệ 0..1 với `auth.users`.
 2. `platform_admins`: quyền Platform Admin tách riêng khỏi workspace role; không cho public tự đăng ký/nâng quyền.
 3. `workspaces`: thông tin Workspace, trạng thái `active`/`archived`, thời điểm archive và actor tương ứng.
 4. `workspace_members`: liên kết user–Workspace với role `owner`, `member`, `viewer`.
 5. `workspace_invitations`: email được mời, role được cấp khi accept, token hash, thời điểm hết hạn, accepted/revoked state.
-6. `notifications`: notification theo recipient, read state và context tối thiểu.
-7. `notification_preferences`: preference theo user và loại notification được policy cho phép tùy chỉnh.
-8. `admin_audit_logs`: audit append-only cho thao tác quản trị cấp nền tảng.
-9. `workspace_audit_logs`: audit append-only cho thao tác nhạy cảm trong từng Workspace.
-10. `security_events`: security event append-only, actor nullable cho system/anonymous và metadata redacted.
-11. `account_deletion_requests`: yêu cầu xóa tài khoản, trạng thái review, reviewer, quyết định và thời điểm fulfil; không trực tiếp xóa user khi request được gửi.
+6. `workspace_notification_events`: Workspace-owned event content, nguồn từ audit log, Platform Admin đọc toàn nền tảng.
+7. `notifications`: personal inbox delivery và read state theo recipient.
+8. `notification_preferences`: preference riêng của user; Platform Admin không tự động đọc preferences của người khác.
+9. `admin_audit_logs`: audit append-only cho thao tác quản trị cấp nền tảng.
+10. `workspace_audit_logs`: audit append-only cho thao tác nhạy cảm trong từng Workspace.
+11. `security_events`: security event append-only, actor nullable cho system/anonymous và metadata redacted.
+12. `account_deletion_requests`: yêu cầu xóa tài khoản, trạng thái review, reviewer, quyết định và thời điểm fulfil; không trực tiếp xóa user khi request được gửi.
 
 ## Các quan hệ chính
 
@@ -25,6 +28,7 @@ Mô hình mục tiêu gồm **11 bảng** sau khi bổ sung `workspace_audit_log
 - `auth.users` — `workspace_members`: 1–N; `workspaces` — `workspace_members`: 1–N.
 - `workspaces` — `workspace_invitations`: 1–N.
 - `workspaces` — `workspace_audit_logs`: 1–N.
+- `workspace_audit_logs` — `workspace_notification_events`: 1–0..1 theo audit event được hỗ trợ; `workspace_notification_events` — `notifications`: 1–N recipients.
 - `auth.users` — `notifications`: recipient 1–N; `auth.users` — `notification_preferences`: 1–0..1.
 - `auth.users` — `admin_audit_logs` / `workspace_audit_logs` / `security_events`: actor 1–N hoặc nullable cho system event.
 - `auth.users` — `account_deletion_requests`: requester 1–N về lịch sử; tối đa một request đang mở theo user.
@@ -39,6 +43,8 @@ erDiagram
   WORKSPACES ||--o{ WORKSPACE_MEMBERS : contains
   WORKSPACES ||--o{ WORKSPACE_INVITATIONS : invites
   WORKSPACES ||--o{ WORKSPACE_AUDIT_LOGS : records
+  WORKSPACE_AUDIT_LOGS ||--o| WORKSPACE_NOTIFICATION_EVENTS : emits
+  WORKSPACE_NOTIFICATION_EVENTS ||--o{ NOTIFICATIONS : delivers
   AUTH_USERS ||--o{ NOTIFICATIONS : receives
   AUTH_USERS ||--o| NOTIFICATION_PREFERENCES : configures
   AUTH_USERS o|--o{ ADMIN_AUDIT_LOGS : acts
@@ -94,7 +100,7 @@ erDiagram
 
 - Chính sách slug đã được chốt trong `MODULE-4-WORKSPACE-SPEC.md`: lowercase ASCII, 3–48 ký tự, unique toàn hệ thống, Owner được đổi.
 - Local SMTP/Mailpit và production Resend adapters có trong source; Local success/failure/resend và production provider configuration vẫn cần nghiệm thu.
-- Các notification type chính thức và preference nào được phép tắt.
+- Các notification type và preference thông thường đã được chuẩn hóa trong `MODULE-5-NOTIFICATIONS-SPEC.md`; security/access notices không thể bị tắt.
 - Trusted bootstrap Platform Admin và quy trình break-glass.
 - Thời hạn xử lý account deletion request, dữ liệu phải giữ/anonymize/xóa, legal hold và backup retention.
 - Cách xử lý tài khoản có nhiều Workspace, quyền Platform Admin và pending invitation khi fulfil.

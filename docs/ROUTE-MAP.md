@@ -43,7 +43,7 @@
 - Account bị khóa: chặn protected mutations và áp dụng session policy.
 - Không thêm route cho Chat, Tasks, Calendar, Goals, Documents, AI, Webhooks, PWA hoặc tính năng ngoài phạm vi.
 
-Đây là route map và trạng thái implementation. Module 4 Workspace routes đã có source implementation trong working tree nhưng chờ Supabase Local migration và acceptance QA; Notifications và Admin vẫn là các module sau.
+Đây là route map và trạng thái implementation. Module 4 Workspace và Module 5 Notifications có source implementation trong working tree; chờ Supabase Local migration và acceptance QA. Admin UI thuộc Module 6.
 
 <!-- OBSIDIAN MODULE 2 ROUTES START -->
 
@@ -69,5 +69,5 @@
 |---|---|---|
 | `/dashboard` | Tổng quan tài khoản, profile và Workspace summary/switcher; Notifications thuộc Module 5 | Server `auth.getUser()`; profile/membership queries user-scoped và RLS |
 
-Dashboard đọc Workspace summary/membership qua user-scoped server client và hiển thị Workspace switcher. Notifications vẫn chưa có schema/API. Guest được chuyển về `/login?next=%2Fdashboard`. Dữ liệu cá nhân không được cache dùng chung giữa các user.
+Dashboard đọc Workspace summary/membership qua user-scoped server client, hiển thị Workspace switcher và unread notification count. `/notifications` và `/notifications/preferences` đã có source Module 5; chờ apply migration và nghiệm thu Local. Guest được chuyển về `/login?next=%2Fdashboard`. Dữ liệu cá nhân không được cache dùng chung giữa các user.
 <!-- OBSIDIAN MODULE 3 ROUTES END -->

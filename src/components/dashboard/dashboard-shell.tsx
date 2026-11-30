@@ -9,6 +9,7 @@ type DashboardShellProps = {
   emailConfirmed: boolean;
   profileState: "ready" | "missing" | "error";
   workspaceLoadError: boolean;
+  unreadNotificationCount: number | null;
   workspaces: Array<{
     id: string;
     name: string;
@@ -24,18 +25,22 @@ export function DashboardShell({
   emailConfirmed,
   profileState,
   workspaces,
+  unreadNotificationCount,
   workspaceLoadError,
 }: DashboardShellProps) {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <Link className={styles.brand} href="/" aria-label="OBSIDIAN NETWORK — Trang chủ">
+          <Link className={styles.brand} href="/workspaces" aria-label="OBSIDIAN NETWORK — Trang chủ Workspace">
             <BrandMark />
           </Link>
           <nav className={styles.headerActions} aria-label="Điều hướng Dashboard">
             <span className={styles.accountLabel}>{email ?? "Tài khoản đã đăng nhập"}</span>
-            <Link className={styles.homeLink} href="/">Trang chủ</Link>
+            <Link className={styles.homeLink} href="/notifications">
+              Thông báo{unreadNotificationCount === null ? "" : unreadNotificationCount > 0 ? ` (${unreadNotificationCount})` : ""}
+            </Link>
+            <Link className={styles.homeLink} href="/workspaces">Workspace</Link>
           </nav>
         </div>
       </header>
@@ -130,17 +135,16 @@ export function DashboardShell({
           <div className={styles.sectionHeading}>
             <div>
               <p className={styles.eyebrow}>MODULE 5</p>
-              <h2 id="notifications-heading">Thông báo gần đây</h2>
+              <h2 id="notifications-heading">Trung tâm thông báo</h2>
             </div>
-            <span className={styles.comingSoon}>CHƯA TRIỂN KHAI</span>
+            <Link className={styles.secondaryAction} href="/notifications">Mở thông báo <span aria-hidden="true">↗</span></Link>
           </div>
           <div className={styles.dependencyCard}>
             <div className={styles.cardGlyph} aria-hidden="true">N</div>
             <div>
-              <h3>Trung tâm thông báo sẽ có tại Module 5.</h3>
-              <p>
-                Hệ thống chưa có notification schema hoặc API. Dashboard không hiển thị số lượng hay nội dung thông báo giả.
-              </p>
+              <h3>{unreadNotificationCount === null ? "Chưa tải được số lượng thông báo." : unreadNotificationCount > 0 ? `Bạn có ${unreadNotificationCount} thông báo chưa đọc.` : "Bạn đã đọc hết thông báo."}</h3>
+              <p>Thông báo về lời mời, thay đổi thành viên và hoạt động Workspace được lưu trong hộp thư cá nhân. Bạn có thể lọc, đánh dấu đã đọc và quản lý tùy chỉnh.</p>
+              <p><Link className={styles.primaryAction} href="/notifications">Xem tất cả thông báo <span aria-hidden="true">↗</span></Link></p>
             </div>
           </div>
         </section>
@@ -166,7 +170,7 @@ export function DashboardShell({
 
         <footer className={styles.footer}>
           <span>OBSIDIAN NETWORK</span>
-          <Link href="/">Quay về trang chủ</Link>
+          <Link href="/workspaces">Về Workspace</Link>
         </footer>
       </div>
     </main>

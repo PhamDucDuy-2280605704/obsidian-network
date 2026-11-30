@@ -8,20 +8,23 @@ Platform Admin và Workspace role là hai hệ quyền độc lập. `User` là 
 | Truy cập tài khoản cá nhân | — | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Gửi yêu cầu xóa tài khoản của mình | — | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Xem trạng thái request của mình | — | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Xem Workspace theo membership | — | Theo membership | ✓ | ✓ | ✓ | Không mặc định |
-| Sửa name/description/slug Workspace | — | — | ✓ | — | — | Không mặc định |
-| Mời/revoke/resend thành viên | — | — | ✓ | — | — | Không mặc định |
-| Gỡ thành viên khỏi Workspace hiện tại | — | — | ✓ | — | — | Không mặc định |
+| Xem toàn bộ Workspace và nội dung riêng tư | — | Theo membership | ✓ | ✓ | ✓ | ✓, chỉ đọc |
+| Sửa name/description/slug Workspace | — | — | ✓ | — | — | — |
+| Đọc thông tin invitation | — | — | ✓ | — | — | ✓, chỉ đọc; không có token hash |
+| Mời/revoke/resend thành viên | — | — | ✓ | — | — | — |
+| Gỡ thành viên khỏi Workspace hiện tại | — | — | ✓ | — | — | — |
 | Gỡ thành viên khỏi Workspace khác | — | — | — | — | — | — |
-| Xem danh sách thành viên | — | Theo membership | ✓ | ✓ | ✓ | Không mặc định |
-| Thay đổi role Member/Viewer | — | — | ✓ | — | — | Không mặc định |
+| Xem danh sách thành viên | — | Theo membership | ✓ | ✓ | ✓ | ✓, chỉ đọc |
+| Thay đổi role Member/Viewer | — | — | ✓ | — | — | — |
 | Chuyển Owner | — | — | ✓ | — | — | — |
-| Archive/restore Workspace | — | — | ✓ | — | — | Không mặc định |
-| Đọc notification của mình | — | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Archive/restore Workspace | — | — | ✓ | — | — | — |
+| Đọc inbox notification của mình | — | ✓ | ✓ | ✓ | ✓ | ✓, chỉ inbox của chính Admin |
+| Đọc Workspace notification event content trên toàn nền tảng | — | — | — | — | — | ✓, chỉ đọc; không gồm inbox/read state của người khác |
+| Xem notification preferences của người khác | — | — | — | — | — | — |
 | Review/approve/reject/fulfil account deletion request | — | — | — | — | — | ✓ |
 | Quản trị user/workspace ở cấp nền tảng | — | — | — | — | — | ✓ |
 | Quản trị Platform Admin | — | — | — | — | — | ✓, bảo vệ admin cuối |
-| Xem audit/security logs | — | — | — | — | — | ✓ |
+| Xem Workspace audit/security content | — | — | — | — | — | ✓, chỉ đọc |
 
 ### Phạm vi quản lý thành viên theo Workspace
 
@@ -37,8 +40,8 @@ Platform Admin và Workspace role là hai hệ quyền độc lập. `User` là 
 - Workspace chỉ có Owner, Member và Viewer; không có Workspace Admin.
 - Member/Viewer không có quyền ghi nếu không được policy cấp rõ.
 - Không thể xóa/hạ quyền Owner cuối cùng hoặc Platform Admin cuối cùng.
-- Mọi thao tác quản trị Workspace đều do Owner; Member/Viewer chỉ có quyền đọc/hoạt động theo module.
-- Platform Admin không tự động có quyền đọc private content của Workspace.
+- Các mutation quản trị Workspace tiếp tục yêu cầu Owner; Platform Admin không được cấp mutation chỉ từ quyền đọc.
+- Platform Admin mặc định có quyền đọc mọi private content thuộc tất cả Workspace, không phụ thuộc membership hoặc Workspace role. Quyền đọc không bao hàm ghi, sửa, xóa hoặc thực hiện hành động thay người dùng.
 - User chỉ gửi và xem request xóa tài khoản của chính mình. User không tự approve/fulfil, không sửa reviewer/status nội bộ.
 - Chỉ Platform Admin được phép review/approve/reject/fulfil account deletion request theo trusted server path và có audit.
 - Không dùng `user_metadata` hoặc role client gửi làm nguồn phân quyền.

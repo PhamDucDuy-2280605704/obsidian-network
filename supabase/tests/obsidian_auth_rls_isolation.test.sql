@@ -2,6 +2,46 @@ begin;
 
 select plan(12);
 
+-- MODULE5 QA SELF-CONTAINED AUTH FIXTURES: rls-isolation
+-- Each test file provisions and rolls back its own users and request rows.
+insert into auth.users (
+  id, aud, role, email, encrypted_password,
+  email_confirmed_at, created_at, updated_at, raw_user_meta_data
+)
+values
+  (
+    '23100000-0000-4000-8000-000000000001',
+    'authenticated',
+    'authenticated',
+    'obsidian-auth-test-20261122@example.com',
+    '',
+    now(), now(), now(),
+    '{"display_name":"Auth QA"}'::jsonb
+  ),
+  (
+    '23100000-0000-4000-8000-000000000002',
+    'authenticated',
+    'authenticated',
+    'obsidian-auth-test-2-20261122@example.com',
+    '',
+    now(), now(), now(),
+    '{"display_name":"Auth QA 2"}'::jsonb
+  ),
+  (
+    '23100000-0000-4000-8000-000000000003',
+    'authenticated',
+    'authenticated',
+    'obsidian-auth-test-3-20261122@example.com',
+    '',
+    now(), now(), now(),
+    '{"display_name":"Auth QA 3"}'::jsonb
+  );
+
+insert into public.account_deletion_requests (user_id)
+values
+  ('23100000-0000-4000-8000-000000000001'::uuid),
+  ('23100000-0000-4000-8000-000000000002'::uuid);
+
 -- AUTH QA 2
 select set_config(
   'request.jwt.claim.sub',

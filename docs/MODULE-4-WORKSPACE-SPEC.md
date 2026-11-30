@@ -31,7 +31,7 @@ Không bao gồm Chat/DM, Task/Kanban, Calendar/Gantt, Goals, Documents/File Man
 - Owner là role quản trị duy nhất trong phạm vi một Workspace và có toàn bộ quyền quản trị Workspace, gồm sửa thông tin/slug, mời và thu hồi lời mời, đổi role Member/Viewer, gỡ thành viên, chuyển Owner, archive và restore.
 - Member có thể xem Workspace, danh sách thành viên và nội dung được cấp ở các module sau; không có quyền quản trị Workspace.
 - Viewer chỉ có quyền đọc trong phạm vi Workspace theo các quyền được cấp; không có quyền mutation.
-- Platform Admin vẫn là miền quyền độc lập ở cấp nền tảng. Platform Admin không có membership không tự động được đọc Workspace hoặc dữ liệu riêng tư.
+- Platform Admin là quyền cấp nền tảng, tách khỏi Workspace role. Platform Admin mặc định được đọc toàn bộ nội dung riêng tư thuộc mọi Workspace, kể cả Workspace không có membership; quyền này chỉ là đọc và không tự cấp quyền ghi, sửa, xóa hoặc thao tác thay người dùng.
 - Khi chuyển Owner, Owner cũ trở thành `member` theo mặc định. Không còn tuỳ chọn gán lại role `admin` hoặc giữ một role đặc quyền trung gian. Owner mới phải là Member hoặc Viewer đang tồn tại trong cùng Workspace.
 
 ### 2.2 Invitation do Owner quản lý
@@ -59,10 +59,10 @@ Các giới hạn sau được chốt làm chuẩn triển khai ban đầu:
 
 ## 3. RBAC Module 4
 
-| Hành động | Guest | User chưa là thành viên | Owner | Member | Viewer | Platform Admin không có membership |
+| Hành động | Guest | User chưa là thành viên | Owner | Member | Viewer | Platform Admin |
 |---|---:|---:|---:|---:|---:|---:|
-| Xem Workspace | — | — | ✓ | ✓ | ✓ | — |
-| Xem danh sách thành viên | — | — | ✓ | ✓ | ✓ | — |
+| Xem Workspace và nội dung riêng tư | — | — | ✓ | ✓ | ✓ | ✓, chỉ đọc |
+| Xem danh sách thành viên | — | — | ✓ | ✓ | ✓ | ✓, chỉ đọc |
 | Tạo Workspace và trở thành Owner | — | ✓ | — | — | — | — |
 | Sửa `name` / `description` | — | — | ✓ | — | — | — |
 | Đổi slug | — | — | ✓ | — | — | — |
@@ -72,9 +72,9 @@ Các giới hạn sau được chốt làm chuẩn triển khai ban đầu:
 | Chuyển role giữa Member và Viewer | — | — | ✓ | — | — | — |
 | Chuyển Owner | — | — | ✓ | — | — | — |
 | Archive/restore | — | — | ✓ | — | — | — |
-| Đọc Workspace chỉ vì là Platform Admin | — | — | — | — | — | — |
+| Đọc Workspace không cần membership | — | — | — | — | — | ✓, chỉ đọc |
 
-Platform Admin và Workspace roles là hai miền quyền độc lập. Platform Admin không có membership thì không đọc được Workspace/private membership data. UI ẩn nút không phải security boundary.
+Platform Admin và Workspace roles là hai miền quyền độc lập. Platform Admin đọc được Workspace/private membership data trên toàn nền tảng theo quyền read-only; không được suy diễn quyền ghi, sửa hoặc xóa. UI ẩn nút không phải security boundary.
 
 ## 4. Mô hình dữ liệu Module 4
 
@@ -155,7 +155,7 @@ Allowlist metadata cố định do RPC dựng, không nhận JSON tùy ý từ c
 
 Không đưa email, raw token, token hash, tên hiển thị, nội dung description, password, cookie, SMTP response hoặc secret vào metadata. `target_user_id` lưu ở cột riêng khi có đối tượng tài khoản cụ thể.
 
-Audit insert cùng transaction với mutation. Table append-only: không cấp UPDATE/DELETE cho client; không có policy SELECT trực tiếp cho client trong Module 4; không ghi raw token, token hash, cookie, password, SMTP secret hoặc email không cần thiết. Không cấp mặc định quyền đọc audit Workspace cho Platform Admin không có membership; quyền tra cứu audit sẽ được thiết kế trong module quản trị tương ứng.
+Audit insert cùng transaction với mutation. Table append-only: không cấp UPDATE/DELETE cho client. Ở baseline Module 4 chưa cấp SELECT audit; migration Module 5 bổ sung SELECT-only cho Platform Admin theo quyết định nghiệp vụ đã chốt. Không ghi raw token, token hash, cookie, password, SMTP secret hoặc email không cần thiết.
 
 **Thứ tự migration:** `workspace_audit_logs` được tạo ở 4A, còn `workspace_invitations` chỉ được tạo ở 4B. Vì vậy migration 4A chỉ tạo cột nullable `invitation_id uuid` và chưa tạo FK. Migration 4B tạo `workspace_invitations` trước, sau đó mới thêm FK `workspace_audit_logs.invitation_id REFERENCES workspace_invitations(id) ON DELETE SET NULL`. Các action `member_invited`, `invitation_revoked` và `invitation_accepted` chỉ được phát sinh sau khi migration 4B đã được áp dụng.
 
@@ -182,10 +182,10 @@ Test phải thử cả trạng thái trung gian trong transaction và hai transf
 
 Bật RLS trên cả bốn bảng. Các policy tối thiểu:
 
-- `workspaces SELECT`: chỉ user có membership trong đúng `workspace_id`.
-- `workspace_members SELECT`: chỉ thành viên của cùng Workspace được đọc membership rows trong Workspace đó.
+- `workspaces SELECT`: user thông thường cần membership trong đúng `workspace_id`; Platform Admin được SELECT mọi Workspace theo quyền cấp nền tảng.
+- `workspace_members SELECT`: user thông thường chỉ đọc membership rows trong Workspace mình là thành viên; Platform Admin được SELECT toàn nền tảng.
 - `workspace_invitations`: không expose trực tiếp qua Data API; danh sách invitation chỉ qua RPC Owner-scoped, trả DTO đã loại `token_hash`.
-- `workspace_audit_logs`: RLS enabled, không tạo policy SELECT/UPDATE/DELETE cho client trong Module 4.
+- `workspace_audit_logs`: RLS enabled; Module 5 cấp SELECT-only cho Platform Admin; không cấp INSERT/UPDATE/DELETE cho client.
 
 Dùng helper `private.is_workspace_member(p_workspace_id uuid)` nếu cần tránh policy recursion; helper phải `SECURITY DEFINER`, `STABLE`, đặt `search_path=''`, qualify đầy đủ object bằng schema và chỉ nhận workspace id. Helper chỉ kiểm tra `auth.uid()` từ JWT hiện tại, không nhận actor id do client chọn. Không thêm schema `private` vào `[api].schemas` trong `supabase/config.toml`; cấp `USAGE` trên schema và `EXECUTE` đúng helper cho `authenticated`, revoke khỏi `PUBLIC` và `anon`. Helper chỉ dùng trong policy predicate, không tạo public RPC tương ứng để tránh biến kết quả membership thành endpoint dò quyền.
 
@@ -193,7 +193,7 @@ Dùng helper `private.is_workspace_member(p_workspace_id uuid)` nếu cần trá
 
 - `REVOKE ALL` trên các bảng khỏi `anon` và `authenticated` trước khi cấp quyền tối thiểu.
 - `authenticated` chỉ được `SELECT` `workspaces` và `workspace_members` khi RLS cho phép. Không cấp INSERT/UPDATE/DELETE trực tiếp.
-- Không cấp direct table access cho `workspace_invitations` và `workspace_audit_logs`.
+- Không cấp direct table access cho `workspace_invitations`; invitation chỉ đọc qua RPC projection loại token hash. `workspace_audit_logs` chỉ cấp SELECT cho Platform Admin qua RLS; không cấp INSERT/UPDATE/DELETE cho client.
 - Không cấp quyền tự nâng role hoặc ghi audit từ client.
 
 ### 6.3 RPC mutation
@@ -201,7 +201,7 @@ Dùng helper `private.is_workspace_member(p_workspace_id uuid)` nếu cần trá
 Mọi mutation dùng các PostgreSQL RPC có `SECURITY DEFINER`, `SET search_path=''`, schema-qualified references và xác minh actor bằng `auth.uid()`:
 
 - `create_workspace`.
-- `list_workspace_members`: chỉ user là thành viên cùng Workspace được gọi; trả `user_id`, `display_name`, `role`, `joined_at` tối thiểu. Đây là trusted projection để không mở rộng policy `profiles_select_own`.
+- `list_workspace_members`: user có membership cùng Workspace hoặc Platform Admin được gọi; trả `user_id`, `display_name`, `role`, `joined_at` tối thiểu. Đây là trusted projection để không mở rộng policy `profiles_select_own`.
 - `update_workspace_details`.
 - `change_workspace_slug`.
 - `change_workspace_member_role`.
@@ -259,7 +259,7 @@ Audit là append-only đối với application roles: `authenticated`/`anon` kh�
 - Guest/anon không đọc hoặc ghi Workspace.
 - User A chỉ thấy Workspace và member list mà A thuộc về.
 - User B không đọc được Workspace A dù biết UUID/slug.
-- Platform Admin không có membership không được đọc Workspace A.
+- Platform Admin không có membership vẫn được đọc Workspace A qua policy read-only; user thông thường không có membership vẫn bị cô lập.
 - Member/Viewer đọc được nội dung metadata và member list theo quyền; không mutation.
 
 ### Role mutation
@@ -295,7 +295,7 @@ Audit là append-only đối với application roles: `authenticated`/`anon` kh�
 
 - Mỗi thao tác nhạy cảm có đúng audit event tương ứng.
 - Mutation rollback nếu audit insert lỗi.
-- Client không INSERT/UPDATE/DELETE/SELECT trực tiếp audit table.
+- Client không INSERT/UPDATE/DELETE audit table; Platform Admin được SELECT audit qua policy riêng.
 - Không có token, password, cookie, SMTP secret trong metadata.
 
 Các test này chạy trên Supabase Local bằng bộ test DB/pgTAP của dự án; không `--remote`, không `db reset` trong quality runner và không dùng dữ liệu Production.
