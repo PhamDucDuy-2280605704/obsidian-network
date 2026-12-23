@@ -10,6 +10,7 @@ import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
 import { PrivateTopbar } from "@/components/private/private-topbar";
 import privateScale from "@/components/private/private-scale.module.css";
 import { PrivateLoading } from "@/components/private/private-loading";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/service";
 import { devHint } from "@/lib/supabase/local";
 
 export const metadata: Metadata = {
@@ -48,6 +49,11 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
 
   const activeRequest = requests?.find((request) => ["requested", "under_review", "approved"].includes(request.status));
 
+  const { data: confirmation } = activeRequest
+    ? (await createSupabaseServiceRoleClient()?.from("account_deletion_confirmations").select("sent_at, confirmed_at").eq("request_id", activeRequest.id).maybeSingle()) ?? { data: null }
+    : { data: null };
+  const awaitingEmail = activeRequest?.status === "requested" && !confirmation?.confirmed_at;
+
   return (
     <>
       <PrivateTopbar current="account" userId={user.id} email={user.email ?? null} />
@@ -56,7 +62,7 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
         <header className="account-heading">
           <span className="eyebrow">TÀI KHOẢN / QUYỀN RIÊNG TƯ</span>
           <h1>Yêu cầu xóa tài khoản.</h1>
-          <p>Gửi yêu cầu để đội ngũ có thẩm quyền xem xét theo quy trình. Gửi yêu cầu không xóa tài khoản ngay lập tức.</p>
+          <p>Hệ thống gửi email xác nhận đến địa chỉ của bạn. Tài khoản chỉ bị xóa sau khi bạn xác nhận từ email đó.</p>
         </header>
 
         <section className="account-card">
@@ -73,24 +79,27 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
           )}
           {error ? (
             <div className="auth-notice" role="status">{devHint("Chưa đọc được yêu cầu. Hãy xác nhận migration Module 2 đã được áp dụng trên Supabase Local.", "Chưa đọc được yêu cầu lúc này. Hãy tải lại trang sau ít phút.")}</div>
-          ) : activeRequest ? (
-            <p className="auth-feedback auth-feedback--info" role="status">Yêu cầu của tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}) đang ở trạng thái: <strong>{activeRequest.status}</strong>. Không thể tạo yêu cầu đang mở thứ hai.</p>
+          ) : activeRequest && !awaitingEmail ? (
+            <p className="auth-feedback auth-feedback--info" role="status">Yêu cầu của tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}) đang ở trạng thái: <strong>{awaitingEmail ? "chờ xác nhận email" : activeRequest.status}</strong>. Không thể tạo yêu cầu đang mở thứ hai.</p>
           ) : (
             <>
-              <p>Yêu cầu sẽ được ghi nhận để xem xét. Tài khoản, phiên đăng nhập và dữ liệu Workspace không bị xóa bởi thao tác này.</p>
+              {awaitingEmail && <p className="auth-feedback auth-feedback--info" role="status">Yêu cầu đang chờ xác nhận email. {confirmation?.sent_at ? "Đã gửi email, hãy kiểm tra Hộp thư đến và Spam." : "Chưa gửi được email."}</p>}
+              <p>Bước này chỉ gửi email. Khi bạn xác nhận từ email, tài khoản bị xóa vĩnh viễn và không khôi phục được.</p>
               <form className="auth-form deletion-request-form" action={requestAccountDeletionAction}>
                 <input type="hidden" name="expected_user_id" value={user.id} />
                 <label className="auth-confirm-row">
                   <input type="checkbox" name="confirm_request" value="yes" required />
-                  <span>Tôi xác nhận yêu cầu xem xét này áp dụng cho tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}). Tôi hiểu thao tác này không xóa tài khoản ngay.</span>
+                  <span>Tôi muốn xóa tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}). Tôi hiểu việc xác nhận qua email sẽ xóa vĩnh viễn tài khoản.</span>
                 </label>
-                <button className="button button--light" type="submit">Gửi yêu cầu xem xét cho tài khoản này</button>
+                <button className="button button--light" type="submit">{awaitingEmail ? "Gửi lại email xác nhận" : "Gửi email xác nhận xóa"}</button>
               </form>
             </>
           )}
+          {params.status === "cooldown" && <p className="auth-feedback auth-feedback--info" role="status">Vui lòng đợi 2 phút rồi gửi lại.</p>}
+          {params.status === "mail-error" && <p className="auth-feedback auth-feedback--error" role="alert">Gửi email thất bại. Kiểm tra cấu hình SMTP rồi thử lại.</p>}
           {!error && activeRequest && params.status === "requested" && (
             <p className="auth-feedback auth-feedback--success" role="status">
-              Đã ghi nhận yêu cầu xem xét cho <strong>{accountDisplayName}</strong> ({accountEmail}).
+              Đã ghi nhận yêu cầu xóa cho <strong>{accountDisplayName}</strong> ({accountEmail}).
             </p>
           )}
           {!error && activeRequest && params.status === "already-pending" && (

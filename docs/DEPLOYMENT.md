@@ -62,3 +62,7 @@ Không bao giờ commit giá trị thật của bất kỳ biến nào bên dư�
 - Chưa có giao diện xử lý yêu cầu xóa tài khoản; các yêu cầu hiện chỉ xem được trực tiếp trong SQL Editor (Platform Admin cố ý không đọc được dữ liệu cá nhân này).
 - Admin CRUD mới chưa được kiểm thử trên Supabase Hosted; cần kiểm tra khoá/mở User, role grant/revoke, notification broadcast, settings và archive/restore trước production.
 - Chưa có giao diện review/fulfil yêu cầu xóa tài khoản; quy trình hiện có chỉ nhận yêu cầu và lưu dữ liệu cần review.
+
+## Email xoa tai khoan (Gmail SMTP)
+
+`OBSIDIAN_AUTH_SMTP_HOST`, `OBSIDIAN_AUTH_SMTP_USER`, `OBSIDIAN_AUTH_SMTP_PASS`, `OBSIDIAN_AUTH_SMTP_FROM`, `OBSIDIAN_AUTH_SMTP_SENDER_NAME`

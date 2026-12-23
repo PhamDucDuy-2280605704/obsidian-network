@@ -3,6 +3,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { sendDeletionConfirmation } from "@/lib/account/deletion-email";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function requireCurrentUser(
@@ -93,18 +94,23 @@ export async function requestAccountDeletionAction(formData: FormData) {
     redirect("/account/deletion-request?status=session-changed");
   }
 
-  const { error } = await supabase
+  // Người nhận luôn lấy từ Supabase Auth, không nhận từ client
+  if (!user.email || !user.email_confirmed_at) redirect("/account/deletion-request?status=error");
+
+  const { error } = await supabase.from("account_deletion_requests").insert({ user_id: user.id });
+  if (error && error.code !== "23505") redirect("/account/deletion-request?status=error");
+
+  const { data: request } = await supabase
     .from("account_deletion_requests")
-    .insert({ user_id: user.id });
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("status", "requested")
+    .maybeSingle();
+  if (!request) redirect("/account/deletion-request?status=already-pending");
 
-  if (error?.code === "23505") {
-    redirect("/account/deletion-request?status=already-pending");
-  }
-
-  if (error) {
-    redirect("/account/deletion-request?status=error");
-  }
+  const { data: profile } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+  const result = await sendDeletionConfirmation({ requestId: request.id, email: user.email, name: profile?.display_name ?? user.email });
 
   revalidatePath("/account/deletion-request");
-  redirect("/account/deletion-request?status=requested");
+  redirect(`/account/deletion-request?status=${result}`);
 }
