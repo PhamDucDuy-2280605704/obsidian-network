@@ -85,7 +85,7 @@
 
 .railBrandCopy small {
   color: #a99acb;
-  font-size: 11px;
+  font-size: var(--on-size-caption);
   font-weight: 800;
   letter-spacing: .11em;
 }
@@ -93,7 +93,7 @@
 .railBrandCopy strong {
   overflow: hidden;
   color: #f7f5ff;
-  font-size: 16px;
+  font-size: var(--on-size-body);
   font-weight: 750;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -102,7 +102,7 @@
 .railSectionLabel,
 .railFooterLabel {
   color: #9688b8;
-  font-size: 12px;
+  font-size: var(--on-size-caption);
   font-weight: 800;
   letter-spacing: .12em;
 }
@@ -127,7 +127,7 @@
   border: 1px solid transparent;
   border-radius: 12px;
   color: #c5c4d4;
-  font-size: 15px;
+  font-size: var(--on-size-support);
   font-weight: 620;
   transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
 }
@@ -149,7 +149,7 @@
   border-radius: 9px;
   background: rgba(255, 255, 255, .035);
   color: #c7afff;
-  font-size: 17px;
+  font-size: var(--on-size-card-title);
 }
 
 .railFooter {
@@ -162,7 +162,7 @@
 
 .railFooter strong {
   color: #f4efff;
-  font-size: 19px;
+  font-size: var(--on-size-card-title);
 }
 
 .railFooter a {
@@ -172,7 +172,7 @@
   gap: 8px;
   margin-top: 4px;
   color: #cbb5ff;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   font-weight: 700;
 }
 
@@ -222,7 +222,7 @@
 .pageHeader .eyebrow {
   display: inline-flex;
   color: #c7aaff;
-  font-size: 13px;
+  font-size: var(--on-size-support);
   font-weight: 800;
   letter-spacing: .13em;
 }
@@ -241,7 +241,7 @@
 .pageHeader p {
   margin: 0;
   color: #bda5ed;
-  font-size: 16px;
+  font-size: var(--on-size-body);
   font-weight: 600;
 }
 
@@ -263,7 +263,7 @@
   border-radius: 999px;
   background: rgba(34, 211, 238, .075);
   color: #a5f3fc;
-  font-size: 12px;
+  font-size: var(--on-size-caption);
   font-weight: 800;
   letter-spacing: .06em;
 }
@@ -278,7 +278,7 @@
   min-height: 44px;
   padding-inline: 17px;
   border-radius: 12px;
-  font-size: 14px;
+  font-size: var(--on-size-support);
 }
 
 .identityCard {
@@ -312,13 +312,13 @@
 
 .identityCard small {
   color: #b5b1c8;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   line-height: 1.5;
 }
 
 .label {
   color: #c6aaff;
-  font-size: 12px;
+  font-size: var(--on-size-caption);
   font-weight: 800;
   letter-spacing: .12em;
 }
@@ -329,7 +329,7 @@
   border-radius: 14px;
   background: rgba(240, 171, 252, .075);
   color: #f1cef7;
-  font-size: 15px;
+  font-size: var(--on-size-support);
   line-height: 1.65;
 }
 
@@ -348,7 +348,7 @@
 
 .mainColumn :global(.account-card-heading .eyebrow) {
   color: #bda2ff;
-  font-size: 13px;
+  font-size: var(--on-size-support);
   font-weight: 800;
 }
 
@@ -365,7 +365,7 @@
   border-radius: 999px;
   background: rgba(181, 140, 255, .075);
   color: #d7c4ff;
-  font-size: 12px;
+  font-size: var(--on-size-caption);
   font-weight: 750;
 }
 
@@ -374,7 +374,7 @@
 .mainColumn :global(.auth-field) {
   gap: 9px;
   color: #e5e3f0;
-  font-size: 15px;
+  font-size: var(--on-size-support);
   font-weight: 700;
 }
 
@@ -387,7 +387,7 @@
   border-radius: 11px;
   background: #0e1420;
   color: #f6f4fb;
-  font-size: 16px;
+  font-size: var(--on-size-body);
   line-height: 1.5;
 }
 
@@ -408,7 +408,7 @@
   min-height: 48px;
   padding-inline: 20px;
   border-radius: 11px;
-  font-size: 15px;
+  font-size: var(--on-size-support);
 }
 
 .separator {
@@ -451,7 +451,7 @@
 .memberIdentity strong,
 .invitationRow strong {
   color: #f1eff9;
-  font-size: 16px;
+  font-size: var(--on-size-body);
   font-weight: 700;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -460,7 +460,7 @@
 .memberIdentity small,
 .invitationRow small {
   color: #aaa9bd;
-  font-size: 13px;
+  font-size: var(--on-size-support);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -475,7 +475,7 @@
   border-radius: 14px;
   background: rgba(139, 92, 246, .16);
   color: #dfd0ff;
-  font-size: 17px;
+  font-size: var(--on-size-card-title);
   font-weight: 800;
 }
 
@@ -486,7 +486,7 @@
   border-radius: 999px;
   background: rgba(139, 92, 246, .09);
   color: #dfd0ff;
-  font-size: 11px;
+  font-size: var(--on-size-caption);
   font-weight: 800;
   letter-spacing: .07em;
 }
@@ -523,7 +523,7 @@
   background: #0e1420;
   color: #f0edf8;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--on-size-support);
 }
 
 .smallButton,
@@ -540,7 +540,7 @@
   color: #e2d4ff;
   cursor: pointer;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   font-weight: 750;
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
 }
@@ -563,20 +563,20 @@
 .sectionText {
   margin: 0 0 20px;
   color: #c0bdce;
-  font-size: 15px;
+  font-size: var(--on-size-support);
   line-height: 1.75;
 }
 
 .invitationRow { grid-template-columns: minmax(0, 1fr) auto; }
 .invitationRow > div:first-child { display: grid; gap: 5px; }
-.emptyText { color: #b5b2c3; font-size: 14px; }
+.emptyText { color: #b5b2c3; font-size: var(--on-size-support); }
 
 .confirm {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   color: #c8c5d3;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   line-height: 1.6;
 }
 
@@ -609,7 +609,7 @@
   max-width: 600px;
   margin: 0;
   color: #c9b5b8;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   line-height: 1.7;
 }
 
@@ -625,7 +625,7 @@
 
 .footer a {
   color: #cbb5ff;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   font-weight: 700;
 }
 
@@ -661,7 +661,7 @@
 .contextEyebrow {
   display: block;
   color: #ab98d2;
-  font-size: 11px;
+  font-size: var(--on-size-caption);
   font-weight: 850;
   letter-spacing: .11em;
 }
@@ -673,7 +673,7 @@
   align-items: center;
   gap: 6px;
   color: #9debdc;
-  font-size: 11px;
+  font-size: var(--on-size-caption);
   font-weight: 750;
 }
 
@@ -701,7 +701,7 @@
 .contextDescription {
   margin: 0;
   color: #bbb8ca;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -724,8 +724,8 @@
 }
 
 .contextFacts > div:last-child { border-bottom: 0; }
-.contextFacts dt { color: #aaa7bb; font-size: 14px; }
-.contextFacts dd { margin: 0; color: #eeeafb; font-size: 14px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.contextFacts dt { color: #aaa7bb; font-size: var(--on-size-support); }
+.contextFacts dd { margin: 0; color: #eeeafb; font-size: var(--on-size-support); font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 
 .contextRole {
   display: inline-flex;
@@ -735,7 +735,7 @@
   border-radius: 9px;
   background: rgba(139, 92, 246, .10);
   color: #decfff;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   font-weight: 800;
 }
 
@@ -747,13 +747,13 @@
 .contextTip h3 {
   margin: 11px 0 7px;
   color: #effcff;
-  font-size: 18px;
+  font-size: var(--on-size-card-title);
 }
 
 .contextTip p {
   margin: 0;
   color: #b4cbd2;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   line-height: 1.7;
 }
 
@@ -763,7 +763,7 @@
   gap: 8px;
   margin-top: 14px;
   color: #a5f3fc;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   font-weight: 750;
 }
 
@@ -813,7 +813,7 @@
   .railBrand { padding-bottom: 13px; }
   .railMark { width: 40px; height: 40px; flex-basis: 40px; }
   .railSectionLabel { margin: 14px 7px 7px; }
-  .railLink { min-height: 43px; padding: 6px 8px; font-size: 14px; }
+  .railLink { min-height: 43px; padding: 6px 8px; font-size: var(--on-size-support); }
   .railIcon { width: 28px; height: 28px; flex-basis: 28px; }
   .railFooter { margin-top: 12px; padding-top: 12px; }
   .mainColumn { gap: 15px; }

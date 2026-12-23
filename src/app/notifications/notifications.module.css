@@ -24,7 +24,7 @@
 .header h1 {
   margin: 8px 0 10px;
   color: var(--foreground, #f5f5f5);
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: var(--on-size-section-title);
   letter-spacing: -0.045em;
 }
 
@@ -56,14 +56,14 @@
 
 .summary > div span {
   color: #92949c;
-  font-size: .68rem;
+  font-size: var(--on-size-caption);
   font-weight: 750;
   letter-spacing: .11em;
 }
 
 .summary > div strong {
   color: #f5f5f5;
-  font-size: 1.55rem;
+  font-size: var(--on-size-panel-title);
   font-variant-numeric: tabular-nums;
 }
 
@@ -83,7 +83,7 @@
   border: 1px solid rgba(255,255,255,.13);
   border-radius: 999px;
   color: #b6b8bf;
-  font-size: .82rem;
+  font-size: var(--on-size-support);
   text-decoration: none;
 }
 
@@ -128,7 +128,7 @@
   border-radius: 7px;
   background: rgba(255,255,255,.07);
   color: #c7c9d0;
-  font-size: .62rem;
+  font-size: var(--on-size-caption);
   font-weight: 750;
   letter-spacing: .04em;
   text-align: center;
@@ -148,7 +148,7 @@
 .itemHeading h2 {
   margin: 0;
   color: #f1f2f5;
-  font-size: 1rem;
+  font-size: var(--on-size-body);
   font-weight: 680;
   line-height: 1.4;
 }
@@ -164,7 +164,7 @@
 .itemContent p {
   margin: 8px 0 12px;
   color: #b3b5bd;
-  font-size: .9rem;
+  font-size: var(--on-size-support);
   line-height: 1.6;
 }
 
@@ -173,7 +173,7 @@
   flex-wrap: wrap;
   gap: 8px 18px;
   color: #858995;
-  font-size: .75rem;
+  font-size: var(--on-size-caption);
 }
 
 .readButton {
@@ -182,7 +182,7 @@
   background: transparent;
   color: #c5d1e1;
   font: inherit;
-  font-size: .77rem;
+  font-size: var(--on-size-caption);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -206,21 +206,21 @@
   border: 1px solid rgba(255,255,255,.18);
   border-radius: 14px;
   color: #c5c9d2;
-  font-size: 1.15rem;
+  font-size: var(--on-size-card-title);
   font-weight: 750;
 }
 
 .empty h2 {
   margin: 18px 0 7px;
   color: #f1f2f5;
-  font-size: 1.05rem;
+  font-size: var(--on-size-body);
 }
 
 .empty p {
   max-width: 520px;
   margin: 0;
   color: #9da1aa;
-  font-size: .88rem;
+  font-size: var(--on-size-support);
   line-height: 1.65;
 }
 
@@ -235,7 +235,7 @@
   padding-top: 18px;
   border-top: 1px solid rgba(255,255,255,.1);
   color: #858995;
-  font-size: .78rem;
+  font-size: var(--on-size-caption);
 }
 
 .footer a { color: #c8cbd2; text-decoration: none; }
