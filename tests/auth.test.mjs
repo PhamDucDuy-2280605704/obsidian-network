@@ -31,6 +31,14 @@ test("signup metadata contains display name only and never grants client roles",
   assert.doesNotMatch(form, /data:\s*\{[^}]*role\s*:/s);
 });
 
+test("signup reports an account awaiting confirmation and handles obfuscated users neutrally", async () => {
+  const form = await read("src/components/auth/auth-form.tsx");
+  assert.match(form, /data\.user\?\.identities\?\.length === 0/);
+  assert.match(form, /Tạo tài khoản thành công\. Tài khoản đang chờ xác minh email/);
+  assert.match(form, /error\.code === "email_not_confirmed"/);
+  assert.match(form, /Gửi lại email xác minh/);
+});
+
 test("login, registration, recovery and reset forms call real Supabase Auth methods", async () => {
   const form = await read("src/components/auth/auth-form.tsx");
   for (const method of ["signInWithPassword", "signUp", "resend", "resetPasswordForEmail", "updateUser"]) {
