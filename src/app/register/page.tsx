@@ -40,7 +40,7 @@ async function RegisterContent({ searchParams }: RegisterPageProps) {
     <AuthShell
       eyebrow="TÀI KHOẢN / ĐĂNG KÝ"
       title="Tạo tài khoản OBSIDIAN."
-      description="Bắt đầu bằng email đã xác minh. Sau khi đăng ký, hãy mở thư xác nhận để kích hoạt phiên làm việc."
+      description="Điền thông tin để tạo tài khoản. Nếu xác minh email được bật, bạn sẽ nhận được thư xác nhận trước khi đăng nhập."
     >
       <AuthForm mode="register" returnTo={returnTo} />
     </AuthShell>

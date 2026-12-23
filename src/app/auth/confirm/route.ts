@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabasePublicConfig } from "@/lib/supabase/env";
 import { safeInternalPath } from "@/lib/auth/redirects";
 import { DEFAULT_RETURN_PATH } from "@/lib/auth/return-path";
+import { USER_AUTH_COOKIE } from "@/lib/supabase/session";
 
 // Route xác minh email đăng ký. Hỗ trợ hai kiểu liên kết:
 // 1) `token_hash` + `type` (mẫu email tùy chỉnh): xác minh bằng verifyOtp, không phụ thuộc trình duyệt đã đăng ký.
@@ -43,6 +44,12 @@ export async function GET(request: NextRequest) {
   let response = NextResponse.redirect(successUrl, { status: 303 });
 
   const supabase = createServerClient(config.url, config.publishableKey, {
+    cookieOptions: {
+      name: USER_AUTH_COOKIE,
+      path: "/",
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll();

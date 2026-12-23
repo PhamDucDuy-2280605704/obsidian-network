@@ -15,12 +15,13 @@
   --accent: #d4b58b;
   --accent-deep: #a98962;
   --container: 1180px;
+  --on-font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: var(--on-font-family);
 }
 
 * { box-sizing: border-box; }
@@ -30,8 +31,8 @@ body {
   min-width: 320px;
   background: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 15px;
+  font-family: var(--on-font-family);
+  font-size: 16px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -84,6 +85,10 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outli
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--accent); font-size: 12px; line-height: 1.5; font-weight: 750; letter-spacing: .18em; }
 .eyebrow > i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(212,181,139,.65); }
 .hero-copy h1 { max-width: 650px; margin: 26px 0 22px; color: #f3f2ee; font-size: clamp(43px, 5.2vw, 68px); line-height: 1.09; font-weight: 610; letter-spacing: -.055em; }
+.hero-copy h1 {
+  font-size: var(--on-size-display) !important;
+}
+
 .hero-copy h1 span { color: var(--accent); font-weight: 480; }
 .hero-description { max-width: 530px; margin: 0; color: #aeb4bc; font-size: 16px; line-height: 1.85; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
@@ -326,7 +331,7 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outli
 
 /* OBSIDIAN NETWORK UI POLISH START */
 :root {
-  --font-ui: Inter, "Segoe UI Variable", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-ui: var(--on-font-family);
   --text-light-strong: #20252b;
   --text-light-body: #505b66;
   --text-dark-muted: #aab4bf;
@@ -680,14 +685,13 @@ body {
 /* OBSIDIAN NETWORK TYPOGRAPHY CLARITY START */
 :root {
   /* One shared type scale for every current and future module. */
-  --on-font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
-  --on-size-caption: 13px;
-  --on-size-support: 15px;
-  --on-size-body: 17px;
-  --on-size-card-title: 20px;
-  --on-size-panel-title: 22px;
-  --on-size-section-title: clamp(34px, 3.8vw, 50px);
-  --on-size-display: clamp(44px, 5vw, 68px);
+  --on-size-caption: 12px;
+  --on-size-support: 14px;
+  --on-size-body: 16px;
+  --on-size-card-title: 18px;
+  --on-size-panel-title: 20px;
+  --on-size-section-title: clamp(30px, 3.8vw, 44px);
+  --on-size-display: clamp(38px, 5vw, 60px);
   --on-weight-regular: 400;
   --on-weight-medium: 500;
   --on-weight-semibold: 600;
@@ -716,7 +720,6 @@ body *::after {
   font-family: var(--on-font-family) !important;
   font-kerning: normal;
   font-synthesis: none;
-  letter-spacing: normal !important;
   text-rendering: auto;
 }
 
@@ -730,11 +733,10 @@ body {
 
 /* Heading level 1: one size and weight across all lines and highlighted spans. */
 h1,
-.hero-copy h1,
 .info-page-inner h1,
 .document-inner h1 {
   color: var(--on-dark-strong);
-  font-size: var(--on-size-display) !important;
+  font-size: var(--on-size-section-title) !important;
   font-weight: var(--on-weight-bold) !important;
   line-height: 1.16 !important;
   letter-spacing: normal !important;
@@ -749,16 +751,18 @@ h1,
 }
 
 /* Heading level 2: same responsive size for every section. */
-h2,
+h2 {
+  font-family: var(--on-font-family) !important;
+  font-size: var(--on-size-panel-title) !important;
+  font-weight: var(--on-weight-bold) !important;
+  line-height: var(--on-line-heading) !important;
+  text-wrap: balance;
+}
+
 .section-heading h2,
 .principles-copy h2,
 .closing-panel h2 {
-  font-family: var(--on-font-family) !important;
   font-size: var(--on-size-section-title) !important;
-  font-weight: var(--on-weight-bold) !important;
-  line-height: var(--on-line-heading) !important;
-  letter-spacing: normal !important;
-  text-wrap: balance;
 }
 
 .section-heading h2 em {
@@ -769,12 +773,11 @@ h2,
   font-weight: inherit !important;
 }
 
-/* Heading level 3: all cards and sub-sections use the same 20px scale. */
+/* Heading level 3: all cards and sub-sections use the shared 18px scale. */
 h3,
 .feature-card h3,
 .workflow-card h3,
-.principles-list h3,
-.document-inner h2 {
+.principles-list h3 {
   font-family: var(--on-font-family) !important;
   font-size: var(--on-size-card-title) !important;
   font-weight: var(--on-weight-bold) !important;
@@ -792,7 +795,7 @@ h6 {
   letter-spacing: normal !important;
 }
 
-/* Body copy: 17px at every normal content location. */
+/* Body copy: 16px by default; secondary descriptions use the 14px support tier. */
 p,
 li,
 .hero-description,
@@ -829,7 +832,24 @@ li,
   color: var(--on-light-body);
 }
 
-/* Secondary descriptions and interactive controls: consistently 15px. */
+.section-heading > p,
+.feature-card p,
+.principles-list p,
+.workflow-card p,
+.closing-panel p,
+.document-inner section p,
+.info-note p,
+.document-disclaimer,
+.footer-brand-block p,
+.auth-feedback,
+.auth-notice,
+.auth-form-links,
+.auth-back-link {
+  font-size: var(--on-size-support) !important;
+  line-height: var(--on-line-support) !important;
+}
+
+/* Secondary descriptions and interactive controls: consistently 14px. */
 .desktop-nav a,
 .header-login,
 .mobile-nav a,
@@ -891,7 +911,7 @@ label,
   text-transform: uppercase;
 }
 
-/* Caption tier: 13px only for metadata, indexes and compact role badges. */
+/* Caption tier: 12px only for metadata, indexes and compact role badges. */
 .eyebrow,
 .hero-bottomline,
 .hero-bottomline > *,
@@ -1151,6 +1171,7 @@ label,
 .auth-form-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: #bdc6cf; font-size: var(--on-size-support, 14px); line-height: 1.6; }
 .auth-form-links a, .auth-back-link a { color: #c8aaff; text-decoration: underline; text-underline-offset: 3px; }
 .auth-back-link { margin-top: 28px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.1); color: #aeb8c2; font-size: var(--on-size-support, 14px); }
+.auth-verification-link { justify-self: start; color: #d2baff; font-size: var(--on-size-support); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .account-page { min-height: 100vh; padding: 82px 0 110px; background: linear-gradient(145deg, #0b0d10, #11161c 72%, #0c0f13); color: #f2f4f6; }
 .account-container { display: grid; gap: 24px; max-width: 880px; }
 .account-heading { margin-bottom: 8px; }
@@ -1214,11 +1235,11 @@ label,
   --cyan-accent: #67e8f9;
   --pink-accent: #f0abfc;
 
-  --ui-font-caption: 13px;
+  --ui-font-caption: 12px;
   --ui-font-label: 14px;
   --ui-font-body: 16px;
-  --ui-font-section: 19px;
-  --ui-font-title: 23px;
+  --ui-font-section: 20px;
+  --ui-font-title: 20px;
 
   --line: rgba(181, 140, 255, .16);
 }
@@ -1394,18 +1415,18 @@ textarea {
 .admin-auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:28px;color:#e9ddff}
 .admin-auth-emblem{display:grid;place-items:center;width:43px;height:43px;border:1px solid rgba(167,139,250,.62);border-radius:11px;background:rgba(124,87,220,.18);color:#c9adff;font-size:27px}
 .admin-auth-brand span:last-child{display:grid;gap:3px}
-.admin-auth-brand strong{font-size:15px;letter-spacing:.16em}
-.admin-auth-brand small{color:#9e8abf;font-size:10px;letter-spacing:.2em}
+.admin-auth-brand strong{font-size:14px;letter-spacing:.16em}
+.admin-auth-brand small{color:#9e8abf;font-size:12px;letter-spacing:.2em}
 .admin-auth-shell .auth-title{color:#f4efff}
 
 .admin-loading{min-height:100vh;display:grid;grid-template-columns:220px 1fr;background:#090a0e;color:#c9bfd9}
 .admin-loading aside{display:grid;align-content:start;gap:18px;padding:28px 18px;border-right:1px solid rgba(167,139,250,.18);background:#0d0e14}
 .admin-loading aside span{font-size:28px;color:#b99cff;padding-bottom:18px}
 .admin-loading aside i{height:38px;border-radius:7px;background:rgba(255,255,255,.035)}
-.admin-loading main header{height:72px;display:flex;justify-content:space-between;align-items:center;padding:0 32px;border-bottom:1px solid rgba(255,255,255,.08);font-size:11px;letter-spacing:.12em}
+.admin-loading main header{height:72px;display:flex;justify-content:space-between;align-items:center;padding:0 32px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px;letter-spacing:.12em}
 .admin-loading main header span{color:#9c82cb}
 .admin-loading main section{padding:38px 32px}
 .admin-loading main section small{color:#a58bcf;letter-spacing:.15em}
-.admin-loading main section h1{font-size:26px;margin:12px 0 28px}
+.admin-loading main section h1{font-size:var(--on-size-section-title);margin:12px 0 28px}
 .admin-loading main section div{height:58px;margin:12px 0;border:1px solid rgba(255,255,255,.06);border-radius:8px;background:rgba(255,255,255,.02)}
 @media(max-width:600px){.admin-loading{grid-template-columns:58px 1fr}.admin-loading aside{padding:16px 8px}.admin-loading main header{padding:0 14px}.admin-loading main section{padding:24px 14px}}

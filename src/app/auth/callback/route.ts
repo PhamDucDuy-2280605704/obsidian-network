@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabasePublicConfig } from "@/lib/supabase/env";
 import { safeAuthCallbackPath } from "@/lib/auth/redirects";
+import { USER_AUTH_COOKIE } from "@/lib/supabase/session";
 
 function redirectNoStore(destination: URL) {
   const response = NextResponse.redirect(destination, { status: 303 });
@@ -30,6 +31,12 @@ export async function GET(request: NextRequest) {
   let response = NextResponse.redirect(successUrl, { status: 303 });
 
   const supabase = createServerClient(config.url, config.publishableKey, {
+    cookieOptions: {
+      name: USER_AUTH_COOKIE,
+      path: "/",
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll();

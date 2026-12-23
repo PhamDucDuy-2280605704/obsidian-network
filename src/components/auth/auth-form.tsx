@@ -46,6 +46,7 @@ export function AuthForm({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [needsEmailVerification, setNeedsEmailVerification] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(mode !== "reset-password");
 
   useEffect(() => {
@@ -101,6 +102,7 @@ export function AuthForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFeedback(null);
+    setNeedsEmailVerification(false);
 
     if (mode === "reset-password" && !recoveryReady) {
       setFeedback({
@@ -156,7 +158,14 @@ export function AuthForm({
 
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
-          setFeedback({ kind: "error", text: "Email hoặc mật khẩu không đúng, hoặc email chưa được xác minh." });
+          const emailNotConfirmed = error.code === "email_not_confirmed";
+          setNeedsEmailVerification(emailNotConfirmed);
+          setFeedback({
+            kind: emailNotConfirmed ? "info" : "error",
+            text: emailNotConfirmed
+              ? "Tài khoản đã được tạo nhưng email chưa được xác minh. Hãy mở thư xác minh trước khi đăng nhập."
+              : "Email hoặc mật khẩu không đúng. Vui lòng kiểm tra thông tin đăng nhập.",
+          });
           return;
         }
         const { data: platformAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
@@ -193,11 +202,32 @@ export function AuthForm({
           router.refresh();
           return;
         }
+
+        // Supabase can return an obfuscated user with no identities for an address already registered.
+        // Keep that response neutral instead of incorrectly claiming a second account was created.
+        if (data.user?.identities?.length === 0) {
+          setFeedback({
+            kind: "info",
+            text: "Yêu cầu đã được tiếp nhận. Nếu email này đã có tài khoản, hãy đăng nhập hoặc dùng chức năng Quên mật khẩu. Nếu đây là email mới, hãy kiểm tra hộp thư để xác minh.",
+          });
+          return;
+        }
+
+        if (!data.user) {
+          setFeedback({
+            kind: "info",
+            text: localMail
+              ? "Yêu cầu đăng ký đã được tiếp nhận. Hãy kiểm tra Mailpit để xem có thư xác minh mới hay không."
+              : "Yêu cầu đăng ký đã được tiếp nhận. Hãy kiểm tra hộp thư và mục Spam để xem có thư xác minh mới hay không.",
+          });
+          return;
+        }
+
         setFeedback({
           kind: "success",
           text: localMail
-            ? "Yêu cầu đăng ký đã được tiếp nhận. Nếu email có thể đăng ký, thư xác minh sẽ được gửi; với Supabase Local, hãy kiểm tra Mailpit."
-            : "Yêu cầu đăng ký đã được tiếp nhận. Nếu email có thể đăng ký, thư xác minh sẽ được gửi tới hộp thư của bạn. Hãy kiểm tra cả mục Spam.",
+            ? "Tạo tài khoản thành công. Tài khoản đang chờ xác minh email. Mở Mailpit và chọn liên kết xác minh để kích hoạt."
+            : "Tạo tài khoản thành công. Tài khoản đang chờ xác minh email. Mở thư xác minh trong hộp thư (kiểm tra cả Spam) để kích hoạt trước khi đăng nhập.",
         });
         return;
       }
@@ -303,6 +333,11 @@ export function AuthForm({
           <p className={`auth-feedback auth-feedback--${feedback.kind}`} role="status" aria-live="polite">
             {feedback.text}
           </p>
+        )}
+        {needsEmailVerification && (
+          <Link className="auth-verification-link" href="/verify-email">
+            Gửi lại email xác minh
+          </Link>
         )}
 
         <button className="button button--light auth-submit" type="submit" disabled={pending}>

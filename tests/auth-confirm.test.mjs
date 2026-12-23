@@ -15,6 +15,18 @@ test("Route /auth/confirm hỗ trợ token_hash và code, chỉ nhận loại OT
   assert.match(route, /\/verify-email\?status=invalid/);
 });
 
+test("Hai auth callback dùng cookie User Portal khi đổi PKCE code", async () => {
+  const confirm = await read("src/app/auth/confirm/route.ts");
+  const callback = await read("src/app/auth/callback/route.ts");
+
+  for (const route of [confirm, callback]) {
+    assert.match(route, /USER_AUTH_COOKIE/);
+    assert.match(route, /cookieOptions:\s*\{[\s\S]*?name:\s*USER_AUTH_COOKIE/);
+    assert.match(route, /secure:\s*request\.nextUrl\.protocol === "https:"/);
+    assert.match(route, /exchangeCodeForSession/);
+  }
+});
+
 test("Route /auth/confirm kiểm tra đích, tắt cache và không ghi token vào log", async () => {
   const route = await read("src/app/auth/confirm/route.ts");
   assert.match(route, /safeInternalPath\(value, DEFAULT_RETURN_PATH\)/);

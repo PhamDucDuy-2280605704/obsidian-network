@@ -25,10 +25,10 @@ OBSIDIAN NETWORK dùng **một thang chữ thống nhất** cho toàn bộ trang
 
 | Cấp chữ | Kích thước | Độ đậm | Cách dùng |
 |---|---:|---:|---|
-| Display / H1 | 42–64px; mobile 38–48px | 700 | Tiêu đề chính của trang |
-| Section / H2 | 32–48px; mobile 30–36px | 700 | Tiêu đề các section |
+| Hero display | 38–60px; mobile 38–48px | 700 | Tiêu đề lớn ở hero công khai |
+| Page H1 / Section | 30–44px; mobile tối thiểu 30px | 700 | Tiêu đề chính của trang và section |
+| Panel / H2 | 20px | 700 | Tiêu đề panel, nhóm nội dung |
 | Card / H3 | 18px | 700 | Tiêu đề thẻ và nhóm nội dung |
-| Panel title | 20px | 700 | Tiêu đề trong mockup/panel |
 | Body | 16px | 400 | Nội dung chính và mô tả |
 | Supporting / controls | 14px | 500–600 | Nội dung phụ, điều hướng, nút, mô tả ngắn |
 | Caption / metadata | 12px | 600 | Eyebrow, số thứ tự, nhãn role và metadata |
@@ -37,7 +37,7 @@ OBSIDIAN NETWORK dùng **một thang chữ thống nhất** cho toàn bộ trang
 - Chỉ dùng weight 400, 500, 600 và 700; không dùng các giá trị tùy biến như 550, 650, 750.
 - Line-height: heading 1.2, supporting 1.5, body 1.7.
 - Cùng một cấp luôn dùng cùng kích thước/độ đậm. Không thu nhỏ chữ tùy tiện ở mobile; chỉ co tiêu đề theo token responsive.
-- Letter spacing mặc định `normal`; không đặt tracking riêng lẻ cho từng nhãn.
+- Letter spacing mặc định `normal`; chỉ dùng tracking cho wordmark, eyebrow và metadata nơi cần phân cấp.
 - Heading, đoạn văn và hành động dùng kiểu viết tự nhiên (sentence case). Eyebrow, breadcrumb kỹ thuật, metadata và role badge dùng chữ IN HOA nhất quán. Không tự viết hoa toàn bộ nội dung mô tả.
 - Màu chữ phải đủ tương phản với nền; nội dung tiếng Việt giữ `lang="vi"` và đủ line-height để không cắt dấu.
 - Các dòng nhấn trong cùng một heading kế thừa cùng font, cỡ và weight; chỉ thay màu, không đổi sang font trang trí hoặc tracking khác.
