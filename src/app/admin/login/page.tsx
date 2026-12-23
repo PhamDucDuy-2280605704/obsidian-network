@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminLoginForm } from "@/components/admin/admin-login-form";
@@ -19,7 +20,35 @@ function safeAdminReturn(value: string | string[] | undefined) {
   return candidate;
 }
 
-export default async function AdminLoginPage({ searchParams }: Props) {
+/**
+ * Keep request-time work behind Suspense while preserving a prerenderable shell.
+ * Cache Components requires connection()/searchParams to suspend below a boundary.
+ */
+export default function AdminLoginPage({ searchParams }: Props) {
+  return (
+    <Suspense fallback={<AdminLoginFallback />}>
+      <AdminLoginContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+function AdminLoginFallback() {
+  return (
+    <main className="auth-page admin-auth-page">
+      <section className="auth-shell admin-auth-shell" aria-busy="true" aria-live="polite">
+        <div className="admin-auth-brand" aria-label="OBSIDIAN ADMIN">
+          <span className="admin-auth-emblem">◇</span>
+          <span><strong>OBSIDIAN</strong><small>ADMIN PORTAL</small></span>
+        </div>
+        <span className="eyebrow">RESTRICTED ACCESS / ADMINISTRATORS ONLY</span>
+        <h1 className="auth-title">Đang tải không gian quản trị.</h1>
+        <p className="auth-description">Đang kiểm tra phiên Admin Portal…</p>
+      </section>
+    </main>
+  );
+}
+
+async function AdminLoginContent({ searchParams }: Props) {
   await connection();
   const params = await searchParams;
   const returnTo = safeAdminReturn(params.next);

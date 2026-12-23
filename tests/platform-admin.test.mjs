@@ -111,9 +111,15 @@ test("Các thao tác Admin dùng Server Actions, service role và xác minh phi�
     .filter((file) => /\.(ts|tsx)$/.test(file));
   assert.ok(files.length >= 15);
   const login = await read("src/components/admin/admin-login-form.tsx");
-  assert.match(login, /createSupabaseAdminBrowserClient/);
-  assert.match(login, /current_user_is_platform_admin/);
-  assert.match(login, /signOut/);
+  assert.match(login, /fetch\("\/api\/admin\/auth\/login"/);
+  assert.match(login, /credentials:\s*"same-origin"/);
+  assert.doesNotMatch(login, /createSupabaseAdminBrowserClient/);
+
+  const adminLoginRoute = await read("src/app/api/admin/auth/login/route.ts");
+  assert.match(adminLoginRoute, /createSupabaseAdminServerClient/);
+  assert.match(adminLoginRoute, /signInWithPassword/);
+  assert.match(adminLoginRoute, /current_user_is_platform_admin/);
+  assert.match(adminLoginRoute, /signOut/);
   const detail = await read("src/app/admin/workspaces/[workspaceId]/page.tsx");
   assert.match(detail, /rpc\("admin_open_workspace"/);
   assert.match(detail, /rpc\("admin_list_workspace_invitations"/);

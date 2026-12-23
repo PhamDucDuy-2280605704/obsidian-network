@@ -153,7 +153,7 @@ try {
         Fail-Run "API_URL tu Supabase CLI khong hop le."
     }
 
-    $loopbackHosts = @("127.0.0.1", "localhost", "::1")
+    $loopbackHosts = @("localhost", "::1")
     if ($parsedApi.Scheme -ne "http" -or $parsedApi.Host -notin $loopbackHosts) {
         Fail-Run "Tu choi chay: Supabase CLI khong tro den loopback Local. Origin nhan duoc: $($parsedApi.GetLeftPart([System.UriPartial]::Authority))"
     }

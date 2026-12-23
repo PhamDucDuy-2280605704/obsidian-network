@@ -20,12 +20,12 @@ async function sendLocalSmtp(input: {
   text: string;
   html: string;
 }) {
-  const host = (process.env.WORKSPACE_SMTP_HOST ?? "127.0.0.1").trim();
+  const host = (process.env.WORKSPACE_SMTP_HOST ?? "localhost").trim();
   const port = Number(process.env.WORKSPACE_SMTP_PORT ?? "54325");
   const from = (process.env.WORKSPACE_SMTP_FROM_EMAIL ?? "no-reply@obsidian.local").trim();
   const fromName = process.env.WORKSPACE_SMTP_FROM_NAME ?? "OBSIDIAN NETWORK";
 
-  if (process.env.NODE_ENV === "production" || !["127.0.0.1", "localhost", "::1"].includes(host)) {
+  if (process.env.NODE_ENV === "production" || !["localhost", "::1"].includes(host)) {
     throw new Error("provider_unavailable");
   }
   if (!Number.isInteger(port) || port < 1 || port > 65535 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(from)) {

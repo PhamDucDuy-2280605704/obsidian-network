@@ -7,7 +7,7 @@ export function isLocalSupabase(): boolean {
   if (!config) return false;
   try {
     const hostname = new URL(config.url).hostname.toLowerCase();
-    return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(hostname);
+    return ["localhost", "::1", "[::1]"].includes(hostname);
   } catch {
     return false;
   }

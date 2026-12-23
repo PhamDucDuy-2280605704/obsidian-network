@@ -2,22 +2,24 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import { getSupabasePublicConfig } from "@/lib/supabase/env";
-import { ADMIN_AUTH_COOKIE, USER_AUTH_COOKIE } from "@/lib/supabase/session";
+import { USER_AUTH_COOKIE } from "@/lib/supabase/session";
 
-function createSessionBrowserClient(cookieName: string) {
+/**
+ * The browser owns only the User Portal session. Admin login uses the
+ * server-side /api/admin/auth/login route so it cannot create another
+ * GoTrueClient in the same browser context or share User session storage.
+ */
+export function createSupabaseBrowserClient() {
   const config = getSupabasePublicConfig();
   if (!config) return null;
 
   return createBrowserClient(config.url, config.publishableKey, {
-    cookieOptions: { name: cookieName, path: "/", sameSite: "lax", secure: window.location.protocol === "https:" },
-    isSingleton: false,
+    cookieOptions: {
+      name: USER_AUTH_COOKIE,
+      path: "/",
+      sameSite: "lax",
+      secure: window.location.protocol === "https:",
+    },
+    isSingleton: true,
   });
-}
-
-export function createSupabaseBrowserClient() {
-  return createSessionBrowserClient(USER_AUTH_COOKIE);
-}
-
-export function createSupabaseAdminBrowserClient() {
-  return createSessionBrowserClient(ADMIN_AUTH_COOKIE);
 }

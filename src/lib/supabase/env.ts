@@ -32,7 +32,7 @@ export function getSupabasePublicConfig(): SupabasePublicConfig | null {
     }
 
     const hostname = parsed.hostname.toLowerCase();
-    const isLoopback = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(hostname);
+    const isLoopback = ["localhost", "::1", "[::1]"].includes(hostname);
     const isLocalHttp = parsed.protocol === "http:" && isLoopback;
 
     if (parsed.protocol !== "https:" && !isLocalHttp) return null;

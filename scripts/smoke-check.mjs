@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const nextCli = require.resolve("next/dist/bin/next");
 
 const port = Number(process.env.SMOKE_TEST_PORT ?? 3187);
-const baseUrl = `http://127.0.0.1:${port}`;
+const baseUrl = `http://localhost:${port}`;
 
 const child = spawn(
   process.execPath,
@@ -15,7 +15,7 @@ const child = spawn(
     nextCli,
     "start",
     "--hostname",
-    "127.0.0.1",
+    "localhost",
     "--port",
     String(port),
   ],

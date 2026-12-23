@@ -5,7 +5,7 @@
 - `supabase db reset --no-seed`: thành công trên Supabase Local.
 - `public_table_count`: 0.
 - `supabase migration list`: không có Local hoặc DB versions được liệt kê.
-- Database target hiển thị là `127.0.0.1:54322`.
+- Database target hiển thị là `localhost:54322`.
 - Không có thao tác `--remote` trong lần reset được báo cáo.
 
 Đây là baseline lịch sử do người dùng cung cấp; cần xác minh lại trên đúng working copy trước khi apply migration mới.

@@ -66,6 +66,12 @@ function canonicalUserPath(pathname: string, search: string) {
 }
 
 export async function proxy(request: NextRequest) {
+  // Local development has one canonical browser origin: http://localhost:3000.
+  if (process.env.NODE_ENV !== "production" && request.nextUrl.hostname !== "localhost") {
+    const localUrl = request.nextUrl.clone();
+    localUrl.hostname = "localhost";
+    return NextResponse.redirect(localUrl, 308);
+  }
   const pathname = request.nextUrl.pathname;
   const search = request.nextUrl.search;
   const canonical = canonicalUserPath(pathname, search);

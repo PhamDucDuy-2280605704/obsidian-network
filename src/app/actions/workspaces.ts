@@ -184,7 +184,7 @@ function workspaceAppUrl(): URL | null {
     const url = new URL(configured);
     if (url.username || url.password || url.search || url.hash) return null;
     if (process.env.NODE_ENV === "production" && url.protocol !== "https:") return null;
-    if (url.protocol !== "https:" && !(process.env.NODE_ENV !== "production" && url.protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(url.hostname))) return null;
+    if (url.protocol !== "https:" && !(process.env.NODE_ENV !== "production" && url.protocol === "http:" && ["localhost", "::1"].includes(url.hostname))) return null;
     return url;
   } catch {
     return null;

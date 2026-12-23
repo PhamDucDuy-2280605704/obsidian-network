@@ -8,10 +8,10 @@ const port = Number(process.env.MODULE4_SMOKE_TEST_PORT ?? 3188);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) {
   throw new Error("MODULE4_SMOKE_TEST_PORT must be a valid TCP port.");
 }
-const baseUrl = `http://127.0.0.1:${port}`;
+const baseUrl = `http://localhost:${port}`;
 const child = spawn(
   process.execPath,
-  [nextCli, "start", "--hostname", "127.0.0.1", "--port", String(port)],
+  [nextCli, "start", "--hostname", "localhost", "--port", String(port)],
   {
     cwd: process.cwd(),
     env: { ...process.env, PORT: String(port) },

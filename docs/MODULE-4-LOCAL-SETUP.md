@@ -21,14 +21,14 @@ npx supabase stop
 npx supabase start
 ```
 
-Mở Mailpit tại `http://127.0.0.1:54324` để xem invitation email. Email Local chỉ được capture trong môi trường kiểm thử, không gửi ra địa chỉ thật.
+Mở Mailpit tại `http://localhost:54324` để xem invitation email. Email Local chỉ được capture trong môi trường kiểm thử, không gửi ra địa chỉ thật.
 
 ## 2. Biến môi trường `.env.local`
 
 Giữ nguyên hai biến public Supabase đã có trong `.env.local`:
 
 ```dotenv
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key-local-hien-co>
 ```
 
@@ -38,7 +38,7 @@ Bổ sung biến server-only cho Module 4:
 SUPABASE_SERVICE_ROLE_KEY=<service-role-key-local>
 WORKSPACE_APP_URL=http://localhost:3000
 WORKSPACE_EMAIL_PROVIDER=local-smtp
-WORKSPACE_SMTP_HOST=127.0.0.1
+WORKSPACE_SMTP_HOST=localhost
 WORKSPACE_SMTP_PORT=54325
 WORKSPACE_SMTP_FROM_EMAIL=no-reply@obsidian.local
 WORKSPACE_SMTP_FROM_NAME=OBSIDIAN NETWORK
@@ -88,7 +88,7 @@ Không chạy bất kỳ lệnh `--remote`, `db push`, `db reset`, Git commit ho
 Dùng hai tài khoản Auth riêng biệt, email đã xác minh; không dùng cùng một tài khoản cho Owner và invitee.
 
 1. Owner tạo Workspace, đổi tên/mô tả/slug; kiểm tra Dashboard, danh sách và switcher phản ánh cùng một Workspace.
-2. Owner mời email thử nghiệm với Member, mở Mailpit `http://127.0.0.1:54324`, kiểm tra link; invitee đăng nhập bằng đúng email đã xác minh và accept. Xác nhận membership và role trong UI.
+2. Owner mời email thử nghiệm với Member, mở Mailpit `http://localhost:54324`, kiểm tra link; invitee đăng nhập bằng đúng email đã xác minh và accept. Xác nhận membership và role trong UI.
 3. Thử wrong-email, email chưa xác minh, token replay, resend (link cũ phải hỏng), revoke và invitation hết hạn. Không được tự nâng role thành Owner từ invitation.
 4. Với Member và Viewer, thử trực tiếp các route/action quản trị; cả hai phải bị DB RPC từ chối, không chỉ ẩn nút. Owner được đổi role Member ↔ Viewer, remove member và transfer Owner. Sau transfer, Owner cũ phải là Member.
 5. Thử truy cập Workspace khác bằng UUID đã biết nhưng không có membership; server phải trả 404/denial và không có dữ liệu. Platform Admin không có membership vẫn đọc được Workspace qua RLS; phải xác nhận chỉ SELECT được và không có mutation quyền Owner.

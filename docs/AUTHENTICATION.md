@@ -23,13 +23,13 @@
 `.env.local` ở thư mục gốc cần hai biến public:
 
 ```dotenv
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_LOCAL_KEY
 ```
 
 Lấy URL và publishable key từ Supabase Local status output. Chỉ dùng publishable key; không đưa secret/service_role key vào `NEXT_PUBLIC_` hoặc trình duyệt. Không commit `.env.local`.
 
-Supabase Local config yêu cầu email confirmation, mật khẩu ít nhất 10 ký tự với chữ thường/chữ hoa/chữ số, và redirect allowlist cho `localhost:3000` cùng `127.0.0.1:3000`. Email Local được giữ trong Mailpit tại `http://127.0.0.1:54324`.
+Supabase Local config yêu cầu email confirmation, mật khẩu ít nhất 10 ký tự với chữ thường/chữ hoa/chữ số, và redirect allowlist cho `localhost:3000` cùng `localhost:3000`. Email Local được giữ trong Mailpit tại `http://localhost:54324`.
 
 Sau khi thay `supabase/config.toml`, cần restart Supabase Local để nạp cấu hình mới. Hai migration Module 2 đã được người dùng xác nhận apply trên Supabase Local. Với migration mới trong tương lai, phải xác nhận đúng Local target và đọc `npx supabase migration list` trước khi apply; không để script kiểm thử tự reset/apply database.
 

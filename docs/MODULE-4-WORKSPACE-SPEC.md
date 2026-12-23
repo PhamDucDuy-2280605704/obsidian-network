@@ -2,7 +2,7 @@
 
 > **Trạng thái:** Đặc tả đã chuẩn hóa để làm đầu vào triển khai. Đây chưa phải migration, chưa phải tính năng đã hoạt động và chưa được áp dụng vào database.
 >
-> **Baseline lịch sử:** Supabase Local tại `127.0.0.1:54322`, PostgreSQL 17.12. Audit ngày 23/11/2026 trước khi Module 4 source được viết ghi nhận `public.profiles` và `public.account_deletion_requests`, chưa có bảng Workspace. Trạng thái migration sau baseline được ghi riêng trong `docs/QA-REPORT.md`; source hiện có core migration và invitation migration template nhưng chưa xác nhận apply.
+> **Baseline lịch sử:** Supabase Local tại `localhost:54322`, PostgreSQL 17.12. Audit ngày 23/11/2026 trước khi Module 4 source được viết ghi nhận `public.profiles` và `public.account_deletion_requests`, chưa có bảng Workspace. Trạng thái migration sau baseline được ghi riêng trong `docs/QA-REPORT.md`; source hiện có core migration và invitation migration template nhưng chưa xác nhận apply.
 >
 > **Tài liệu liên quan:** `TARGET-ARCHITECTURE.md`, `ERD.md`, `RBAC-MATRIX.md`, `BUSINESS-FLOWS.md`. Đối với Workspace Management, tài liệu này là đặc tả chi tiết có thẩm quyền; các bảng/quyền/luồng chung được đồng bộ theo tài liệu này.
 
@@ -231,7 +231,7 @@ Các Next.js Server Actions/Route Handlers gọi RPC nghiệp vụ bằng Supaba
 11. Delivery được tạo ở trạng thái `queued`. Backend gửi email bằng provider đã cấu hình; chỉ sau khi provider chấp nhận yêu cầu gửi mới gọi `record_workspace_invitation_delivery` để đặt `sent` và `sent_at`. Khi lỗi, backend chỉ ghi mã lỗi allowlist đã sanitize và đặt `failed`. `sent` không khẳng định inbox delivery. Nếu process dừng khi còn `queued`, Owner có thể resend theo bước 10; invitation cũ bị revoke.
 12. `record_workspace_invitation_delivery` chỉ cho `service_role` thực thi, không đổi `status`, `token_hash`, `email_normalized`, role hoặc expiry. Service-role key chỉ tồn tại server-side và không được dùng cho các mutation Workspace của người dùng.
 
-**Email provider implementation và acceptance gate:** source đã có adapter `local-smtp` chạy trong development, kết nối `127.0.0.1:54325`; `supabase/config.toml` bật `local_smtp.smtp_port` và Mailpit UI ở `http://127.0.0.1:54324`. Source production có adapter Resend qua REST API, dùng `RESEND_API_KEY` và sender đã xác minh. Local không gửi email ra internet. Đây là trạng thái implementation trong working tree; chỉ được nghiệm thu sau khi chạy SMTP success/failure/resend trên Supabase Local và xác nhận email capture trong Mailpit. Production chưa được cấu hình hoặc kiểm thử.
+**Email provider implementation và acceptance gate:** source đã có adapter `local-smtp` chạy trong development, kết nối `localhost:54325`; `supabase/config.toml` bật `local_smtp.smtp_port` và Mailpit UI ở `http://localhost:54324`. Source production có adapter Resend qua REST API, dùng `RESEND_API_KEY` và sender đã xác minh. Local không gửi email ra internet. Đây là trạng thái implementation trong working tree; chỉ được nghiệm thu sau khi chạy SMTP success/failure/resend trên Supabase Local và xác nhận email capture trong Mailpit. Production chưa được cấu hình hoặc kiểm thử.
 
 ## 8. Audit và tính nhất quán giao dịch
 

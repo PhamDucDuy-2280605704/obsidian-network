@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { createSupabaseAdminBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export function AdminLoginForm({ returnTo = "/admin" }: { returnTo?: string }) {
@@ -13,36 +12,38 @@ export function AdminLoginForm({ returnTo = "/admin" }: { returnTo?: string }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+
     if (!isSupabaseConfigured()) {
       setError("Chưa cấu hình Supabase. Kiểm tra .env.local.");
       return;
     }
+
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim().toLowerCase();
     const password = String(form.get("password") ?? "");
-    const supabase = createSupabaseAdminBrowserClient();
-    if (!supabase) {
-      setError("Không thể kết nối dịch vụ xác thực.");
-      return;
-    }
 
     setPending(true);
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-      if (signInError) {
-        setError("Thông tin đăng nhập Admin không hợp lệ.");
+      // Admin auth is handled by the server route so the browser only owns
+      // the User Portal GoTrue client. The API route writes the Admin cookie.
+      const response = await fetch("/api/admin/auth/login", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const result = await response.json().catch(() => null) as { error?: string } | null;
+
+      if (!response.ok) {
+        setError(result?.error ?? "Không thể xác minh quyền Admin lúc này. Vui lòng thử lại.");
         return;
       }
-      const { data: allowed, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
-      if (roleError || allowed !== true) {
-        await supabase.auth.signOut({ scope: "local" });
-        setError("Tài khoản này không được cấp quyền Admin. Hãy sử dụng User Portal tại /login.");
-        return;
-      }
+
       router.replace(returnTo);
       router.refresh();
     } catch {
-      setError("Không thể xác minh quyền Admin lúc này. Vui lòng thử lại.");
+      setError("Không thể kết nối dịch vụ xác thực Admin. Vui lòng thử lại.");
     } finally {
       setPending(false);
     }

@@ -7,14 +7,14 @@ Không bao giờ commit giá trị thật của bất kỳ biến nào bên dư�
 
 | Biến | Loại | Cần khi | Ghi chú |
 |---|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | công khai | luôn luôn | URL project Supabase (`https://...supabase.co`) hoặc `http://127.0.0.1:54321` khi chạy Supabase Local. |
+| `NEXT_PUBLIC_SUPABASE_URL` | công khai | luôn luôn | URL project Supabase (`https://...supabase.co`) hoặc `http://localhost:54321` khi chạy Supabase Local. |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | công khai | luôn luôn | Khoá dạng `sb_publishable_...` (được phép công khai). Ứng dụng từ chối khoá không đúng dạng. |
 | `SUPABASE_SERVICE_ROLE_KEY` | **bí mật, chỉ máy chủ** | Admin user management, system notifications/settings và gửi lời mời Workspace | Khoá secret của project. Dùng trong Server Actions/Server Components để quản trị Auth users và ghi dữ liệu Admin; không đặt vào `NEXT_PUBLIC_*`, không đưa lên trình duyệt. |
 | `WORKSPACE_APP_URL` | máy chủ | **bắt buộc khi production**; tùy chọn khi dev | URL công khai của app, dùng để dựng liên kết trong email lời mời. Production chỉ chấp nhận `https`, không kèm tài khoản, query hay `#`. Dev mặc định `http://localhost:3000`. |
 | `WORKSPACE_EMAIL_PROVIDER` | máy chủ | tùy chọn | `resend` (mặc định khi `NODE_ENV=production`) hoặc `local-smtp` (mặc định khi dev, chỉ cho Mailpit của Supabase Local). |
 | `RESEND_API_KEY` | **bí mật, chỉ máy chủ** | khi provider là `resend` | Khoá API của Resend. |
 | `WORKSPACE_INVITATION_FROM_EMAIL` | máy chủ | khi provider là `resend` | Địa chỉ người gửi, phải thuộc tên miền đã xác minh ở Resend. |
-| `WORKSPACE_SMTP_HOST`, `WORKSPACE_SMTP_PORT`, `WORKSPACE_SMTP_FROM_EMAIL`, `WORKSPACE_SMTP_FROM_NAME` | máy chủ | chỉ `local-smtp` | Chỉ dùng với Supabase Local (host phải là `127.0.0.1`/`localhost`/`::1`, cổng mặc định 54325). Bị từ chối khi production. |
+| `WORKSPACE_SMTP_HOST`, `WORKSPACE_SMTP_PORT`, `WORKSPACE_SMTP_FROM_EMAIL`, `WORKSPACE_SMTP_FROM_NAME` | máy chủ | chỉ `local-smtp` | Chỉ dùng với Supabase Local (host phải là `localhost`/`localhost`/`::1`, cổng mặc định 54325). Bị từ chối khi production. |
 
 `NODE_ENV` do Next.js tự đặt (`development` khi `npm run dev`, `production` khi `npm run build` rồi `npm run start`).
 

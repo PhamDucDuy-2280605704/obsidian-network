@@ -19,7 +19,7 @@ test("Trang verify-email chỉ có một link quay lại đăng nhập và một
 test("Gợi ý Mailpit chỉ hiện khi dùng Supabase local", async () => {
   const helper = await read("src/lib/supabase/local.ts");
   assert.match(helper, /export function isLocalSupabase\(\)/);
-  assert.match(helper, /"127\.0\.0\.1"/);
+  assert.match(helper, /"localhost"/);
 
   const form = await read("src/components/auth/auth-form.tsx");
   assert.match(form, /const localMail = isLocalSupabase\(\)/);

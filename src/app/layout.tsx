@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./typography.css";
 
 const siteDescription =
   "OBSIDIAN NETWORK — nền tảng quản lý workspace, thành viên và quyền truy cập với cấu trúc rõ ràng.";

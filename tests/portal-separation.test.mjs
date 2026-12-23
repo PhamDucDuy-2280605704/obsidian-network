@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => readFile(path.join(root, file), "utf8");
 const exists = (file) => access(path.join(root, file));
 
-test("User và Admin dùng hai tên cookie độc lập ở browser, server và proxy", async () => {
+test("User và Admin dùng hai tên cookie độc lập ở server và proxy; browser chỉ quản lý User", async () => {
   const names = await read("src/lib/supabase/session.ts");
   assert.match(names, /USER_AUTH_COOKIE = "obsidian-user-auth-token"/);
   assert.match(names, /ADMIN_AUTH_COOKIE = "obsidian-admin-auth-token"/);
@@ -18,7 +18,8 @@ test("User và Admin dùng hai tên cookie độc lập ở browser, server và 
   assert.match(server, /createSupabaseServerClient\(\)[\s\S]*USER_AUTH_COOKIE/);
   assert.match(server, /createSupabaseAdminServerClient\(\)[\s\S]*ADMIN_AUTH_COOKIE/);
   assert.match(browser, /createSupabaseBrowserClient\(\)[\s\S]*USER_AUTH_COOKIE/);
-  assert.match(browser, /createSupabaseAdminBrowserClient\(\)[\s\S]*ADMIN_AUTH_COOKIE/);
+  assert.doesNotMatch(browser, /createSupabaseAdminBrowserClient/);
+  assert.match(browser, /isSingleton:\s*true/);
   assert.match(proxy, /ADMIN_AUTH_COOKIE/);
   assert.match(proxy, /USER_AUTH_COOKIE/);
   assert.match(proxy, /current_user_is_platform_admin/);
@@ -62,8 +63,9 @@ test("Trang đăng nhập, route, layout User và Admin tách biệt", async () 
   const adminShell = await read("src/components/admin/admin-shell.tsx");
   assert.match(userLogin, /current_user_is_platform_admin/);
   assert.match(userLogin, /signOut/);
-  assert.match(adminLogin, /createSupabaseAdminBrowserClient/);
-  assert.match(adminLogin, /current_user_is_platform_admin/);
+  assert.match(adminLogin, /fetch\("\/api\/admin\/auth\/login"/);
+  assert.match(adminLogin, /credentials:\s*"same-origin"/);
+  assert.doesNotMatch(adminLogin, /createSupabaseAdminBrowserClient/);
   assert.match(adminPage, /OBSIDIAN ADMIN/);
   assert.match(adminPage, /createSupabaseAdminServerClient/);
   assert.match(userNav, /href="\/overview"/);

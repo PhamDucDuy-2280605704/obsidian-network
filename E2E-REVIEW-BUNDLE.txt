@@ -1,4 +1,4 @@
-﻿OBSIDIAN NETWORK - AUTH E2E REVIEW
+OBSIDIAN NETWORK - AUTH E2E REVIEW
 Generated: 2026-12-23 13:15:42
 Project: D:\Works\Projects\obsidian-network
 
@@ -675,9 +675,9 @@ const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
 
 const ROOT = process.cwd();
-const API_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
+const API_HOSTS = new Set(['localhost', 'localhost', '::1']);
 const APP_PORT_FALLBACK = 3199;
-const APP_URL_CANDIDATES = ['http://127.0.0.1:3000'];
+const APP_URL_CANDIDATES = ['http://localhost:3000'];
 const PROFILE_MARKER = 'E2E-STALE-PROFILE-SHOULD-NOT-SAVE';
 
 // Watchdog toi da 5 phut de tranh treo vo han
@@ -802,13 +802,13 @@ async function selectAppBaseUrl() {
   }
 
   const port = APP_PORT_FALLBACK;
-  const url = `http://127.0.0.1:${port}`;
+  const url = `http://localhost:${port}`;
   const nextBin = path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next');
   if (!fs.existsSync(nextBin)) fail(`Khong tim thay Next.js CLI: ${nextBin}`);
 
   const logPath = path.join(os.tmpdir(), 'obsidian-network-auth-e2e-next.log');
   const logFd = fs.openSync(logPath, 'a');
-  const child = spawn(process.execPath, [nextBin, 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
+  const child = spawn(process.execPath, [nextBin, 'dev', '--hostname', 'localhost', '--port', String(port)], {
     cwd: ROOT,
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
     stdio: ['ignore', logFd, logFd],
@@ -1911,7 +1911,7 @@ export function getSupabasePublicConfig(): SupabasePublicConfig | null {
     }
 
     const hostname = parsed.hostname.toLowerCase();
-    const isLoopback = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(hostname);
+    const isLoopback = ["localhost", "::1", "[::1]"].includes(hostname);
     const isLocalHttp = parsed.protocol === "http:" && isLoopback;
 
     if (parsed.protocol !== "https:" && !isLocalHttp) return null;
