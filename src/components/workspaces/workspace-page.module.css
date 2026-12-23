@@ -14,4 +14,4 @@
   .stat:nth-child(2) { border-right: 0; }
   .stat:nth-child(-n + 2) { border-bottom: 1px solid rgba(255, 255, 255, .08); }
 }
-@media (max-width: 480px) { .stat { padding: 14px 16px; } .statValue { font-size: 22px; } }
+@media (max-width: 480px) { .stat { padding: 14px 16px; } .statValue { font-size: var(--on-size-panel-title); } }

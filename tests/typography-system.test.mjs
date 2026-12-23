@@ -16,11 +16,11 @@ test("root layout loads the unified typography stylesheet after the existing glo
 test("typography defines the agreed font stack, scale and weights", async () => {
   const css = await read("src/app/typography.css");
   for (const token of [
-    "--on-size-caption: 12px",
-    "--on-size-support: 14px",
-    "--on-size-body: 16px",
-    "--on-size-card-title: 18px",
-    "--on-size-panel-title: 20px",
+    "--on-size-caption: 13px",
+    "--on-size-support: 15px",
+    "--on-size-body: 17px",
+    "--on-size-card-title: 20px",
+    "--on-size-panel-title: 22px",
     "--on-weight-regular: 400",
     "--on-weight-medium: 500",
     "--on-weight-semibold: 600",

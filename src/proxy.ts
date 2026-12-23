@@ -130,8 +130,9 @@ export async function proxy(request: NextRequest) {
     if (!userClient) return NextResponse.redirect(new URL("/login?status=setup", request.url));
 
     try {
-      const { data: { user }, error } = await userClient.auth.getUser();
-      if (error || !user) {
+      // Kiểm tra chữ ký JWT tại chỗ để bớt một lượt gọi mạng; trang vẫn gọi getUser()
+      const { data, error } = await userClient.auth.getClaims();
+      if (error || !data?.claims) {
         const next = `${pathname}${search}`;
         return nextWithCookies(request, response, `/login?next=${encodeURIComponent(next)}`);
       }

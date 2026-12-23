@@ -59,7 +59,7 @@
 
 .eyebrow {
   color: #bda5ed;
-  font-size: 13px;
+  font-size: var(--on-size-caption);
   font-weight: 750;
   letter-spacing: .13em;
 }
@@ -67,7 +67,7 @@
 .currentCopy strong {
   overflow: hidden;
   color: #fff;
-  font-size: 17px;
+  font-size: var(--on-size-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -75,7 +75,7 @@
 .currentCopy small {
   overflow: hidden;
   color: #bcb7ca;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -131,7 +131,7 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--on-size-caption);
 }
 
 .menuItem > span:nth-child(2) {
@@ -145,7 +145,7 @@
 .menuItem strong {
   overflow: hidden;
   color: #f7f3ff;
-  font-size: 14px;
+  font-size: var(--on-size-support);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -153,7 +153,7 @@
 .menuItem small {
   overflow: hidden;
   color: #bcb7ca;
-  font-size: 13px;
+  font-size: var(--on-size-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -165,7 +165,7 @@
   padding: 11px 12px;
   border-top: 1px solid rgba(255, 255, 255, .09);
   color: #d7c2ff;
-  font-size: 13px;
+  font-size: var(--on-size-caption);
   font-weight: 700;
   text-decoration: none;
 }
@@ -173,7 +173,7 @@
 .empty {
   margin: 4px 8px 8px;
   color: #aaa5b6;
-  font-size: 13px;
+  font-size: var(--on-size-caption);
 }
 
 @media (max-width: 600px) {

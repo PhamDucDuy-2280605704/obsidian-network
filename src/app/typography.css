@@ -6,11 +6,11 @@
 :root {
   --on-font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
 
-  --on-size-caption: 12px;
-  --on-size-support: 14px;
-  --on-size-body: 16px;
-  --on-size-card-title: 18px;
-  --on-size-panel-title: 20px;
+  --on-size-caption: 13px;
+  --on-size-support: 15px;
+  --on-size-body: 17px;
+  --on-size-card-title: 20px;
+  --on-size-panel-title: 22px;
   --on-size-section-title: clamp(32px, 4vw, 48px);
   --on-size-display: clamp(42px, 5vw, 64px);
 
@@ -48,7 +48,7 @@ body {
   line-height: var(--on-line-body) !important;
 }
 
-/* Reading copy is consistently 16px, including CSS-module pages. */
+/* Reading copy is consistently 17px, including CSS-module pages. */
 body p,
 body li,
 body dd,
