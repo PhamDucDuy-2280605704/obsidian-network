@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
+import styles from "./auth-shell.module.css";
 
 export function AuthShell({
   eyebrow,
@@ -20,7 +21,7 @@ export function AuthShell({
           <BrandMark />
         </Link>
         <span className="eyebrow">{eyebrow}</span>
-        <h1 className="auth-title">{title}</h1>
+        <h1 className={`auth-title ${styles.title}`}>{title}</h1>
         <p className="auth-description">{description}</p>
         {children}
         <div className="auth-back-link">

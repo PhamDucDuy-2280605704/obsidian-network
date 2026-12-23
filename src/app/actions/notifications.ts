@@ -11,6 +11,9 @@ async function requireUser(nextPath: string) {
   if (!supabase) redirect("/login?status=setup");
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  const { data: isAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+  if (roleError) redirect("/login?status=auth-unavailable");
+  if (isAdmin === true) redirect("/admin/login?status=user-portal-denied");
   return { supabase, user };
 }
 
@@ -65,4 +68,19 @@ export async function updateNotificationPreferencesAction(formData: FormData) {
   revalidatePath(path);
   revalidatePath("/notifications");
   redirect(`${path}?status=saved`);
+}
+
+export async function markSystemNotificationReadAction(formData: FormData) {
+  const path = "/notifications";
+  const { supabase, user } = await requireUser(path);
+  expectedUser(formData, user.id, path);
+  const notificationId = String(formData.get("notification_id") ?? "").trim();
+  if (!UUID_PATTERN.test(notificationId)) redirect(`${path}?status=invalid-notification`);
+  const { data, error } = await supabase.rpc("mark_my_system_notification_read", {
+    p_notification_id: notificationId,
+  });
+  if (error || data !== true) redirect(`${path}?status=notification-read-error`);
+  revalidatePath(path);
+  revalidatePath("/overview");
+  redirect(path);
 }

@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { BrandMark } from "@/components/brand/brand-mark";
+import { MainLayout } from "@/components/private/main-layout";
 import { WorkspaceSwitcher, type WorkspaceSwitcherItem } from "@/components/workspaces/workspace-switcher";
 import styles from "./dashboard.module.css";
 
 type DashboardShellProps = {
+  userId: string;
   displayName: string | null;
   email: string | null;
   emailConfirmed: boolean;
@@ -20,6 +21,7 @@ type DashboardShellProps = {
 };
 
 export function DashboardShell({
+  userId,
   displayName,
   email,
   emailConfirmed,
@@ -29,21 +31,8 @@ export function DashboardShell({
   workspaceLoadError,
 }: DashboardShellProps) {
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <Link className={styles.brand} href="/workspaces" aria-label="OBSIDIAN NETWORK — Trang chủ Workspace">
-            <BrandMark />
-          </Link>
-          <nav className={styles.headerActions} aria-label="Điều hướng Dashboard">
-            <span className={styles.accountLabel}>{email ?? "Tài khoản đã đăng nhập"}</span>
-            <Link className={styles.homeLink} href="/notifications">
-              Thông báo{unreadNotificationCount === null ? "" : unreadNotificationCount > 0 ? ` (${unreadNotificationCount})` : ""}
-            </Link>
-            <Link className={styles.homeLink} href="/workspaces">Workspace</Link>
-          </nav>
-        </div>
-      </header>
+      <MainLayout current="dashboard" userId={userId} email={email}>
+      <main className={styles.page}>
 
       <div className={styles.container}>
         <section className={styles.welcome} aria-labelledby="dashboard-title">
@@ -93,7 +82,7 @@ export function DashboardShell({
           )}
 
           <div className={styles.panelActions}>
-            <Link className={styles.primaryAction} href="/account/profile">Quản lý hồ sơ <span aria-hidden="true">↗</span></Link>
+            <Link className={styles.primaryAction} href="/profile">Quản lý hồ sơ <span aria-hidden="true">↗</span></Link>
             <Link className={styles.secondaryAction} href="/account/deletion-request">Quyền riêng tư và yêu cầu xóa tài khoản</Link>
           </div>
         </section>
@@ -101,10 +90,10 @@ export function DashboardShell({
         <section className={styles.section} aria-labelledby="workspace-heading">
           <div className={styles.sectionHeading}>
             <div>
-              <p className={styles.eyebrow}>MODULE 4</p>
+              <p className={styles.eyebrow}>WORKSPACE</p>
               <h2 id="workspace-heading">Workspace của bạn</h2>
             </div>
-            <Link className={styles.secondaryAction} href="/workspaces">Quản lý tất cả <span aria-hidden="true">↗</span></Link>
+            <Link className={styles.secondaryAction} href="/workspace">Quản lý tất cả <span aria-hidden="true">↗</span></Link>
           </div>
           {!workspaceLoadError && <WorkspaceSwitcher workspaces={workspaces as WorkspaceSwitcherItem[]} />}
           {workspaceLoadError ? (
@@ -115,13 +104,13 @@ export function DashboardShell({
               <div>
                 <h3>Bắt đầu bằng Workspace đầu tiên.</h3>
                 <p>Workspace là không gian cộng tác có Owner, Member và Viewer. Bạn cần xác minh email trước khi tạo Workspace.</p>
-                <p><Link className={styles.primaryAction} href="/workspaces">Tạo Workspace <span aria-hidden="true">↗</span></Link></p>
+                <p><Link className={styles.primaryAction} href="/workspace">Tạo Workspace <span aria-hidden="true">↗</span></Link></p>
               </div>
             </div>
           ) : (
             <div className={styles.workspacePreview}>
               {workspaces.slice(0, 4).map((workspace) => (
-                <Link className={styles.quickLink} href={`/workspaces/${workspace.id}`} key={workspace.id}>
+                <Link className={styles.quickLink} href={`/workspace/${workspace.id}`} key={workspace.id}>
                   <span><strong>{workspace.name}</strong><small>/{workspace.slug} · {workspace.role.toUpperCase()} · {workspace.status === "active" ? "Đang hoạt động" : "Đã lưu trữ"}</small></span>
                   <span aria-hidden="true">↗</span>
                 </Link>
@@ -134,7 +123,7 @@ export function DashboardShell({
         <section className={styles.section} aria-labelledby="notifications-heading">
           <div className={styles.sectionHeading}>
             <div>
-              <p className={styles.eyebrow}>MODULE 5</p>
+              <p className={styles.eyebrow}>THÔNG BÁO</p>
               <h2 id="notifications-heading">Trung tâm thông báo</h2>
             </div>
             <Link className={styles.secondaryAction} href="/notifications">Mở thông báo <span aria-hidden="true">↗</span></Link>
@@ -157,7 +146,7 @@ export function DashboardShell({
             </div>
           </div>
           <div className={styles.quickLinks}>
-            <Link className={styles.quickLink} href="/account/profile">
+            <Link className={styles.quickLink} href="/profile">
               <span><strong>Hồ sơ tài khoản</strong><small>Xem và cập nhật thông tin cá nhân</small></span>
               <span aria-hidden="true">↗</span>
             </Link>
@@ -170,9 +159,10 @@ export function DashboardShell({
 
         <footer className={styles.footer}>
           <span>OBSIDIAN NETWORK</span>
-          <Link href="/workspaces">Về Workspace</Link>
+          <Link href="/workspace">Về Workspace</Link>
         </footer>
       </div>
-    </main>
+      </main>
+      </MainLayout>
   );
 }

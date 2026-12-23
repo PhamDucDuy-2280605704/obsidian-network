@@ -59,7 +59,7 @@
 
 .eyebrow {
   color: #bda5ed;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 750;
   letter-spacing: .13em;
 }
@@ -173,7 +173,7 @@
 .empty {
   margin: 4px 8px 8px;
   color: #aaa5b6;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 @media (max-width: 600px) {

@@ -7,7 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export const metadata: Metadata = {
-  title: "Dashboard",
+  title: "Tổng quan",
   robots: { index: false, follow: false },
 };
 
@@ -44,26 +44,23 @@ export default async function DashboardPage() {
     redirect("/login?next=%2Fdashboard");
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("display_name")
-    .eq("id", user.id)
-    .maybeSingle();
+  // Bốn truy vấn dưới đây độc lập với nhau nên chạy song song (một lượt chờ thay vì bốn lượt nối tiếp).
+  const [
+    { data: profile, error: profileError },
+    { data: unreadNotificationData, error: unreadNotificationError },
+    { data: workspaceRows, error: workspaceError },
+    { data: membershipRows, error: membershipError },
+  ] = await Promise.all([
+    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+    supabase.rpc("count_my_unread_notifications"),
+    supabase.from("workspaces").select("id,name,slug,status").order("created_at", { ascending: false }),
+    supabase.from("workspace_members").select("workspace_id,role").eq("user_id", user.id),
+  ]);
 
   const profileState = profileError ? "error" : profile ? "ready" : "missing";
-  const { data: unreadNotificationData, error: unreadNotificationError } = await supabase.rpc("count_my_unread_notifications");
   const unreadNotificationCount = unreadNotificationError || typeof unreadNotificationData !== "number"
     ? null
     : unreadNotificationData;
-
-  const { data: workspaceRows, error: workspaceError } = await supabase
-    .from("workspaces")
-    .select("id,name,slug,status")
-    .order("created_at", { ascending: false });
-  const { data: membershipRows, error: membershipError } = await supabase
-    .from("workspace_members")
-    .select("workspace_id,role")
-    .eq("user_id", user.id);
   const roleByWorkspace = new Map((membershipRows ?? []).map((membership) => [membership.workspace_id, membership.role]));
   const workspaces = (workspaceRows ?? []).flatMap((workspace) => {
     const role = roleByWorkspace.get(workspace.id);
@@ -79,6 +76,7 @@ export default async function DashboardPage() {
 
   return (
     <DashboardShell
+      userId={user.id}
       displayName={profile?.display_name ?? null}
       email={user.email ?? null}
       emailConfirmed={Boolean(user.email_confirmed_at)}

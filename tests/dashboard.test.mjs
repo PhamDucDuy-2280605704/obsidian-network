@@ -5,111 +5,146 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  ".."
+);
+
 const read = (relativePath) =>
   readFile(path.join(root, relativePath), "utf8");
 
-test("Dashboard validates the server user before reading the private profile", async () => {
-  const page = await read("src/app/dashboard/page.tsx");
+test(
+  "Dashboard validates the server user before reading the private profile",
+  async () => {
+    const page = await read("src/app/dashboard/page.tsx");
 
-  assert.match(page, /await connection\(\)/);
-  assert.match(page, /supabase\.auth\.getUser\(\)/);
-  assert.match(page, /redirect\("\/login\?next=%2Fdashboard"\)/);
-  assert.match(page, /\.from\("profiles"\)/);
-  assert.match(page, /\.eq\("id", user\.id\)/);
-  assert.match(page, /maybeSingle\(\)/);
+    assert.match(page, /await connection\(\)/);
+    assert.match(page, /supabase\.auth\.getUser\(\)/);
+    assert.match(
+      page,
+      /redirect\("\/login\?next=%2Fdashboard"\)/
+    );
 
-  assert.ok(
-    page.indexOf("supabase.auth.getUser()") <
-      page.indexOf('.from("profiles")'),
-    "Dashboard must authenticate before querying profile data",
-  );
+    assert.match(page, /\.from\("profiles"\)/);
+    assert.match(page, /\.eq\("id", user\.id\)/);
+    assert.match(page, /maybeSingle\(\)/);
 
-  assert.match(
-    page,
-    /robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/,
-  );
+    assert.ok(
+      page.indexOf("supabase.auth.getUser()") <
+        page.indexOf('.from("profiles")'),
+      "Dashboard phải xác thực người dùng trước khi truy vấn profile"
+    );
 
-  assert.doesNotMatch(
-    page,
-    /service_role|SERVICE_ROLE|sb_secret_/i,
-  );
-});
+    assert.match(
+      page,
+      /robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/
+    );
 
-test("Dashboard identifies Module 4 and reads the real notification count", async () => {
-  const shell = await read(
-    "src/components/dashboard/dashboard-shell.tsx",
-  );
+    assert.doesNotMatch(
+      page,
+      /service_role|SERVICE_ROLE|sb_secret_/i
+    );
+  }
+);
 
-  assert.match(shell, /MODULE 4/i);
-  assert.match(shell, /Module 5/i);
-  assert.match(shell, /unreadNotificationCount/);
-  assert.match(shell, /href="\/notifications"/);
+test(
+  "Dashboard hiển thị Workspace và thông báo với dữ liệu thực",
+  async () => {
+    const shell = await read(
+      "src/components/dashboard/dashboard-shell.tsx"
+    );
 
-  // Workspace is implemented in Module 4, so the old assertion
-  // claiming Workspace cannot be identified is no longer valid.
-  assert.match(
-    shell,
-    /Workspace/i,
-    "Dashboard must contain the implemented Workspace interface",
-  );
+    assert.doesNotMatch(shell, />\s*MODULE \d/i);
+    assert.match(shell, /unreadNotificationCount/);
+    assert.match(shell, /href="\/notifications"/);
+    assert.match(shell, /Workspace/i);
 
-  assert.doesNotMatch(
-    shell,
-    /\b(?:mock|fake)\b|0 thông báo|0 Workspace/i,
-  );
-});
+    assert.doesNotMatch(
+      shell,
+      /\b(?:mock|fake)\b|0 thông báo|0 Workspace/i
+    );
+  }
+);
 
-test("Dashboard quick links include implemented account and Workspace routes", async () => {
-  const shell = await read(
-    "src/components/dashboard/dashboard-shell.tsx",
-  );
+test(
+  "Dashboard quick links có các route tài khoản và Workspace",
+  async () => {
+    const shell = await read(
+      "src/components/dashboard/dashboard-shell.tsx"
+    );
 
-  assert.match(shell, /href="\/account\/profile"/);
-  assert.match(shell, /href="\/account\/deletion-request"/);
+    assert.match(shell, /href="\/profile"/);
+    assert.match(
+      shell,
+      /href="\/account\/deletion-request"/
+    );
 
-  // Workspace routes are implemented by Module 4.
-  assert.match(
-    shell,
-    /href="\/workspaces/,
-    "Dashboard must expose the implemented Workspace routes",
-  );
+    assert.match(
+      shell,
+      /href="\/workspace/,
+      "Dashboard phải có liên kết Workspace"
+    );
 
-  assert.match(shell, /href="\/notifications/);
-  assert.doesNotMatch(shell, /href="\/admin(?:\/|")/);
-});
+    assert.match(shell, /href="\/notifications/);
 
-test("Dashboard loading state and guest smoke coverage are present", async () => {
-  const loading = await read("src/app/dashboard/loading.tsx");
-  const smoke = await read("scripts/smoke-check.mjs");
+    assert.doesNotMatch(
+      shell,
+      /href="\/admin(?:\/|")/
+    );
+  }
+);
 
-  assert.match(loading, /role="status"/);
-  assert.match(
-    smoke,
-    /checkProtected\("\/dashboard"\)/,
-  );
-});
+test(
+  "Dashboard loading state và guest smoke coverage được kiểm tra",
+  async () => {
+    const loading = await read(
+      "src/app/dashboard/loading.tsx"
+    );
 
-test("Dashboard keeps its ON monogram upright inside the rotated diamond", async () => {
-  const shell = await read(
-    "src/components/dashboard/dashboard-shell.tsx",
-  );
-  const css = await read(
-    "src/components/dashboard/dashboard.module.css",
-  );
+    const smoke = await read(
+      "scripts/smoke-check.mjs"
+    );
 
-  assert.match(
-    shell,
-    /className=\{styles\.welcomeMarkText\}>ON<\/span>/,
-  );
+    assert.match(loading, /role="status"/);
 
-  assert.match(
-    css,
-    /\.welcomeMark\s*\{[^}]*transform:\s*rotate\(45deg\)/s,
-  );
+    // URL cũ phải chuyển hướng về URL chuẩn.
+    assert.match(
+      smoke,
+      /checkCanonicalRedirect\(\s*"\/dashboard"\s*,\s*"\/overview"\s*\)/
+    );
 
-  assert.match(
-    css,
-    /\.welcomeMarkText\s*\{[^}]*transform:\s*rotate\(-45deg\)/s,
-  );
-});
+    // URL chuẩn phải được bảo vệ khi chưa đăng nhập.
+    assert.match(
+      smoke,
+      /checkProtected\("\/overview"\)/
+    );
+  }
+);
+
+test(
+  "Dashboard giữ monogram ON thẳng trong hình kim cương xoay",
+  async () => {
+    const shell = await read(
+      "src/components/dashboard/dashboard-shell.tsx"
+    );
+
+    const css = await read(
+      "src/components/dashboard/dashboard.module.css"
+    );
+
+    assert.match(
+      shell,
+      /className=\{styles\.welcomeMarkText\}>ON<\/span>/
+    );
+
+    assert.match(
+      css,
+      /\.welcomeMark\s*\{[^}]*transform:\s*rotate\(45deg\)/s
+    );
+
+    assert.match(
+      css,
+      /\.welcomeMarkText\s*\{[^}]*transform:\s*rotate\(-45deg\)/s
+    );
+  }
+);

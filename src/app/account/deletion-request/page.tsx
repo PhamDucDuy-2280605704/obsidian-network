@@ -7,6 +7,10 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requestAccountDeletionAction } from "@/app/actions/account";
 import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
+import { PrivateTopbar } from "@/components/private/private-topbar";
+import privateScale from "@/components/private/private-scale.module.css";
+import { PrivateLoading } from "@/components/private/private-loading";
+import { devHint } from "@/lib/supabase/local";
 
 export const metadata: Metadata = {
   title: "Yêu cầu xóa tài khoản",
@@ -45,7 +49,9 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
   const activeRequest = requests?.find((request) => ["requested", "under_review", "approved"].includes(request.status));
 
   return (
-    <main className="account-page">
+    <>
+      <PrivateTopbar current="account" userId={user.id} email={user.email ?? null} />
+      <main className={`account-page ${privateScale.scale}`}>
       <div className="container account-container">
         <header className="account-heading">
           <span className="eyebrow">TÀI KHOẢN / QUYỀN RIÊNG TƯ</span>
@@ -66,7 +72,7 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
             </p>
           )}
           {error ? (
-            <div className="auth-notice" role="status">Chưa đọc được yêu cầu. Hãy xác nhận migration Module 2 đã được áp dụng trên Supabase Local.</div>
+            <div className="auth-notice" role="status">{devHint("Chưa đọc được yêu cầu. Hãy xác nhận migration Module 2 đã được áp dụng trên Supabase Local.", "Chưa đọc được yêu cầu lúc này. Hãy tải lại trang sau ít phút.")}</div>
           ) : activeRequest ? (
             <p className="auth-feedback auth-feedback--info" role="status">Yêu cầu của tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}) đang ở trạng thái: <strong>{activeRequest.status}</strong>. Không thể tạo yêu cầu đang mở thứ hai.</p>
           ) : (
@@ -101,12 +107,13 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
         </div>
       </div>
     </main>
+    </>
   );
 }
 
 export default function AccountDeletionRequestPage(props: DeletionRequestPageProps) {
   return (
-    <Suspense fallback={<main className="account-page"><div className="container account-card" role="status">Đang tải trạng thái yêu cầu...</div></main>}>
+    <Suspense fallback={<PrivateLoading current="account" label="Đang tải trạng thái yêu cầu..." />}>
       <AccountDeletionRequestContent searchParams={props.searchParams} />
     </Suspense>
   );

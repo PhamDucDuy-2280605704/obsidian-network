@@ -5,15 +5,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { authLink, DEFAULT_RETURN_PATH } from "@/lib/auth/return-path";
+import { isLocalSupabase } from "@/lib/supabase/local";
 import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
 
 type AuthMode = "login" | "register" | "forgot-password" | "reset-password" | "verify-email";
 type Feedback = { kind: "success" | "error" | "info"; text: string } | null;
 
-function authCallbackUrl(nextPath: string): string {
-  const callback = new URL("/auth/callback", window.location.origin);
-  callback.searchParams.set("next", nextPath);
-  return callback.toString();
+// Địa chỉ mà email xác minh đưa người dùng tới. Luôn gắn `next` để mẫu email có thể nối `&token_hash=...`
+// vào {{ .RedirectTo }}. Chỉ mang theo đường dẫn không có query/hash: token lời mời không nên đi qua
+// email xác minh hay log Auth; trường hợp đó người dùng mở lại liên kết trong email lời mời.
+function authConfirmUrl(returnTo: string): string {
+  const confirm = new URL("/auth/confirm", window.location.origin);
+  const next = returnTo.includes("?") || returnTo.includes("#") ? DEFAULT_RETURN_PATH : returnTo;
+  confirm.searchParams.set("next", next);
+  return confirm.toString();
 }
 
 function passwordIsStrong(password: string): boolean {
@@ -32,7 +38,7 @@ function clearRecoveryMarker() {
 
 export function AuthForm({
   mode,
-  returnTo = "/workspaces",
+  returnTo = "/overview",
 }: {
   mode: AuthMode;
   returnTo?: string;
@@ -140,6 +146,9 @@ export function AuthForm({
       return;
     }
 
+    // Chỉ nhắc Mailpit khi chạy Supabase local; với project trên mạng, email đến thẳng hộp thư.
+    const localMail = isLocalSupabase();
+
     setPending(true);
     try {
       if (mode === "login") {
@@ -148,6 +157,17 @@ export function AuthForm({
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           setFeedback({ kind: "error", text: "Email hoặc mật khẩu không đúng, hoặc email chưa được xác minh." });
+          return;
+        }
+        const { data: platformAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+        if (roleError) {
+          await supabase.auth.signOut({ scope: "local" });
+          setFeedback({ kind: "error", text: "Không thể xác minh vai trò tài khoản. Vui lòng thử lại." });
+          return;
+        }
+        if (platformAdmin === true) {
+          await supabase.auth.signOut({ scope: "local" });
+          setFeedback({ kind: "error", text: "Đây là tài khoản quản trị. Vui lòng đăng nhập tại /admin/login." });
           return;
         }
         router.replace(returnTo);
@@ -161,7 +181,7 @@ export function AuthForm({
           password,
           options: {
             data: { display_name: displayName },
-            emailRedirectTo: authCallbackUrl("/verify-email"),
+            emailRedirectTo: authConfirmUrl(returnTo),
           },
         });
         if (error) {
@@ -169,13 +189,15 @@ export function AuthForm({
           return;
         }
         if (data.session) {
-          router.replace("/workspaces");
+          router.replace(returnTo);
           router.refresh();
           return;
         }
         setFeedback({
           kind: "success",
-          text: "Yêu cầu đăng ký đã được tiếp nhận. Nếu email có thể đăng ký, thư xác minh sẽ được gửi; với Supabase Local, hãy kiểm tra Mailpit.",
+          text: localMail
+            ? "Yêu cầu đăng ký đã được tiếp nhận. Nếu email có thể đăng ký, thư xác minh sẽ được gửi; với Supabase Local, hãy kiểm tra Mailpit."
+            : "Yêu cầu đăng ký đã được tiếp nhận. Nếu email có thể đăng ký, thư xác minh sẽ được gửi tới hộp thư của bạn. Hãy kiểm tra cả mục Spam.",
         });
         return;
       }
@@ -184,13 +206,15 @@ export function AuthForm({
         const { error } = await supabase.auth.resend({
           type: "signup",
           email,
-          options: { emailRedirectTo: authCallbackUrl("/verify-email") },
+          options: { emailRedirectTo: authConfirmUrl(returnTo) },
         });
         setFeedback({
           kind: error ? "info" : "success",
           text: error
             ? "Chưa thể gửi lại email lúc này. Vui lòng thử lại sau."
-            : "Nếu email cần xác minh, hướng dẫn mới sẽ được gửi. Hãy kiểm tra Mailpit khi dùng Supabase Local.",
+            : localMail
+              ? "Nếu email cần xác minh, hướng dẫn mới sẽ được gửi. Hãy kiểm tra Mailpit khi dùng Supabase Local."
+              : "Nếu email cần xác minh, hướng dẫn mới sẽ được gửi tới hộp thư của bạn. Hãy kiểm tra cả mục Spam.",
         });
         return;
       }
@@ -203,7 +227,9 @@ export function AuthForm({
           kind: error ? "info" : "success",
           text: error
             ? "Chưa thể gửi yêu cầu lúc này. Vui lòng thử lại sau."
-            : "Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu sẽ được gửi đến email. Hãy kiểm tra Mailpit khi dùng Supabase Local.",
+            : localMail
+              ? "Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu sẽ được gửi đến email. Hãy kiểm tra Mailpit khi dùng Supabase Local."
+              : "Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu sẽ được gửi tới hộp thư của bạn. Hãy kiểm tra cả mục Spam.",
         });
         return;
       }
@@ -299,12 +325,12 @@ export function AuthForm({
         {mode === "login" && (
           <>
             <Link href="/forgot-password">Quên mật khẩu?</Link>
-            <span>Chưa có tài khoản? <Link href="/register">Đăng ký</Link></span>
+            <span>Chưa có tài khoản? <Link href={authLink("/register", returnTo)}>Đăng ký</Link></span>
           </>
         )}
         {mode === "register" && (
           <>
-            <span>Đã có tài khoản? <Link href="/login">Đăng nhập</Link></span>
+            <span>Đã có tài khoản? <Link href={authLink("/login", returnTo)}>Đăng nhập</Link></span>
             <Link href="/verify-email">Gửi lại email xác minh</Link>
           </>
         )}

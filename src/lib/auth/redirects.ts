@@ -5,7 +5,7 @@ const CALLBACK_DESTINATIONS = new Set([
 
 export function safeInternalPath(
   candidate: string | null | undefined,
-  fallback = "/workspaces",
+  fallback = "/overview",
 ): string {
   if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//")) return fallback;
   if (candidate.includes("\\") || candidate.includes("://")) return fallback;

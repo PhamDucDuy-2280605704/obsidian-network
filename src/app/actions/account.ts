@@ -17,6 +17,10 @@ async function requireCurrentUser(
     redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   }
 
+  const { data: isAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+  if (roleError) redirect("/login?status=auth-unavailable");
+  if (isAdmin === true) redirect("/admin/login?status=user-portal-denied");
+
   return { supabase, user };
 }
 
@@ -31,7 +35,7 @@ export async function signOutAction(formData: FormData) {
   let signOutFailed = false;
 
   try {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
     signOutFailed = Boolean(error);
   } catch {
     signOutFailed = true;
@@ -41,7 +45,7 @@ export async function signOutAction(formData: FormData) {
     redirect("/account/profile?status=signout-error");
   }
 
-  redirect("/");
+  redirect("/login");
 }
 
 export async function updateProfileAction(formData: FormData) {

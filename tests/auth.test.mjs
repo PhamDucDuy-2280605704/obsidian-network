@@ -187,9 +187,13 @@ test("account forms submit their rendered user ID and reject stale-session actio
   const expectedUserField = /<input type="hidden" name="expected_user_id" value=\{user\.id\} \/>/g;
   assert.equal(
     [...profile.matchAll(expectedUserField)].length,
-    2,
-    "Profile update and sign-out forms must submit the rendered user ID",
+    1,
+    "Profile update form must submit the rendered user ID",
   );
+  // Đăng xuất dùng SignOutForm dùng chung (trong thanh điều hướng), vẫn phải gửi user ID đang hiển thị.
+  const signOutForm = await read("src/components/auth/sign-out-form.tsx");
+  assert.match(signOutForm, /<input type="hidden" name="expected_user_id" value=\{userId\} \/>/);
+  assert.match(profile, /<PrivateTopbar current="account" userId=\{user\.id\}/);
   assert.equal(
     [...deletion.matchAll(expectedUserField)].length,
     1,

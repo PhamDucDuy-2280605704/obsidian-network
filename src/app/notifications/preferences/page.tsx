@@ -7,6 +7,9 @@ import { updateNotificationPreferencesAction } from "@/app/actions/notifications
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import styles from "../notifications.module.css";
+import { PrivateTopbar } from "@/components/private/private-topbar";
+import privateScale from "@/components/private/private-scale.module.css";
+import { devHint } from "@/lib/supabase/local";
 
 export const metadata: Metadata = {
   title: "Tùy chỉnh thông báo",
@@ -37,11 +40,13 @@ export default async function NotificationPreferencesPage({ searchParams }: Page
   const workspaceEnabled = data?.workspace_activity_enabled ?? true;
 
   return (
-    <main className="account-page">
+    <>
+      <PrivateTopbar current="notifications" userId={user.id} email={user.email ?? null} />
+      <main className={`account-page ${privateScale.scale}`}>
       <div className={`container ${styles.container}`}>
         <header className={styles.header}>
           <div>
-            <span className="eyebrow">OBSIDIAN NETWORK / NOTIFICATIONS</span>
+            <span className="eyebrow">OBSIDIAN NETWORK / THÔNG BÁO</span>
             <h1>Tùy chỉnh thông báo</h1>
             <p>Chọn nhóm thông báo thông thường bạn muốn nhận trong hộp thư cá nhân.</p>
           </div>
@@ -49,7 +54,7 @@ export default async function NotificationPreferencesPage({ searchParams }: Page
         </header>
 
         {query.status === "saved" && <p className="auth-feedback auth-feedback--success" role="status">Đã lưu tùy chỉnh thông báo.</p>}
-        {query.status === "save-error" && <p className="auth-feedback auth-feedback--error" role="alert">Không thể lưu tùy chỉnh. Kiểm tra migration và quyền RLS của notification_preferences.</p>}
+        {query.status === "save-error" && <p className="auth-feedback auth-feedback--error" role="alert">{devHint("Không thể lưu tùy chỉnh. Kiểm tra migration và quyền RLS của notification_preferences.", "Không thể lưu tùy chỉnh lúc này. Hãy thử lại sau ít phút.")}</p>}
         {query.status === "session-changed" && <p className="auth-feedback auth-feedback--error" role="alert">Phiên đăng nhập đã thay đổi. Hãy tải lại trang.</p>}
         {error && <p className="auth-feedback auth-feedback--error" role="alert">Không đọc được tùy chỉnh hiện tại. Giá trị mặc định đang được hiển thị.</p>}
 
@@ -76,5 +81,6 @@ export default async function NotificationPreferencesPage({ searchParams }: Page
         <footer className={styles.footer}><Link href="/notifications">← Trung tâm thông báo</Link><span>{user.email ?? "Tài khoản"}</span></footer>
       </div>
     </main>
+    </>
   );
 }

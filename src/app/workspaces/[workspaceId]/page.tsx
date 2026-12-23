@@ -20,6 +20,9 @@ import { WorkspaceSwitcher, type WorkspaceSwitcherItem } from "@/components/work
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import styles from "./workspace.module.css";
+import { PrivateTopbar } from "@/components/private/private-topbar";
+import { PrivateLoading } from "@/components/private/private-loading";
+import { devHint } from "@/lib/supabase/local";
 
 export const metadata: Metadata = {
   title: "Quản lý Workspace",
@@ -62,7 +65,7 @@ const notices: Record<string, { text: string; kind: "success" | "error" | "info"
   "confirmation-required": { text: "Bạn cần đánh dấu xác nhận trước khi thực hiện thao tác quan trọng.", kind: "error" },
   "invitation-config-required": { text: "Chưa cấu hình WORKSPACE_APP_URL hoặc Supabase service-role key ở server. Chưa tạo/gửi lời mời.", kind: "error" },
   "invalid-invitation": { text: "Thông tin lời mời không hợp lệ.", kind: "error" },
-  "invitation-create-error": { text: "Không thể tạo lời mời. Kiểm tra email trùng, Workspace đang hoạt động và migration 4B.", kind: "error" },
+  "invitation-create-error": { text: devHint("Không thể tạo lời mời. Kiểm tra email trùng, Workspace đang hoạt động và migration 4B.", "Không thể tạo lời mời. Hãy kiểm tra email đã được mời chưa, Workspace đang hoạt động rồi thử lại."), kind: "error" },
   "invitation-resend-error": { text: "Không thể gửi lại lời mời này. Lời mời phải đang chờ hoặc đã hết hạn.", kind: "error" },
   "invitation-revoke-error": { text: "Không thể thu hồi lời mời. Chỉ lời mời đang chờ mới có thể thu hồi.", kind: "error" },
   "update-error": { text: "Không thể cập nhật Workspace. Kiểm tra quyền Owner và trạng thái archive.", kind: "error" },
@@ -92,29 +95,51 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect(`/login?next=${encodeURIComponent(`/workspaces/${workspaceId}`)}`);
 
-  const { data: workspace, error: workspaceError } = await supabase
-    .from("workspaces")
-    .select("id,name,slug,description,status,created_at,archived_at")
-    .eq("id", workspaceId)
-    .maybeSingle();
-  if (workspaceError || !workspace) notFound();
-
-  const { data: membership } = await supabase
-    .from("workspace_members")
-    .select("role,joined_at")
-    .eq("workspace_id", workspaceId)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  // Năm truy vấn độc lập nên chạy song song. Quyền truy cập vẫn được kiểm tra ngay sau đó (notFound) và
+  // list_workspace_members tự từ chối người không phải thành viên ở phía database (lỗi 42501, kết quả bị bỏ).
+  const [
+    { data: workspace, error: workspaceError },
+    { data: membership },
+    { data: switcherRows, error: switcherWorkspaceError },
+    { data: switcherMemberships, error: switcherMembershipError },
+    { data: memberData, error: membersError },
+  ] = await Promise.all([
+    supabase
+      .from("workspaces")
+      .select("id,name,slug,description,status,created_at,archived_at")
+      .eq("id", workspaceId)
+      .maybeSingle(),
+    supabase
+      .from("workspace_members")
+      .select("role,joined_at")
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase.from("workspaces").select("id,name,slug,status").order("created_at", { ascending: false }),
+    supabase.from("workspace_members").select("workspace_id,role").eq("user_id", user.id),
+    supabase.rpc("list_workspace_members", { p_workspace_id: workspaceId }),
+  ]);
+  // Lỗi dịch vụ khác với "không tồn tại": không hiển thị 404 khi chỉ là sự cố tạm thời.
+  if (workspaceError) {
+    return (
+      <>
+        <PrivateTopbar current="workspaces" userId={user.id} email={user.email ?? null} />
+        <main className="account-page">
+          <div className="container account-card" role="alert">
+            <p>
+              {devHint(
+                "Không thể tải Workspace. Kiểm tra migration và RLS trên Supabase Local.",
+                "Không thể tải Workspace lúc này. Hãy thử lại sau ít phút.",
+              )}
+            </p>
+            <p><Link href="/workspaces">← Danh sách Workspace</Link></p>
+          </div>
+        </main>
+      </>
+    );
+  }
+  if (!workspace) notFound();
   if (!membership || !["owner", "member", "viewer"].includes(membership.role)) notFound();
-
-  const { data: switcherRows, error: switcherWorkspaceError } = await supabase
-    .from("workspaces")
-    .select("id,name,slug,status")
-    .order("created_at", { ascending: false });
-  const { data: switcherMemberships, error: switcherMembershipError } = await supabase
-    .from("workspace_members")
-    .select("workspace_id,role")
-    .eq("user_id", user.id);
   const switcherLoadError = Boolean(switcherWorkspaceError || switcherMembershipError);
   const switcherRoleByWorkspace = new Map((switcherMemberships ?? []).map((row) => [row.workspace_id, row.role]));
   const switcherWorkspaces: WorkspaceSwitcherItem[] = (switcherRows ?? []).flatMap((row) => {
@@ -129,7 +154,6 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
     }];
   });
 
-  const { data: memberData, error: membersError } = await supabase.rpc("list_workspace_members", { p_workspace_id: workspaceId });
   const members = (memberData ?? []) as MemberRow[];
   const isOwner = membership.role === "owner";
   let invitations: InvitationRow[] = [];
@@ -143,7 +167,9 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
   const notice = query.status ? notices[query.status] : undefined;
 
   return (
-    <main className={`account-page ${styles.workspacePage}`}>
+    <>
+      <PrivateTopbar current="workspaces" userId={user.id} email={user.email ?? null} />
+      <main className={`account-page ${styles.workspacePage}`}>
       <div className={`container account-container ${styles.workspaceLayout}`}>
         <aside className={styles.leftRail} aria-label="Điều hướng Workspace">
           <div className={styles.railBrand}>
@@ -283,7 +309,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
               <label className="auth-field"><span>Vai trò khi tham gia</span><select name="role" defaultValue="member"><option value="member">Member</option><option value="viewer">Viewer</option></select></label>
               <button className="button button--light" type="submit">Tạo và gửi lời mời</button>
             </form>
-            {invitationsError ? <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải invitation. Kiểm tra migration 4B.</p> : (
+            {invitationsError ? <p className="auth-feedback auth-feedback--error" role="alert">{devHint("Không thể tải invitation. Kiểm tra migration 4B.", "Không thể tải danh sách lời mời lúc này. Hãy tải lại trang sau ít phút.")}</p> : (
               <div className={styles.invitationList}>
                 {invitations.length === 0 ? <p className={styles.emptyText}>Chưa có lời mời nào.</p> : invitations.map((invitation) => (
                   <article className={styles.invitationRow} key={invitation.invitation_id}>
@@ -367,19 +393,14 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
         </aside>
       </div>
     </main>
+    </>
   );
 }
 
 export default function WorkspaceDetailPage({ params, searchParams }: PageProps) {
   return (
     <Suspense
-      fallback={
-        <main className="account-page">
-          <div className="container account-card" role="status">
-            Äang táº£i Workspace...
-          </div>
-        </main>
-      }
+      fallback={<PrivateLoading current="workspaces" label="Đang tải Workspace..." />}
     >
       <WorkspaceDetailPageContent
         params={params}

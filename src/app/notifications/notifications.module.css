@@ -251,3 +251,9 @@
   .summary { align-items: flex-start; }
   .footer { align-items: flex-start; flex-direction: column; }
 }
+
+/* Dòng meta: căn theo đường cơ sở chữ; tên Workspace dùng màu tím thay cho màu nâu vàng mờ. */
+.itemMeta { align-items: baseline; font-size: var(--on-size-caption); }
+.itemMeta :global(.text-link) { color: #c8aaff; font-size: var(--on-size-support); font-weight: 600; text-decoration: none; }
+.itemMeta :global(.text-link):hover { text-decoration: underline; }
+.readButton { font-size: var(--on-size-caption); }

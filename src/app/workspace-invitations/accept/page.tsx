@@ -8,6 +8,9 @@ import { acceptWorkspaceInvitationAction } from "@/app/actions/workspaces";
 import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { PrivateTopbar } from "@/components/private/private-topbar";
+import privateScale from "@/components/private/private-scale.module.css";
+import { PrivateLoading } from "@/components/private/private-loading";
 
 export const metadata: Metadata = {
   title: "Chấp nhận lời mời Workspace",
@@ -86,7 +89,9 @@ async function AcceptWorkspaceInvitationPageContent({
   }
 
   return (
-    <main className="account-page">
+    <>
+      <PrivateTopbar current="dashboard" userId={user.id} email={user.email ?? null} />
+      <main className={`account-page ${privateScale.scale}`}>
       <div
         className="container account-container"
         style={{ maxWidth: 680 }}
@@ -166,12 +171,13 @@ async function AcceptWorkspaceInvitationPageContent({
           )}
 
           <p className="auth-form-links">
-            <Link href="/dashboard">Quay lại Dashboard</Link>
+            <Link href="/dashboard">Quay lại Tổng quan</Link>
             <Link href="/account/profile">Đổi tài khoản</Link>
           </p>
         </section>
       </div>
     </main>
+    </>
   );
 }
 
@@ -180,18 +186,7 @@ export default function AcceptWorkspaceInvitationPage({
 }: PageProps) {
   return (
     <Suspense
-      fallback={
-        <main className="account-page">
-          <div
-            className="container account-container"
-            style={{ maxWidth: 680 }}
-          >
-            <section className="account-card" role="status">
-              Đang kiểm tra lời mời Workspace...
-            </section>
-          </div>
-        </main>
-      }
+      fallback={<PrivateLoading current="dashboard" label="Đang kiểm tra lời mời Workspace..." />}
     >
       <AcceptWorkspaceInvitationPageContent
         searchParams={searchParams}

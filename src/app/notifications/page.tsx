@@ -3,10 +3,13 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
-import { markAllNotificationsReadAction, markNotificationReadAction } from "@/app/actions/notifications";
+import { markAllNotificationsReadAction, markNotificationReadAction, markSystemNotificationReadAction } from "@/app/actions/notifications";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import styles from "./notifications.module.css";
+import { MainLayout } from "@/components/private/main-layout";
+import privateScale from "@/components/private/private-scale.module.css";
+import { devHint } from "@/lib/supabase/local";
 
 export const metadata: Metadata = {
   title: "Thông báo",
@@ -22,6 +25,15 @@ const filters = [
   { value: "workspace", label: "Workspace" },
   { value: "security", label: "Bảo mật & quyền" },
 ] as const;
+
+// Các sự kiện mà người nhận có thể không còn (hoặc chưa có) quyền vào Workspace nên không gắn link:
+// trang chi tiết trả 404 cho người không phải thành viên, và lời mời cần token trong email.
+const EVENTS_WITHOUT_WORKSPACE_LINK = new Set(["member_removed", "invitation_revoked", "invitation_received"]);
+const WORKSPACE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function canLinkToWorkspace(notification: { event_type: string; workspace_id: string }): boolean {
+  return !EVENTS_WITHOUT_WORKSPACE_LINK.has(notification.event_type) && WORKSPACE_ID_PATTERN.test(notification.workspace_id);
+}
 
 type NotificationRow = {
   notification_id: string;
@@ -76,7 +88,12 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login?next=%2Fnotifications");
 
-  const [{ data, error }, { data: unreadData, error: unreadError }] = await Promise.all([
+  const [
+    { data, error },
+    { data: unreadData, error: unreadError },
+    { data: systemData, error: systemError },
+    { data: systemUnreadData, error: systemUnreadError },
+  ] = await Promise.all([
     supabase.rpc("list_my_notifications", {
       p_limit: PAGE_SIZE,
       p_before_created_at: validCursor ? cursorDate : null,
@@ -84,9 +101,19 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
       p_filter: filter,
     }),
     supabase.rpc("count_my_unread_notifications"),
+    supabase.rpc("list_my_system_notifications", { p_limit: 30 }),
+    supabase.rpc("count_my_unread_system_notifications"),
   ]);
   const notifications = (data ?? []) as NotificationRow[];
+  const systemNotifications = (systemData ?? []) as Array<{ id: string; title: string; content: string; is_system: boolean; created_at: string; is_read: boolean }>;
   const unreadCount = typeof unreadData === "number" ? unreadData : 0;
+  const systemUnreadCount = typeof systemUnreadData === "number" ? systemUnreadData : 0;
+  const totalUnreadCount = unreadCount + systemUnreadCount;
+  const visibleSystemNotifications = systemNotifications.filter((item) =>
+    filter === "all" || filter === "invitations" || filter === "workspace" || filter === "security"
+      ? filter === "all"
+      : filter === "unread" ? !item.is_read : item.is_read
+  );
   const last = notifications.at(-1);
   const nextHref = last && notifications.length === PAGE_SIZE
     ? `/notifications?filter=${filter}&before_created_at=${encodeURIComponent(last.created_at)}&before_id=${last.notification_id}`
@@ -94,16 +121,17 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const status = query.status;
 
   return (
-    <main className="account-page">
+      <MainLayout current="notifications" userId={user.id} email={user.email ?? null}>
+      <main className={`account-page ${privateScale.scale}`}>
       <div className={`container ${styles.container}`}>
         <header className={styles.header}>
           <div>
-            <span className="eyebrow">OBSIDIAN NETWORK / MODULE 5</span>
+            <span className="eyebrow">OBSIDIAN NETWORK / THÔNG BÁO</span>
             <h1>Thông báo</h1>
             <p>Theo dõi lời mời, thay đổi thành viên và hoạt động Workspace liên quan đến bạn.</p>
           </div>
           <div className={styles.headerActions}>
-            <Link className="button button--outline button--small" href="/dashboard">Dashboard</Link>
+            <Link className="button button--outline button--small" href="/overview">Tổng quan</Link>
             <Link className="button button--outline button--small" href="/notifications/preferences">Tùy chỉnh</Link>
           </div>
         </header>
@@ -113,7 +141,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         {status === "notification-read-error" && <p className="auth-feedback auth-feedback--error" role="alert">Không thể cập nhật trạng thái thông báo. Có thể thông báo không thuộc tài khoản này.</p>}
 
         <section className={styles.summary} aria-label="Tổng quan thông báo">
-          <div><span>CHƯA ĐỌC</span><strong>{unreadError ? "—" : unreadCount}</strong></div>
+          <div><span>CHƯA ĐỌC</span><strong>{unreadError || systemUnreadError ? "—" : totalUnreadCount}</strong></div>
           <div><span>TRANG HIỆN TẠI</span><strong>{notifications.length}</strong></div>
           {unreadCount > 0 && (
             <form action={markAllNotificationsReadAction}>
@@ -136,10 +164,38 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
           ))}
         </nav>
 
+        {systemError ? (
+          <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải thông báo hệ thống lúc này. Hãy thử lại sau.</p>
+        ) : visibleSystemNotifications.length > 0 ? (
+          <section className={styles.list} aria-label="Thông báo hệ thống">
+            <h2>Thông báo hệ thống</h2>
+            {visibleSystemNotifications.map((item) => (
+              <article className={`${styles.item} ${item.is_read ? styles.read : styles.unread}`} key={item.id}>
+                <span className={styles.category}>HỆ THỐNG</span>
+                <div className={styles.itemContent}>
+                  <div className={styles.itemHeading}>
+                    <h2>{item.title}</h2>
+                    {!item.is_read && <span className={styles.unreadDot} aria-label="Chưa đọc" />}
+                  </div>
+                  <p>{item.content}</p>
+                  <div className={styles.itemMeta}><span>OBSIDIAN ADMIN</span><time dateTime={item.created_at}>{displayDate(item.created_at)}</time></div>
+                </div>
+                {!item.is_read && (
+                  <form action={markSystemNotificationReadAction}>
+                    <input type="hidden" name="expected_user_id" value={user.id} />
+                    <input type="hidden" name="notification_id" value={item.id} />
+                    <button type="submit" className={styles.readButton}>Đánh dấu đã đọc</button>
+                  </form>
+                )}
+              </article>
+            ))}
+          </section>
+        ) : null}
+
         {error ? (
           <section className={styles.empty} role="alert">
             <h2>Chưa tải được thông báo</h2>
-            <p>Kiểm tra migration Module 5 và các RPC notification trên Supabase Local.</p>
+            <p>{devHint("Kiểm tra migration Module 5 và các RPC notification trên Supabase Local.", "Hãy tải lại trang sau ít phút.")}</p>
           </section>
         ) : notifications.length === 0 ? (
           <section className={styles.empty}>
@@ -161,7 +217,11 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
                   </div>
                   <p>{notification.body}</p>
                   <div className={styles.itemMeta}>
-                    <span>{notification.workspace_name}</span>
+                    {canLinkToWorkspace(notification) ? (
+                      <Link className="text-link" href={`/workspaces/${notification.workspace_id}`}>{notification.workspace_name}</Link>
+                    ) : (
+                      <span>{notification.workspace_name}</span>
+                    )}
                     <time dateTime={notification.created_at}>{displayDate(notification.created_at)}</time>
                   </div>
                 </div>
@@ -178,8 +238,9 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         )}
 
         {nextHref && <div className={styles.pagination}><Link href={nextHref} className="button button--outline">Tải thêm thông báo</Link></div>}
-        <footer className={styles.footer}><Link href="/dashboard">← Quay lại Dashboard</Link><span>{user.email ?? "Tài khoản"}</span></footer>
+        <footer className={styles.footer}><Link href="/overview">← Quay lại Tổng quan</Link><span>{user.email ?? "Tài khoản"}</span></footer>
       </div>
     </main>
+      </MainLayout>
   );
 }

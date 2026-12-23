@@ -1,0 +1,21 @@
+/* Thang chữ dùng chung cho các trang đã đăng nhập: caption 13 / support 15 / body 17 / card title 20 / panel title 22.
+   globals.css ép h1/h2/h3/p bằng !important cho toàn site (h2 = 34–50px, nhãn nhỏ thành 17px thường),
+   nên các quy tắc dưới đây dùng !important có chủ đích và chỉ có hiệu lực bên trong phần tử mang lớp .scale. */
+.scale h1 { font-size: clamp(34px, 4vw, 48px) !important; line-height: 1.12 !important; }
+.scale h2 { font-size: var(--on-size-panel-title) !important; line-height: 1.35 !important; }
+.scale h3 { font-size: var(--on-size-card-title) !important; line-height: 1.4 !important; }
+.scale [class*="eyebrow"] { font-size: var(--on-size-caption) !important; font-weight: 700 !important; letter-spacing: .16em !important; line-height: 1.5 !important; }
+
+/* Điểm sáng của nhãn nhỏ dùng tông tím thay cho tông vàng cũ trong globals.css (chỉ trong khu vực private). */
+.scale [class*="eyebrow"] > i { box-shadow: 0 0 12px rgba(181, 140, 255, .65) !important; }
+
+/* Ô chọn dùng tông tím; đoạn giải thích ngay sau khung danh tính tài khoản cần khoảng cách. */
+.scale input[type="checkbox"] { accent-color: #b58cff; }
+.scale :global(.account-identity-notice) + p { margin-top: 16px; }
+
+/* Chống tràn ngang trên màn hình hẹp: cột lưới không bị email dài nới rộng; email được phép xuống dòng. */
+.scale :global(.account-container) { grid-template-columns: minmax(0, 1fr); }
+.scale :global(.account-card-heading) { flex-wrap: wrap; }
+.scale :global(.account-card-heading) > div { min-width: 0; }
+.scale :global(.account-card-heading) h2 { overflow-wrap: anywhere; }
+

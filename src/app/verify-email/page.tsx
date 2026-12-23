@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthForm } from "@/components/auth/auth-form";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isLocalSupabase } from "@/lib/supabase/local";
 
 export const metadata: Metadata = {
   title: "Xác minh email",
@@ -31,18 +31,22 @@ async function VerifyEmailContent({ searchParams }: VerifyEmailPageProps) {
     <AuthShell
       eyebrow="TÀI KHOẢN / XÁC MINH EMAIL"
       title="Kiểm tra hộp thư của bạn."
-      description="Mở liên kết xác minh trong email để hoàn tất đăng ký. Với môi trường Supabase Local, email được hiển thị trong Mailpit."
+      description={
+        isLocalSupabase()
+          ? "Mở liên kết xác minh trong email để hoàn tất đăng ký. Với môi trường Supabase Local, email được hiển thị trong Mailpit."
+          : "Mở liên kết xác minh trong email để hoàn tất đăng ký."
+      }
     >
-      {params.status === "invalid" && (
+      {params.status === "invalid" ? (
         <p className="auth-feedback auth-feedback--error" role="alert">
-          Liên kết xác minh không hợp lệ, đã hết hạn hoặc đã được sử dụng. Hãy yêu cầu gửi lại email xác minh.
+          Liên kết xác minh không hợp lệ, đã hết hạn hoặc đã được sử dụng. Nhập email bên dưới để nhận liên kết mới.
         </p>
+      ) : (
+        <div className="auth-notice" role="status">
+          Liên kết xác minh có thời hạn và chỉ dùng một lần. Nhập email để yêu cầu gửi hướng dẫn xác minh mới.
+        </div>
       )}
-      <div className="auth-notice" role="status">
-        Liên kết xác minh có thời hạn và chỉ dùng một lần. Nhập lại email để yêu cầu gửi hướng dẫn xác minh mới.
-      </div>
       <AuthForm mode="verify-email" />
-      <div className="auth-form-links"><Link href="/login">Quay lại đăng nhập</Link></div>
     </AuthShell>
   );
 }

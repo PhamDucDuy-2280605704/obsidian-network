@@ -8,7 +8,7 @@ const navigation = [
   { href: "/#workflow", label: "Cách vận hành" },
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ authenticated = false }: { authenticated?: boolean }) {
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -25,12 +25,20 @@ export function SiteHeader() {
         </nav>
 
         <div className="header-actions">
-          <Link className="header-login" href="/login">
-            Đăng nhập
-          </Link>
-          <Link className="button button--small button--light" href="/register">
-            Tạo tài khoản <span aria-hidden="true">↗</span>
-          </Link>
+          {authenticated ? (
+            <Link className="button button--small button--light" href="/workspaces">
+              Vào Workspace <span aria-hidden="true">↗</span>
+            </Link>
+          ) : (
+            <>
+              <Link className="header-login" href="/login">
+                Đăng nhập
+              </Link>
+              <Link className="button button--small button--light" href="/register">
+                Tạo tài khoản <span aria-hidden="true">↗</span>
+              </Link>
+            </>
+          )}
         </div>
 
         <details className="mobile-menu">
@@ -44,8 +52,14 @@ export function SiteHeader() {
                 {item.label}
               </a>
             ))}
-            <Link href="/login">Đăng nhập</Link>
-            <Link href="/register">Tạo tài khoản</Link>
+            {authenticated ? (
+              <Link href="/workspaces">Vào Workspace</Link>
+            ) : (
+              <>
+                <Link href="/login">Đăng nhập</Link>
+                <Link href="/register">Tạo tài khoản</Link>
+              </>
+            )}
           </nav>
         </details>
       </div>

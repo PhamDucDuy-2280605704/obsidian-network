@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { FeatureIcon } from "@/components/site/feature-icon";
@@ -21,7 +20,7 @@ const features = [
     icon: "shield" as const,
     title: "Vai trò minh bạch",
     description:
-      "Phân biệt Owner, Admin, Member và Viewer. Quyền được xác định theo nhiệm vụ, không dựa vào những lựa chọn tùy ý từ giao diện.",
+      "Phân biệt Owner, Member và Viewer. Quyền được xác định theo nhiệm vụ, không dựa vào những lựa chọn tùy ý từ giao diện.",
   },
   {
     number: "03",
@@ -60,8 +59,10 @@ const workflow = [
 async function HomeContent() {
   await connection();
 
+  // Người đã đăng nhập vẫn xem được trang chủ (header hiển thị lối vào Workspace thay cho Đăng nhập/Tạo tài khoản).
+  let authenticated = false;
+
   if (isSupabaseConfigured()) {
-    let authenticated = false;
     try {
       const supabase = await createSupabaseServerClient();
       if (supabase) {
@@ -71,12 +72,11 @@ async function HomeContent() {
     } catch {
       // Keep the public landing page available if local Auth is temporarily unreachable.
     }
-    if (authenticated) redirect("/workspaces");
   }
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader authenticated={authenticated} />
       <main>
         <section className="hero-section" id="overview">
           <div className="hero-grid-pattern" aria-hidden="true" />

@@ -1,0 +1,17 @@
+.heroActions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 4px 0 0; padding: 0; overflow: hidden; border: 1px solid rgba(181, 140, 255, .2); border-radius: 8px; background: linear-gradient(135deg, rgba(139, 92, 246, .13), rgba(103, 232, 249, .04)); list-style: none; }
+.stat { display: grid; gap: 4px; padding: 18px 20px; border-right: 1px solid rgba(255, 255, 255, .08); }
+.stat:last-child { border-right: 0; }
+.statLabel { color: #a7a0b7; font-size: var(--on-size-caption); font-weight: 600; }
+.statValue { color: #f2f0f7; font-size: 26px; font-weight: 750; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.statHint { color: #8f89a0; font-size: var(--on-size-caption); }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+.createPanel { position: sticky; top: 20px; margin: 0; }
+@media (max-width: 1020px) {
+  .split { grid-template-columns: 1fr; }
+  .createPanel { position: static; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat:nth-child(2) { border-right: 0; }
+  .stat:nth-child(-n + 2) { border-bottom: 1px solid rgba(255, 255, 255, .08); }
+}
+@media (max-width: 480px) { .stat { padding: 14px 16px; } .statValue { font-size: 22px; } }

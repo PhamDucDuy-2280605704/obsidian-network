@@ -5,8 +5,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { signOutAction, updateProfileAction } from "@/app/actions/account";
+import { updateProfileAction } from "@/app/actions/account";
 import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
+import { PrivateTopbar } from "@/components/private/private-topbar";
+import privateScale from "@/components/private/private-scale.module.css";
+import { PrivateLoading } from "@/components/private/private-loading";
+import { devHint } from "@/lib/supabase/local";
 
 export const metadata: Metadata = {
   title: "Hồ sơ tài khoản",
@@ -33,7 +37,9 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
     .maybeSingle();
 
   return (
-    <main className="account-page">
+    <>
+      <PrivateTopbar current="account" userId={user.id} email={user.email ?? null} />
+      <main className={`account-page ${privateScale.scale}`}>
       <div className="container account-container">
         <header className="account-heading">
           <span className="eyebrow">TÀI KHOẢN / HỒ SƠ</span>
@@ -63,7 +69,7 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
           )}
           {profileError ? (
             <div className="auth-notice" role="status">
-              Chưa đọc được hồ sơ. Hãy xác nhận migration Module 2 đã được áp dụng trên Supabase Local và thử tải lại.
+              {devHint("Chưa đọc được hồ sơ. Hãy xác nhận migration Module 2 đã được áp dụng trên Supabase Local và thử tải lại.", "Chưa đọc được hồ sơ lúc này. Hãy tải lại trang sau ít phút.")}
             </div>
           ) : (
             <form className="auth-form account-profile-form" action={updateProfileAction}>
@@ -74,7 +80,7 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
               </label>
               {params.status === "saved" && <p className="auth-feedback auth-feedback--success" role="status">Đã lưu hồ sơ.</p>}
               {params.status === "invalid" && <p className="auth-feedback auth-feedback--error" role="alert">Tên hiển thị phải có từ 1 đến 80 ký tự.</p>}
-              {params.status === "save-error" && <p className="auth-feedback auth-feedback--error" role="alert">Không thể cập nhật hồ sơ. Hãy kiểm tra migration và RLS.</p>}
+              {params.status === "save-error" && <p className="auth-feedback auth-feedback--error" role="alert">{devHint("Không thể cập nhật hồ sơ. Hãy kiểm tra migration và RLS.", "Không thể cập nhật hồ sơ lúc này. Hãy thử lại sau ít phút.")}</p>}
               {params.password === "updated" && <p className="auth-feedback auth-feedback--success" role="status">Mật khẩu đã được cập nhật.</p>}
               <button className="button button--light" type="submit">Lưu thay đổi</button>
             </form>
@@ -83,18 +89,16 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
 
         <section className="account-actions" aria-label="Bảo mật tài khoản">
           <Link className="button button--outline" href="/account/deletion-request">Yêu cầu xóa tài khoản</Link>
-          <form action={signOutAction}>
-            <input type="hidden" name="expected_user_id" value={user.id} />
-            <button className="button button--outline" type="submit">Đăng xuất</button></form>
         </section>
       </div>
     </main>
+    </>
   );
 }
 
 export default function AccountProfilePage(props: ProfilePageProps) {
   return (
-    <Suspense fallback={<main className="account-page"><div className="container account-card" role="status">Đang tải hồ sơ tài khoản...</div></main>}>
+    <Suspense fallback={<PrivateLoading current="account" label="Đang tải hồ sơ tài khoản..." />}>
       <AccountProfileContent searchParams={props.searchParams} />
     </Suspense>
   );

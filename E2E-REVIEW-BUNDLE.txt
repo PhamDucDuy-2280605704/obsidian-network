@@ -1,0 +1,1994 @@
+﻿OBSIDIAN NETWORK - AUTH E2E REVIEW
+Generated: 2026-12-23 13:15:42
+Project: D:\Works\Projects\obsidian-network
+
+==============================================================================
+src/app/account/profile/page.tsx
+==============================================================================
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { updateProfileAction } from "@/app/actions/account";
+import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
+import { PrivateTopbar } from "@/components/private/private-topbar";
+import privateScale from "@/components/private/private-scale.module.css";
+import { PrivateLoading } from "@/components/private/private-loading";
+import { devHint } from "@/lib/supabase/local";
+
+export const metadata: Metadata = {
+  title: "Hồ sơ tài khoản",
+  robots: { index: false, follow: false },
+};
+
+type ProfilePageProps = { searchParams: Promise<{ status?: string; password?: string }> };
+
+async function AccountProfileContent({ searchParams }: ProfilePageProps) {
+  await connection();
+  const params = await searchParams;
+  if (!isSupabaseConfigured()) return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login?next=%2Faccount%2Fprofile");
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("display_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return (
+    <>
+      <PrivateTopbar current="account" userId={user.id} email={user.email ?? null} />
+      <main className={`account-page ${privateScale.scale}`}>
+      <div className="container account-container">
+        <header className="account-heading">
+          <span className="eyebrow">TÀI KHOẢN / HỒ SƠ</span>
+          <h1>Hồ sơ của bạn.</h1>
+          <p>Thông tin cá nhân chỉ được truy cập bởi tài khoản đang đăng nhập.</p>
+          <div className="auth-form-links">
+            <Link href="/workspaces">← Quay về Workspace</Link>
+          </div>
+        </header>
+
+        <section className="account-card" aria-labelledby="profile-title">
+          <div className="account-card-heading">
+            <div><span className="eyebrow">THÔNG TIN CÁ NHÂN</span><h2 id="profile-title">Hồ sơ tài khoản</h2></div>
+            <span className="account-status">PHIÊN ĐĂNG NHẬP HỢP LỆ</span>
+          </div>
+          <p className="account-email">Email: <strong>{user.email ?? "Không có email"}</strong></p>
+          {params.status === "signout-error" && (
+            <p className="auth-feedback auth-feedback--error" role="alert">
+              Chưa thể đăng xuất khỏi phiên này. Hãy thử lại và chỉ đóng trang sau khi đăng xuất thành công.
+            </p>
+          )}
+
+          {params.status === "session-changed" && (
+            <p className="auth-feedback auth-feedback--error" role="alert">
+              Phiên đăng nhập đã thay đổi kể từ khi trang được tải. Thao tác chưa được thực hiện. Hãy tải lại trang và kiểm tra tài khoản hiện tại.
+            </p>
+          )}
+          {profileError ? (
+            <div className="auth-notice" role="status">
+              {devHint("Chưa đọc được hồ sơ. Hãy xác nhận migration Module 2 đã được áp dụng trên Supabase Local và thử tải lại.", "Chưa đọc được hồ sơ lúc này. Hãy tải lại trang sau ít phút.")}
+            </div>
+          ) : (
+            <form className="auth-form account-profile-form" action={updateProfileAction}>
+              <input type="hidden" name="expected_user_id" value={user.id} />
+              <label className="auth-field">
+                <span>Tên hiển thị</span>
+                <input name="display_name" type="text" minLength={1} maxLength={160} defaultValue={profile?.display_name ?? ""} required />
+              </label>
+              {params.status === "saved" && <p className="auth-feedback auth-feedback--success" role="status">Đã lưu hồ sơ.</p>}
+              {params.status === "invalid" && <p className="auth-feedback auth-feedback--error" role="alert">Tên hiển thị phải có từ 1 đến 80 ký tự.</p>}
+              {params.status === "save-error" && <p className="auth-feedback auth-feedback--error" role="alert">{devHint("Không thể cập nhật hồ sơ. Hãy kiểm tra migration và RLS.", "Không thể cập nhật hồ sơ lúc này. Hãy thử lại sau ít phút.")}</p>}
+              {params.password === "updated" && <p className="auth-feedback auth-feedback--success" role="status">Mật khẩu đã được cập nhật.</p>}
+              <button className="button button--light" type="submit">Lưu thay đổi</button>
+            </form>
+          )}
+        </section>
+
+        <section className="account-actions" aria-label="Bảo mật tài khoản">
+          <Link className="button button--outline" href="/account/deletion-request">Yêu cầu xóa tài khoản</Link>
+        </section>
+      </div>
+    </main>
+    </>
+  );
+}
+
+export default function AccountProfilePage(props: ProfilePageProps) {
+  return (
+    <Suspense fallback={<PrivateLoading current="account" label="Đang tải hồ sơ tài khoản..." />}>
+      <AccountProfileContent searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+
+==============================================================================
+src/app/account/deletion-request/page.tsx
+==============================================================================
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { requestAccountDeletionAction } from "@/app/actions/account";
+import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
+import { PrivateTopbar } from "@/components/private/private-topbar";
+import privateScale from "@/components/private/private-scale.module.css";
+import { PrivateLoading } from "@/components/private/private-loading";
+import { devHint } from "@/lib/supabase/local";
+
+export const metadata: Metadata = {
+  title: "Yêu cầu xóa tài khoản",
+  robots: { index: false, follow: false },
+};
+
+type DeletionRequestPageProps = { searchParams: Promise<{ status?: string }> };
+
+async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPageProps) {
+  await connection();
+  const params = await searchParams;
+  if (!isSupabaseConfigured()) return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login?next=%2Faccount%2Fdeletion-request");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const accountDisplayName = profile?.display_name?.trim() || user.email?.split("@")[0] || "Chưa đặt tên";
+  const accountEmail = user.email ?? "Không có email";
+
+  const { data: requests, error } = await supabase
+    .from("account_deletion_requests")
+    .select("id, status, requested_at")
+    .eq("user_id", user.id)
+    .order("requested_at", { ascending: false })
+    .limit(5);
+
+  const activeRequest = requests?.find((request) => ["requested", "under_review", "approved"].includes(request.status));
+
+  return (
+    <>
+      <PrivateTopbar current="account" userId={user.id} email={user.email ?? null} />
+      <main className={`account-page ${privateScale.scale}`}>
+      <div className="container account-container">
+        <header className="account-heading">
+          <span className="eyebrow">TÀI KHOẢN / QUYỀN RIÊNG TƯ</span>
+          <h1>Yêu cầu xóa tài khoản.</h1>
+          <p>Gửi yêu cầu để đội ngũ có thẩm quyền xem xét theo quy trình. Gửi yêu cầu không xóa tài khoản ngay lập tức.</p>
+        </header>
+
+        <section className="account-card">
+          <div className="account-card-heading"><h2>Trạng thái xử lý</h2><span className="account-status">CÓ KIỂM SOÁT</span></div>
+          <div className="auth-notice account-identity-notice" aria-label="Danh tính tài khoản đang đăng nhập">
+            <strong>TÀI KHOẢN ÁP DỤNG CHO YÊU CẦU NÀY</strong>
+            <p>Tên hiển thị: <strong>{accountDisplayName}</strong></p>
+            <p>Email: <strong>{accountEmail}</strong></p>
+          </div>
+          {params.status === "session-changed" && (
+            <p className="auth-feedback auth-feedback--error" role="alert">
+              Phiên đăng nhập đã thay đổi kể từ khi trang được tải. Yêu cầu chưa được gửi. Hãy tải lại trang và xác nhận lại tài khoản hiện tại.
+            </p>
+          )}
+          {error ? (
+            <div className="auth-notice" role="status">{devHint("Chưa đọc được yêu cầu. Hãy xác nhận migration Module 2 đã được áp dụng trên Supabase Local.", "Chưa đọc được yêu cầu lúc này. Hãy tải lại trang sau ít phút.")}</div>
+          ) : activeRequest ? (
+            <p className="auth-feedback auth-feedback--info" role="status">Yêu cầu của tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}) đang ở trạng thái: <strong>{activeRequest.status}</strong>. Không thể tạo yêu cầu đang mở thứ hai.</p>
+          ) : (
+            <>
+              <p>Yêu cầu sẽ được ghi nhận để xem xét. Tài khoản, phiên đăng nhập và dữ liệu Workspace không bị xóa bởi thao tác này.</p>
+              <form className="auth-form deletion-request-form" action={requestAccountDeletionAction}>
+                <input type="hidden" name="expected_user_id" value={user.id} />
+                <label className="auth-confirm-row">
+                  <input type="checkbox" name="confirm_request" value="yes" required />
+                  <span>Tôi xác nhận yêu cầu xem xét này áp dụng cho tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}). Tôi hiểu thao tác này không xóa tài khoản ngay.</span>
+                </label>
+                <button className="button button--light" type="submit">Gửi yêu cầu xem xét cho tài khoản này</button>
+              </form>
+            </>
+          )}
+          {!error && activeRequest && params.status === "requested" && (
+            <p className="auth-feedback auth-feedback--success" role="status">
+              Đã ghi nhận yêu cầu xem xét cho <strong>{accountDisplayName}</strong> ({accountEmail}).
+            </p>
+          )}
+          {!error && activeRequest && params.status === "already-pending" && (
+            <p className="auth-feedback auth-feedback--info" role="status">
+              Tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}) đã có một yêu cầu đang được xử lý.
+            </p>
+          )}
+          {params.status === "confirmation-required" && <p className="auth-feedback auth-feedback--error" role="alert">Hãy xác nhận nội dung trước khi gửi yêu cầu.</p>}
+          {params.status === "error" && <p className="auth-feedback auth-feedback--error" role="alert">Chưa thể gửi yêu cầu. Vui lòng thử lại.</p>}
+        </section>
+        <div className="auth-form-links">
+          <Link href="/workspaces">← Về Workspace</Link>
+          <Link href="/account/profile">Quay lại hồ sơ</Link>
+        </div>
+      </div>
+    </main>
+    </>
+  );
+}
+
+export default function AccountDeletionRequestPage(props: DeletionRequestPageProps) {
+  return (
+    <Suspense fallback={<PrivateLoading current="account" label="Đang tải trạng thái yêu cầu..." />}>
+      <AccountDeletionRequestContent searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+
+==============================================================================
+src/app/actions/account.ts
+==============================================================================
+
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+async function requireCurrentUser(
+  nextPath: "/account/profile" | "/account/deletion-request" = "/account/profile",
+) {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) redirect("/login?status=setup");
+
+  const { data: { user }, error } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  }
+
+  const { data: isAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+  if (roleError) redirect("/login?status=auth-unavailable");
+  if (isAdmin === true) redirect("/admin/login?status=user-portal-denied");
+
+  return { supabase, user };
+}
+
+export async function signOutAction(formData: FormData) {
+  const { supabase, user } = await requireCurrentUser();
+
+  // Reject a form rendered under another user session.
+  if (formData.get("expected_user_id") !== user.id) {
+    redirect("/account/profile?status=session-changed");
+  }
+
+  let signOutFailed = false;
+
+  try {
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    signOutFailed = Boolean(error);
+  } catch {
+    signOutFailed = true;
+  }
+
+  if (signOutFailed) {
+    redirect("/account/profile?status=signout-error");
+  }
+
+  redirect("/login");
+}
+
+export async function updateProfileAction(formData: FormData) {
+  const rawDisplayName = formData.get("display_name");
+  const displayName =
+    typeof rawDisplayName === "string" ? rawDisplayName.trim() : "";
+
+  if (!displayName || Array.from(displayName).length > 80) {
+    redirect("/account/profile?status=invalid");
+  }
+
+  const { supabase, user } = await requireCurrentUser();
+
+  // The submitted profile form must belong to the current authenticated user.
+  if (formData.get("expected_user_id") !== user.id) {
+    redirect("/account/profile?status=session-changed");
+  }
+
+  const { data: updatedProfile, error } = await supabase
+    .from("profiles")
+    .update({ display_name: displayName })
+    .eq("id", user.id)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !updatedProfile) {
+    redirect("/account/profile?status=save-error");
+  }
+
+  revalidatePath("/account/profile");
+  redirect("/account/profile?status=saved");
+}
+
+export async function requestAccountDeletionAction(formData: FormData) {
+  if (formData.get("confirm_request") !== "yes") {
+    redirect("/account/deletion-request?status=confirmation-required");
+  }
+
+  const { supabase, user } = await requireCurrentUser(
+    "/account/deletion-request",
+  );
+
+  // Do not accept a deletion form rendered for a different user.
+  if (formData.get("expected_user_id") !== user.id) {
+    redirect("/account/deletion-request?status=session-changed");
+  }
+
+  const { error } = await supabase
+    .from("account_deletion_requests")
+    .insert({ user_id: user.id });
+
+  if (error?.code === "23505") {
+    redirect("/account/deletion-request?status=already-pending");
+  }
+
+  if (error) {
+    redirect("/account/deletion-request?status=error");
+  }
+
+  revalidatePath("/account/deletion-request");
+  redirect("/account/deletion-request?status=requested");
+}
+
+
+==============================================================================
+src/components/auth/sign-out-form.tsx
+==============================================================================
+import { signOutAction } from "@/app/actions/account";
+
+type SignOutFormProps = {
+  userId: string;
+  className?: string;
+};
+
+// Nút đăng xuất dùng chung cho các trang đã đăng nhập.
+// `expected_user_id` giúp signOutAction từ chối biểu mẫu được dựng dưới một phiên đăng nhập khác.
+export function SignOutForm({ userId, className }: SignOutFormProps) {
+  return (
+    <form action={signOutAction}>
+      <input type="hidden" name="expected_user_id" value={userId} />
+      <button className={className} type="submit">Đăng xuất</button>
+    </form>
+  );
+}
+
+
+==============================================================================
+src/lib/auth/portal-route-guards.ts
+==============================================================================
+import { NextResponse } from "next/server";
+import { createSupabaseServerClient, createSupabaseAdminServerClient } from "@/lib/supabase/server";
+
+const json = (body: Record<string, unknown>, status: number) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+export async function requireUser() {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { response: json({ error: "Authentication service unavailable." }, 503) };
+
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) return { response: json({ error: "User authentication required." }, 401) };
+
+  const { data: isAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+  if (roleError) return { response: json({ error: "Could not verify User Portal role." }, 503) };
+  if (isAdmin === true) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { response: json({ error: "Platform Admin accounts must use the Admin Portal." }, 403) };
+  }
+
+  return { supabase, user };
+}
+
+export async function requireAdmin() {
+  const supabase = await createSupabaseAdminServerClient();
+  if (!supabase) return { response: json({ error: "Authentication service unavailable." }, 503) };
+
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) return { response: json({ error: "Admin authentication required." }, 401) };
+
+  const { data: isAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+  if (roleError) return { response: json({ error: "Could not verify Admin Portal role." }, 503) };
+  if (isAdmin !== true) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { response: json({ error: "This account is not a Platform Admin." }, 403) };
+  }
+
+  return { supabase, user };
+}
+
+
+==============================================================================
+src/lib/supabase/session.ts
+==============================================================================
+export const USER_AUTH_COOKIE = "obsidian-user-auth-token";
+export const ADMIN_AUTH_COOKIE = "obsidian-admin-auth-token";
+
+
+==============================================================================
+src/lib/supabase/server.ts
+==============================================================================
+import "server-only";
+
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { getSupabasePublicConfig } from "@/lib/supabase/env";
+import { ADMIN_AUTH_COOKIE, USER_AUTH_COOKIE } from "@/lib/supabase/session";
+
+async function createSessionClient(cookieName: string) {
+  const config = getSupabasePublicConfig();
+  if (!config) return null;
+
+  const cookieStore = await cookies();
+  return createServerClient(config.url, config.publishableKey, {
+    cookieOptions: { name: cookieName, path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" },
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+        } catch {
+          // Server Components cannot always write cookies. The root proxy refreshes them.
+        }
+      },
+    },
+  });
+}
+
+/** User Portal session. Its cookie name is intentionally distinct from the Admin Portal. */
+export function createSupabaseServerClient() {
+  return createSessionClient(USER_AUTH_COOKIE);
+}
+
+/** Admin Portal session. Never reads or writes the User Portal cookie. */
+export function createSupabaseAdminServerClient() {
+  return createSessionClient(ADMIN_AUTH_COOKIE);
+}
+
+
+==============================================================================
+src/lib/supabase/client.ts
+==============================================================================
+"use client";
+
+import { createBrowserClient } from "@supabase/ssr";
+import { getSupabasePublicConfig } from "@/lib/supabase/env";
+import { ADMIN_AUTH_COOKIE, USER_AUTH_COOKIE } from "@/lib/supabase/session";
+
+function createSessionBrowserClient(cookieName: string) {
+  const config = getSupabasePublicConfig();
+  if (!config) return null;
+
+  return createBrowserClient(config.url, config.publishableKey, {
+    cookieOptions: { name: cookieName, path: "/", sameSite: "lax", secure: window.location.protocol === "https:" },
+    isSingleton: false,
+  });
+}
+
+export function createSupabaseBrowserClient() {
+  return createSessionBrowserClient(USER_AUTH_COOKIE);
+}
+
+export function createSupabaseAdminBrowserClient() {
+  return createSessionBrowserClient(ADMIN_AUTH_COOKIE);
+}
+
+
+==============================================================================
+src/proxy.ts
+==============================================================================
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { getSupabasePublicConfig } from "@/lib/supabase/env";
+import { ADMIN_AUTH_COOKIE, USER_AUTH_COOKIE } from "@/lib/supabase/session";
+
+function nextWithCookies(request: NextRequest, response: NextResponse, destination: string) {
+  const redirectResponse = NextResponse.redirect(new URL(destination, request.url));
+  for (const cookie of response.cookies.getAll()) {
+    redirectResponse.cookies.set(cookie);
+  }
+  return redirectResponse;
+}
+
+function createPortalClient(
+  request: NextRequest,
+  cookieName: string,
+  onResponse: (response: NextResponse) => void,
+) {
+  const config = getSupabasePublicConfig();
+  if (!config) return null;
+
+  let response = NextResponse.next({ request });
+  const client = createServerClient(config.url, config.publishableKey, {
+    cookieOptions: { name: cookieName, path: "/", sameSite: "lax", secure: request.nextUrl.protocol === "https:" },
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet, headers) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        Object.entries(headers ?? {}).forEach(([name, value]) => response.headers.set(name, value));
+        onResponse(response);
+      },
+    },
+  });
+  onResponse(response);
+  return client;
+}
+
+function isUserProtectedPath(pathname: string) {
+  return pathname === "/overview"
+    || pathname.startsWith("/overview/")
+    || pathname === "/dashboard"
+    || pathname.startsWith("/dashboard/")
+    || pathname === "/workspace"
+    || pathname.startsWith("/workspace/")
+    || pathname === "/workspaces"
+    || pathname.startsWith("/workspaces/")
+    || pathname === "/profile"
+    || pathname.startsWith("/profile/")
+    || pathname === "/account"
+    || pathname.startsWith("/account/")
+    || pathname === "/notifications"
+    || pathname.startsWith("/notifications/")
+    || pathname === "/workspace-invitations/accept";
+}
+
+function canonicalUserPath(pathname: string, search: string) {
+  if (pathname === "/dashboard") return `/overview${search}`;
+  if (pathname === "/workspaces") return `/workspace${search}`;
+  if (pathname.startsWith("/workspaces/")) return `/workspace/${pathname.slice("/workspaces/".length)}${search}`;
+  if (pathname === "/account/profile") return `/profile${search}`;
+  return null;
+}
+
+export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const search = request.nextUrl.search;
+  const canonical = canonicalUserPath(pathname, search);
+  if (canonical) return NextResponse.redirect(new URL(canonical, request.url), 308);
+
+  const adminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const adminLoginRoute = pathname === "/admin/login";
+  const userProtectedRoute = isUserProtectedPath(pathname);
+  const config = getSupabasePublicConfig();
+  if (!config) {
+    // Fail closed for private routes even when environment configuration is missing.
+    if (adminRoute && !adminLoginRoute) {
+      return NextResponse.redirect(new URL("/admin/login?status=setup", request.url));
+    }
+    if (userProtectedRoute) {
+      return NextResponse.redirect(new URL("/login?status=setup", request.url));
+    }
+    return NextResponse.next({ request });
+  }
+
+  let response = NextResponse.next({ request });
+
+  if (adminRoute) {
+    const adminClient = createPortalClient(request, ADMIN_AUTH_COOKIE, (value) => { response = value; });
+    if (!adminClient) return NextResponse.next({ request });
+
+    try {
+      const { data: { user }, error } = await adminClient.auth.getUser();
+      if (adminLoginRoute) {
+        if (!error && user) {
+          const { data: allowed, error: roleError } = await adminClient.rpc("current_user_is_platform_admin");
+          if (!roleError && allowed === true) return nextWithCookies(request, response, "/admin");
+          await adminClient.auth.signOut({ scope: "local" });
+        }
+        return response;
+      }
+
+      if (error || !user) {
+        const next = `${pathname}${search}`;
+        return nextWithCookies(request, response, `/admin/login?next=${encodeURIComponent(next)}`);
+      }
+
+      const { data: allowed, error: roleError } = await adminClient.rpc("current_user_is_platform_admin");
+      if (roleError || allowed !== true) {
+        await adminClient.auth.signOut({ scope: "local" });
+        return nextWithCookies(request, response, "/admin/login?status=denied");
+      }
+      return response;
+    } catch {
+      return nextWithCookies(request, response, "/admin/login?status=auth-unavailable");
+    }
+  }
+
+  if (userProtectedRoute) {
+    const userClient = createPortalClient(request, USER_AUTH_COOKIE, (value) => { response = value; });
+    if (!userClient) return NextResponse.redirect(new URL("/login?status=setup", request.url));
+
+    try {
+      const { data: { user }, error } = await userClient.auth.getUser();
+      if (error || !user) {
+        const next = `${pathname}${search}`;
+        return nextWithCookies(request, response, `/login?next=${encodeURIComponent(next)}`);
+      }
+
+      const { data: isPlatformAdmin, error: roleError } = await userClient.rpc("current_user_is_platform_admin");
+      if (roleError) {
+        await userClient.auth.signOut({ scope: "local" });
+        return nextWithCookies(request, response, "/login?status=auth-unavailable");
+      }
+      if (isPlatformAdmin === true) {
+        await userClient.auth.signOut({ scope: "local" });
+        return nextWithCookies(request, response, "/admin/login?status=user-portal-denied");
+      }
+      return response;
+    } catch {
+      return nextWithCookies(request, response, "/login?status=auth-unavailable");
+    }
+  }
+
+  // Refresh the independent User Portal cookie on public/auth pages without reading the Admin cookie.
+  const userClient = createPortalClient(request, USER_AUTH_COOKIE, (value) => { response = value; });
+  if (userClient) {
+    try {
+      await userClient.auth.getClaims();
+    } catch {
+      // Public routes remain available when Supabase Auth is offline.
+    }
+  }
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+};
+
+
+==============================================================================
+scripts/auth-isolation-e2e.cjs
+==============================================================================
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
+const { spawn, spawnSync } = require('node:child_process');
+
+const ROOT = process.cwd();
+const API_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
+const APP_PORT_FALLBACK = 3199;
+const APP_URL_CANDIDATES = ['http://127.0.0.1:3000'];
+const PROFILE_MARKER = 'E2E-STALE-PROFILE-SHOULD-NOT-SAVE';
+
+// Watchdog toi da 5 phut de tranh treo vo han
+const GLOBAL_TIMEOUT_MS = 5 * 60 * 1000;
+const watchdog = setTimeout(() => {
+  process.stderr.write('\nE2E FATAL: Timeout toan cuc (5 phut) da het. Cuong che dung.\n');
+  process.exit(1);
+}, GLOBAL_TIMEOUT_MS);
+
+function fail(message) {
+  throw new Error(message);
+}
+
+function parseDotEnv(text) {
+  const values = {};
+  for (const rawLine of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const match = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!match) continue;
+    let value = match[2].trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    } else {
+      value = value.replace(/\s+#.*$/, '').trim();
+    }
+    values[match[1]] = value;
+  }
+  return values;
+}
+
+function getLocalSupabaseConfig() {
+  const command = process.platform === 'win32' ? 'cmd.exe' : 'sh';
+  const args = process.platform === 'win32'
+    ? ['/d', '/s', '/c', 'npx supabase status -o env']
+    : ['-lc', 'npx supabase status -o env'];
+  const result = spawnSync(command, args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    windowsHide: true,
+    maxBuffer: 4 * 1024 * 1024,
+  });
+
+  if (result.error) fail(`Khong doc duoc trang thai Supabase Local: ${result.error.message}`);
+  if (result.status !== 0) {
+    fail(`Khong lay duoc cau hinh Supabase Local (exit ${result.status}). Kiem tra stack Local va chay lai lenh.`);
+  }
+
+  const lines = `${result.stdout || ''}\n${result.stderr || ''}`.split(/\r?\n/);
+  const env = {};
+  for (const line of lines) {
+    const match = line.match(/^\s*([A-Z][A-Z0-9_]*)=(.*)\s*$/);
+    if (!match) continue;
+    let value = match[2].trim();
+    if (value.startsWith('"') && value.endsWith('"')) {
+      try { value = JSON.parse(value); } catch { value = value.slice(1, -1); }
+    } else if (value.startsWith("'") && value.endsWith("'")) {
+      value = value.slice(1, -1);
+    }
+    env[match[1]] = value;
+  }
+
+  const apiUrl = env.API_URL;
+  const serviceRoleKey = env.SERVICE_ROLE_KEY;
+  if (!apiUrl || !serviceRoleKey) {
+    fail('Supabase CLI khong xuat du API_URL va SERVICE_ROLE_KEY tu `supabase status -o env`. Khong dung key thay the hoac key Hosted.');
+  }
+
+  const parsedApi = new URL(apiUrl);
+  if (parsedApi.protocol !== 'http:' || !API_HOSTS.has(parsedApi.hostname) || parsedApi.port !== '54321') {
+    fail(`Tu choi chay E2E: API Supabase khong phai loopback Local (nhan ${parsedApi.origin}).`);
+  }
+
+  const envPath = path.join(ROOT, '.env.local');
+  if (!fs.existsSync(envPath)) fail('Khong tim thay .env.local de xac minh frontend dang tro vao Supabase Local.');
+  const appEnv = parseDotEnv(fs.readFileSync(envPath, 'utf8'));
+  const publicUrl = appEnv.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!publicUrl) fail('Khong tim thay NEXT_PUBLIC_SUPABASE_URL trong .env.local hoac process environment.');
+  const parsedPublic = new URL(publicUrl);
+  if (!API_HOSTS.has(parsedPublic.hostname) || parsedPublic.origin !== parsedApi.origin) {
+    fail(`Tu choi chay E2E: frontend URL (${parsedPublic.origin}) khong trung Supabase Local (${parsedApi.origin}).`);
+  }
+
+  return { apiUrl: parsedApi.origin, serviceRoleKey };
+}
+
+async function verifyApp(url) {
+  try {
+    const response = await fetch(`${url}/login`, { redirect: 'manual' });
+    if (response.status !== 200) return false;
+    const html = await response.text();
+    return html.includes('name="email"') && html.includes('name="password"');
+  } catch {
+    return false;
+  }
+}
+
+async function waitForApp(url, child, timeoutMs = 90000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    if (child && child.exitCode !== null) {
+      fail(`Next.js dev server thoat som (code ${child.exitCode}). Xem log: ${path.join(os.tmpdir(), 'obsidian-network-auth-e2e-next.log')}`);
+    }
+    if (await verifyApp(url)) return;
+    await new Promise(resolve => setTimeout(resolve, 750));
+  }
+  fail(`Ung dung khong san sang tai ${url} sau ${timeoutMs / 1000}s. Xem log Next.js trong thu muc TEMP.`);
+}
+
+async function selectAppBaseUrl() {
+  if (process.env.E2E_BASE_URL) {
+    const url = new URL(process.env.E2E_BASE_URL);
+    if (url.protocol !== 'http:' || !API_HOSTS.has(url.hostname)) {
+      fail('E2E_BASE_URL chi duoc phep la HTTP loopback.');
+    }
+    if (!(await verifyApp(url.origin))) fail(`E2E_BASE_URL khong tro den Obsidian Network dang chay: ${url.origin}`);
+    return { url: url.origin, child: null };
+  }
+
+  for (const candidate of APP_URL_CANDIDATES) {
+    if (await verifyApp(candidate)) return { url: candidate, child: null };
+  }
+
+  const port = APP_PORT_FALLBACK;
+  const url = `http://127.0.0.1:${port}`;
+  const nextBin = path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next');
+  if (!fs.existsSync(nextBin)) fail(`Khong tim thay Next.js CLI: ${nextBin}`);
+
+  const logPath = path.join(os.tmpdir(), 'obsidian-network-auth-e2e-next.log');
+  const logFd = fs.openSync(logPath, 'a');
+  const child = spawn(process.execPath, [nextBin, 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
+    cwd: ROOT,
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+    stdio: ['ignore', logFd, logFd],
+    windowsHide: true,
+  });
+  fs.closeSync(logFd);
+  await waitForApp(url, child);
+  return { url, child, logPath };
+}
+
+async function fetchJson(url, options = {}) {
+  const response = await fetch(url, options);
+  const raw = await response.text();
+  let data = null;
+  if (raw) {
+    try { data = JSON.parse(raw); } catch { data = { raw: raw.slice(0, 1000) }; }
+  }
+  if (!response.ok) {
+    const detail = data && (data.msg || data.message || data.error_description || data.error || data.raw);
+    fail(`Local Supabase API tra HTTP ${response.status}: ${detail || 'khong co chi tiet'}`);
+  }
+  return data;
+}
+
+function authHeaders(serviceRoleKey) {
+  return {
+    apikey: serviceRoleKey,
+    Authorization: `Bearer ${serviceRoleKey}`,
+    'Content-Type': 'application/json',
+  };
+}
+
+async function createTestUser(apiUrl, serviceRoleKey, label) {
+  const unique = `${Date.now()}-${crypto.randomBytes(5).toString('hex')}`;
+  const email = `obsidian-e2e-${label.toLowerCase()}-${unique}@example.test`;
+  const password = `E2eLocal-${crypto.randomBytes(18).toString('hex')}Z7`;
+  const data = await fetchJson(`${apiUrl}/auth/v1/admin/users`, {
+    method: 'POST',
+    headers: authHeaders(serviceRoleKey),
+    body: JSON.stringify({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { display_name: `E2E User ${label}` },
+    }),
+  });
+  const user = data && (data.user || data);
+  if (!user || !user.id) fail(`Auth Admin API khong tra ID cho tai khoan E2E ${label}.`);
+  return { id: user.id, email, password, expectedName: `E2E User ${label}` };
+}
+
+async function restRows(apiUrl, serviceRoleKey, table, params) {
+  const url = new URL(`${apiUrl}/rest/v1/${table}`);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  return fetchJson(url, { headers: authHeaders(serviceRoleKey) });
+}
+
+async function getProfile(apiUrl, serviceRoleKey, userId) {
+  const rows = await restRows(apiUrl, serviceRoleKey, 'profiles', {
+    select: 'id,display_name',
+    id: `eq.${userId}`,
+  });
+  return Array.isArray(rows) ? rows[0] || null : null;
+}
+
+async function getDeletionRequests(apiUrl, serviceRoleKey, userId) {
+  const rows = await restRows(apiUrl, serviceRoleKey, 'account_deletion_requests', {
+    select: 'id,user_id,status',
+    user_id: `eq.${userId}`,
+  });
+  return Array.isArray(rows) ? rows : [];
+}
+
+async function cleanupTestUsers(apiUrl, serviceRoleKey, users) {
+  const ids = users.filter(Boolean).map(user => user.id);
+  if (!ids.length) return [];
+  const issues = [];
+
+  try {
+    const url = new URL(`${apiUrl}/rest/v1/account_deletion_requests`);
+    url.searchParams.set('user_id', `in.(${ids.join(',')})`);
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: { ...authHeaders(serviceRoleKey), Prefer: 'return=minimal' },
+    });
+    if (!response.ok) issues.push(`Khong don duoc deletion requests test (HTTP ${response.status}).`);
+  } catch (error) {
+    issues.push(`Khong don duoc deletion requests test: ${error.message}`);
+  }
+
+  for (const user of users.filter(Boolean)) {
+    try {
+      const response = await fetch(`${apiUrl}/auth/v1/admin/users/${encodeURIComponent(user.id)}`, {
+        method: 'DELETE',
+        headers: authHeaders(serviceRoleKey),
+      });
+      if (!response.ok && response.status !== 404) {
+        issues.push(`Khong xoa duoc user E2E ${user.id} (HTTP ${response.status}).`);
+      }
+    } catch (error) {
+      issues.push(`Khong xoa duoc user E2E ${user.id}: ${error.message}`);
+    }
+  }
+  return issues;
+}
+
+async function login(page, baseUrl, user) {
+  // Ensure the previous test's user session is cleared before switching accounts.
+  await page.goto(`${baseUrl}/account/profile`, { waitUntil: 'domcontentloaded' });
+  const currentEmail = page.locator('.account-email');
+  let hasSession = false;
+  try {
+    await currentEmail.waitFor({ state: 'visible', timeout: 4000 });
+    hasSession = true;
+  } catch {
+    // An unauthenticated profile route redirects to login; there is no session to clear.
+  }
+
+  if (hasSession) {
+    const signOutButton = page.locator('form:has(button.button--outline[type="submit"]) button[type="submit"]');
+    await signOutButton.waitFor({ state: 'visible', timeout: 10000 });
+    await signOutButton.click();
+    await page.waitForURL(url => url.pathname === '/', { timeout: 20000 });
+  }
+
+  await page.goto(`${baseUrl}/login`, { waitUntil: 'domcontentloaded' });
+  const emailInput = page.locator('input[name="email"]');
+  const passwordInput = page.locator('input[name="password"]');
+  await emailInput.waitFor({ state: 'visible', timeout: 15000 });
+  await emailInput.fill(user.email);
+  await passwordInput.fill(user.password);
+  await page.locator('form.auth-form button[type="submit"]').click();
+  await page.waitForURL(url => url.pathname === '/workspaces', { timeout: 25000 });
+  await page.goto(`${baseUrl}/account/profile`, { waitUntil: 'domcontentloaded' });
+  await page.locator('.account-email').waitFor({ state: 'visible', timeout: 15000 });
+  const identityText = await page.locator('.account-email').innerText();
+  if (!identityText.includes(user.email)) {
+    fail(`Ung dung khong hien thi dung email cua tai khoan E2E ${user.expectedName}.`);
+  }
+}
+
+async function expectSessionChanged(page, expectedPath) {
+  await page.waitForURL(url => url.pathname === expectedPath && url.searchParams.get('status') === 'session-changed', {
+    timeout: 20000,
+  });
+  await page.locator('.auth-feedback--error[role="alert"]').waitFor({ state: 'visible', timeout: 10000 });
+}
+
+async function main() {
+  const playwrightModule = process.env.E2E_PLAYWRIGHT_MODULE_PATH;
+  if (!playwrightModule) fail('Thieu E2E_PLAYWRIGHT_MODULE_PATH. Hay chay bang file PowerShell di kem.');
+  const { chromium } = require(playwrightModule);
+
+  const { apiUrl, serviceRoleKey } = getLocalSupabaseConfig();
+  const app = await selectAppBaseUrl();
+  const users = [];
+  let browser;
+  let context;
+  const results = [];
+  let cleanupIssues = [];
+  
+  let fatalError = false;
+  let test1Passed = false;
+  let test2Passed = false;
+  let test3Passed = false;
+
+  const record = async (name, action) => {
+    process.stdout.write(`\n===== ${name} =====\n`);
+    try {
+      await action();
+      results.push({ name, status: 'PASS' });
+      process.stdout.write(`PASS: ${name}\n`);
+      return true;
+    } catch (error) {
+      results.push({ name, status: 'FAIL', error: error.message });
+      process.stdout.write(`FAIL: ${name}\n${error.stack || error.message}\n`);
+      return false;
+    }
+  };
+
+  try {
+    process.stdout.write(`Supabase target: ${apiUrl} (LOCAL ONLY)\n`);
+    process.stdout.write(`App target: ${app.url}\n`);
+    process.stdout.write('Tao hai tai khoan thu nghiem tam thoi; mat khau khong duoc in ra man hinh.\n');
+
+    users.push(await createTestUser(apiUrl, serviceRoleKey, 'A'));
+    process.stdout.write(`User A created: ${users[0].id}\n`);
+    users.push(await createTestUser(apiUrl, serviceRoleKey, 'B'));
+    process.stdout.write(`User B created: ${users[1].id}\n`);
+    
+    const [userA, userB] = users;
+
+    const initialA = await getProfile(apiUrl, serviceRoleKey, userA.id);
+    const initialB = await getProfile(apiUrl, serviceRoleKey, userB.id);
+    if (!initialA || !initialB) fail('Khong tao duoc profile tuong ung cho hai tai khoan kiem thu.');
+    userA.expectedName = initialA.display_name;
+    userB.expectedName = initialB.display_name;
+
+    process.stdout.write('Dang khoi chay Chromium...\n');
+    browser = await chromium.launch({ headless: true });
+    context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const pageA = await context.newPage();
+    const pageB = await context.newPage();
+    process.stdout.write('Browser launched. Bat dau chay 3 test.\n');
+
+    test1Passed = await record('A cannot update profile through a stale form after B signs in', async () => {
+      await login(pageA, app.url, userA);
+      await pageA.goto(`${app.url}/account/profile`, { waitUntil: 'domcontentloaded' });
+      const form = pageA.locator('form.account-profile-form');
+      const expectedId = await form.locator('input[name="expected_user_id"]').inputValue();
+      if (expectedId !== userA.id) fail('Bieu mau ho so khong mang ID cua A tai thoi diem render.');
+      await form.locator('input[name="display_name"]').fill(PROFILE_MARKER);
+
+      await login(pageB, app.url, userB);
+      const retainedId = await form.locator('input[name="expected_user_id"]').inputValue();
+      if (retainedId !== userA.id) fail('Tab A khong con giu form cu; khong tai hien duoc stale-form scenario.');
+
+      await form.locator('button[type="submit"]').click();
+      await expectSessionChanged(pageA, '/account/profile');
+      const refreshedEmail = await pageA.locator('.account-email').innerText();
+      if (!refreshedEmail.includes(userB.email)) fail('Sau khi tu choi form cu, trang khong hien thi dung User B.');
+
+      const currentA = await getProfile(apiUrl, serviceRoleKey, userA.id);
+      const currentB = await getProfile(apiUrl, serviceRoleKey, userB.id);
+      if (currentA.display_name !== userA.expectedName) fail('Profile A da bi thay doi ngoai y muon.');
+      if (currentB.display_name !== userB.expectedName) fail('Profile B bi cap nhat boi bieu mau cu cua A.');
+    });
+
+    test2Passed = await record('A cannot create a deletion request for B through a stale form', async () => {
+      await login(pageA, app.url, userA);
+      await pageA.goto(`${app.url}/account/deletion-request`, { waitUntil: 'domcontentloaded' });
+      const form = pageA.locator('form.deletion-request-form');
+      await form.waitFor({ state: 'visible', timeout: 15000 });
+      const expectedId = await form.locator('input[name="expected_user_id"]').inputValue();
+      if (expectedId !== userA.id) fail('Bieu mau xoa khong mang ID cua A tai thoi diem render.');
+
+      await login(pageB, app.url, userB);
+      const retainedId = await form.locator('input[name="expected_user_id"]').inputValue();
+      if (retainedId !== userA.id) fail('Tab A khong con giu deletion form cu.');
+
+      await form.locator('input[name="confirm_request"]').check();
+      await form.locator('button[type="submit"]').click();
+      await expectSessionChanged(pageA, '/account/deletion-request');
+
+      const requestsA = await getDeletionRequests(apiUrl, serviceRoleKey, userA.id);
+      const requestsB = await getDeletionRequests(apiUrl, serviceRoleKey, userB.id);
+      if (requestsA.length !== 0) fail('Da tao yeu cau xoa ngoai y muon cho A.');
+      if (requestsB.length !== 0) fail('Bieu mau cu cua A da tao yeu cau xoa duoi ID cua B.');
+    });
+
+    test3Passed = await record('A cannot sign out B through a stale sign-out form', async () => {
+      await login(pageA, app.url, userA);
+      await pageA.goto(`${app.url}/account/profile`, { waitUntil: 'domcontentloaded' });
+      const signOutButton = pageA.locator('form:has(button.button--outline[type="submit"]) button[type="submit"]');
+      const signOutForm = signOutButton.locator('xpath=ancestor::form');
+      const expectedId = await signOutForm.locator('input[name="expected_user_id"]').inputValue();
+      if (expectedId !== userA.id) fail('Bieu mau dang xuat khong mang ID cua A tai thoi diem render.');
+
+      await login(pageB, app.url, userB);
+      const retainedId = await signOutForm.locator('input[name="expected_user_id"]').inputValue();
+      if (retainedId !== userA.id) fail('Tab A khong con giu sign-out form cu.');
+
+      await signOutButton.click();
+      await expectSessionChanged(pageA, '/account/profile');
+      const refreshedEmail = await pageA.locator('.account-email').innerText();
+      if (!refreshedEmail.includes(userB.email)) fail('Trang sau khi tu choi dang xuat khong con phien B.');
+
+      await pageB.goto(`${app.url}/account/profile`, { waitUntil: 'domcontentloaded' });
+      await pageB.locator('.account-email').waitFor({ state: 'visible', timeout: 15000 });
+      const secondTabEmail = await pageB.locator('.account-email').innerText();
+      if (!secondTabEmail.includes(userB.email)) fail('Phien User B khong con hoat dong o tab thu hai.');
+    });
+
+  } catch (error) {
+    fatalError = true;
+    process.stderr.write(`\nE2E FATAL (Setup): ${error.stack || error.message}\n`);
+  } finally {
+    clearTimeout(watchdog);
+    
+    if (context) {
+      try { await context.close(); } catch {}
+    }
+    if (browser) {
+      try { await browser.close(); } catch {}
+    }
+    cleanupIssues = await cleanupTestUsers(apiUrl, serviceRoleKey, users);
+    if (app.child && app.child.exitCode === null) {
+      if (process.platform === 'win32') {
+        spawnSync('taskkill.exe', ['/pid', String(app.child.pid), '/t', '/f'], { windowsHide: true });
+      } else {
+        app.child.kill('SIGTERM');
+      }
+    }
+  }
+
+  process.stdout.write('\n===== CLEANUP =====\n');
+  let cleanupPassed = false;
+  if (cleanupIssues.length) {
+    for (const issue of cleanupIssues) process.stdout.write(`WARNING: ${issue}\n`);
+    results.push({ name: 'Temporary test-user cleanup', status: 'FAIL', error: cleanupIssues.join(' ') });
+  } else {
+    process.stdout.write('PASS: Temporary test users and test deletion requests removed from Supabase Local.\n');
+    results.push({ name: 'Temporary test-user cleanup', status: 'PASS' });
+    cleanupPassed = true;
+  }
+
+  process.stdout.write('\n===== E2E SUMMARY =====\n');
+  for (const result of results) {
+    process.stdout.write(`${result.status}: ${result.name}${result.error ? ` — ${result.error}` : ''}\n`);
+  }
+  
+  const passed = results.filter(result => result.status === 'PASS').length;
+  const failed = results.filter(result => result.status === 'FAIL').length;
+  process.stdout.write(`\nTOTAL: ${passed} PASS, ${failed} FAIL\n`);
+
+  if (test1Passed && test2Passed && test3Passed && cleanupPassed && !fatalError) {
+    process.stdout.write('\nE2E RESULT: ALL PASS\n');
+    process.exitCode = 0;
+  } else {
+    process.stdout.write('\nE2E RESULT: FAIL\n');
+    process.exitCode = 1;
+  }
+}
+
+main().catch(error => {
+  process.stderr.write(`E2E FATAL: ${error.stack || error.message}\n`);
+  process.exitCode = 1;
+});
+
+==============================================================================
+src\app\api\admin\auth\login\route.ts
+==============================================================================
+import { NextResponse } from "next/server";
+import { createSupabaseAdminServerClient } from "@/lib/supabase/server";
+
+const json = (body: Record<string, unknown>, status: number) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+  if (!body || typeof body !== "object") return json({ error: "Email and password are required." }, 400);
+  const email = typeof (body as {email?:unknown}).email === "string" ? (body as {email:string}).email.trim().toLowerCase() : "";
+  const password = typeof (body as {password?:unknown}).password === "string" ? (body as {password:string}).password : "";
+  if (!email || !password || email.length > 254 || password.length > 1024) return json({ error: "Email and password are required." }, 400);
+
+  const supabase = await createSupabaseAdminServerClient();
+  if (!supabase) return json({ error: "Authentication service unavailable." }, 503);
+  await supabase.auth.signOut({ scope: "local" });
+
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return json({ error: "Email or password is incorrect." }, 401);
+
+  const { data: isAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+  if (roleError) {
+    await supabase.auth.signOut({ scope: "local" });
+    return json({ error: "Could not verify Admin Portal role." }, 503);
+  }
+  if (isAdmin !== true) {
+    await supabase.auth.signOut({ scope: "local" });
+    return json({ error: "This account is not a Platform Admin." }, 403);
+  }
+  const { data: { user } } = await supabase.auth.getUser();
+  return json({ user: user ? { id: user.id, email: user.email } : null, portal: "admin" }, 200);
+}
+
+
+==============================================================================
+src\app\api\admin\auth\logout\route.ts
+==============================================================================
+import { NextResponse } from "next/server";
+import { createSupabaseAdminServerClient } from "@/lib/supabase/server";
+
+export async function POST() {
+  const supabase = await createSupabaseAdminServerClient();
+  if (supabase) await supabase.auth.signOut({ scope: "local" });
+  return NextResponse.json({ ok: true, portal: "admin" }, { headers: { "Cache-Control": "no-store" } });
+}
+
+
+==============================================================================
+src\app\api\admin\auth\me\route.ts
+==============================================================================
+import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/auth/portal-route-guards";
+
+export async function GET() {
+  const result = await requireAdmin();
+  if ("response" in result) return result.response;
+  return NextResponse.json(
+    { user: { id: result.user.id, email: result.user.email }, portal: "admin" },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+
+==============================================================================
+src\app\api\auth\login\route.ts
+==============================================================================
+import { NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+const json = (body: Record<string, unknown>, status: number) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+  if (!body || typeof body !== "object") return json({ error: "Email and password are required." }, 400);
+  const email = typeof (body as {email?:unknown}).email === "string" ? (body as {email:string}).email.trim().toLowerCase() : "";
+  const password = typeof (body as {password?:unknown}).password === "string" ? (body as {password:string}).password : "";
+  if (!email || !password || email.length > 254 || password.length > 1024) return json({ error: "Email and password are required." }, 400);
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return json({ error: "Authentication service unavailable." }, 503);
+  await supabase.auth.signOut({ scope: "local" });
+
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return json({ error: "Email or password is incorrect." }, 401);
+
+  const { data: isAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+  if (roleError) {
+    await supabase.auth.signOut({ scope: "local" });
+    return json({ error: "Could not verify account role." }, 503);
+  }
+  if (isAdmin === true) {
+    await supabase.auth.signOut({ scope: "local" });
+    return json({ error: "Platform Admin accounts must sign in at /admin/login." }, 403);
+  }
+  const { data: { user } } = await supabase.auth.getUser();
+  return json({ user: user ? { id: user.id, email: user.email } : null, portal: "user" }, 200);
+}
+
+
+==============================================================================
+src\app\api\auth\logout\route.ts
+==============================================================================
+import { NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export async function POST() {
+  const supabase = await createSupabaseServerClient();
+  if (supabase) await supabase.auth.signOut({ scope: "local" });
+  return NextResponse.json({ ok: true, portal: "user" }, { headers: { "Cache-Control": "no-store" } });
+}
+
+
+==============================================================================
+src\app\api\auth\me\route.ts
+==============================================================================
+import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth/portal-route-guards";
+
+export async function GET() {
+  const result = await requireUser();
+  if ("response" in result) return result.response;
+  return NextResponse.json(
+    { user: { id: result.user.id, email: result.user.email }, portal: "user" },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+
+==============================================================================
+src/components/auth/auth-form.tsx
+==============================================================================
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { authLink, DEFAULT_RETURN_PATH } from "@/lib/auth/return-path";
+import { isLocalSupabase } from "@/lib/supabase/local";
+import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
+
+type AuthMode = "login" | "register" | "forgot-password" | "reset-password" | "verify-email";
+type Feedback = { kind: "success" | "error" | "info"; text: string } | null;
+
+// Địa chỉ mà email xác minh đưa người dùng tới. Luôn gắn `next` để mẫu email có thể nối `&token_hash=...`
+// vào {{ .RedirectTo }}. Chỉ mang theo đường dẫn không có query/hash: token lời mời không nên đi qua
+// email xác minh hay log Auth; trường hợp đó người dùng mở lại liên kết trong email lời mời.
+function authConfirmUrl(returnTo: string): string {
+  const confirm = new URL("/auth/confirm", window.location.origin);
+  const next = returnTo.includes("?") || returnTo.includes("#") ? DEFAULT_RETURN_PATH : returnTo;
+  confirm.searchParams.set("next", next);
+  return confirm.toString();
+}
+
+function passwordIsStrong(password: string): boolean {
+  return password.length >= 10 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password);
+}
+
+const RECOVERY_MARKER_KEY = "obsidian:password-recovery-user";
+
+function clearRecoveryMarker() {
+  try {
+    window.sessionStorage.removeItem(RECOVERY_MARKER_KEY);
+  } catch {
+    // Storage may be unavailable; recovery event remains the primary signal.
+  }
+}
+
+export function AuthForm({
+  mode,
+  returnTo = "/overview",
+}: {
+  mode: AuthMode;
+  returnTo?: string;
+}) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+  const [recoveryReady, setRecoveryReady] = useState(mode !== "reset-password");
+
+  useEffect(() => {
+    if (mode !== "reset-password") return;
+
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+
+    let recoveryEventReceived = false;
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session?.user?.id) {
+        recoveryEventReceived = true;
+
+        try {
+          window.sessionStorage.setItem(RECOVERY_MARKER_KEY, session.user.id);
+        } catch {
+          // The current recovery event still enables this mounted form.
+        }
+
+        setRecoveryReady(true);
+        return;
+      }
+
+      if (event === "INITIAL_SESSION") {
+        try {
+          const storedUserId = window.sessionStorage.getItem(RECOVERY_MARKER_KEY);
+          const isSameRecoveryUser = Boolean(
+            session?.user?.id && storedUserId === session.user.id
+          );
+
+          setRecoveryReady(isSameRecoveryUser);
+
+          if (!isSameRecoveryUser) clearRecoveryMarker();
+        } catch {
+          setRecoveryReady(false);
+        }
+
+        return;
+      }
+
+      if (event === "SIGNED_IN" && recoveryEventReceived) return;
+
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        clearRecoveryMarker();
+        setRecoveryReady(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [mode]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFeedback(null);
+
+    if (mode === "reset-password" && !recoveryReady) {
+      setFeedback({
+        kind: "error",
+        text: "Chưa xác nhận được phiên khôi phục mật khẩu. Hãy mở trực tiếp liên kết mới nhất trong email.",
+      });
+      return;
+    }
+
+    if (!isSupabaseConfigured()) {
+      setFeedback({ kind: "error", text: "Supabase Local chưa được cấu hình. Hãy kiểm tra .env.local." });
+      return;
+    }
+
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim().toLowerCase();
+    const password = String(form.get("password") ?? "");
+    const displayNameValue = form.get("display_name");
+    const displayName = typeof displayNameValue === "string" ? displayNameValue.trim() : "";
+    const confirmation = String(form.get("password_confirmation") ?? "");
+
+    if ((mode === "register" || mode === "reset-password") && !passwordIsStrong(password)) {
+      setFeedback({
+        kind: "error",
+        text: "Mật khẩu cần ít nhất 10 ký tự, gồm chữ thường, chữ hoa và chữ số.",
+      });
+      return;
+    }
+
+    if ((mode === "register" || mode === "reset-password") && password !== confirmation) {
+      setFeedback({ kind: "error", text: "Mật khẩu xác nhận chưa khớp." });
+      return;
+    }
+
+    if (mode === "register" && (!displayName || Array.from(displayName).length > 80)) {
+      setFeedback({ kind: "error", text: "Tên hiển thị phải có từ 1 đến 80 ký tự." });
+      return;
+    }
+
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      setFeedback({ kind: "error", text: "Không thể khởi tạo kết nối Supabase. Kiểm tra .env.local." });
+      return;
+    }
+
+    // Chỉ nhắc Mailpit khi chạy Supabase local; với project trên mạng, email đến thẳng hộp thư.
+    const localMail = isLocalSupabase();
+
+    setPending(true);
+    try {
+      if (mode === "login") {
+        clearRecoveryMarker();
+
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          setFeedback({ kind: "error", text: "Email hoặc mật khẩu không đúng, hoặc email chưa được xác minh." });
+          return;
+        }
+        const { data: platformAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+        if (roleError) {
+          await supabase.auth.signOut({ scope: "local" });
+          setFeedback({ kind: "error", text: "Không thể xác minh vai trò tài khoản. Vui lòng thử lại." });
+          return;
+        }
+        if (platformAdmin === true) {
+          await supabase.auth.signOut({ scope: "local" });
+          setFeedback({ kind: "error", text: "Đây là tài khoản quản trị. Vui lòng đăng nhập tại /admin/login." });
+          return;
+        }
+        router.replace(returnTo);
+        router.refresh();
+        return;
+      }
+
+      if (mode === "register") {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { display_name: displayName },
+            emailRedirectTo: authConfirmUrl(returnTo),
+          },
+        });
+        if (error) {
+          setFeedback({ kind: "error", text: "Không thể gửi yêu cầu đăng ký. Hãy kiểm tra thông tin và thử lại." });
+          return;
+        }
+        if (data.session) {
+          router.replace(returnTo);
+          router.refresh();
+          return;
+        }
+        setFeedback({
+          kind: "success",
+          text: localMail
+            ? "Yêu cầu đăng ký đã được tiếp nhận. Nếu email có thể đăng ký, thư xác minh sẽ được gửi; với Supabase Local, hãy kiểm tra Mailpit."
+            : "Yêu cầu đăng ký đã được tiếp nhận. Nếu email có thể đăng ký, thư xác minh sẽ được gửi tới hộp thư của bạn. Hãy kiểm tra cả mục Spam.",
+        });
+        return;
+      }
+
+      if (mode === "verify-email") {
+        const { error } = await supabase.auth.resend({
+          type: "signup",
+          email,
+          options: { emailRedirectTo: authConfirmUrl(returnTo) },
+        });
+        setFeedback({
+          kind: error ? "info" : "success",
+          text: error
+            ? "Chưa thể gửi lại email lúc này. Vui lòng thử lại sau."
+            : localMail
+              ? "Nếu email cần xác minh, hướng dẫn mới sẽ được gửi. Hãy kiểm tra Mailpit khi dùng Supabase Local."
+              : "Nếu email cần xác minh, hướng dẫn mới sẽ được gửi tới hộp thư của bạn. Hãy kiểm tra cả mục Spam.",
+        });
+        return;
+      }
+
+      if (mode === "forgot-password") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: new URL("/reset-password", window.location.origin).toString(),
+        });
+        setFeedback({
+          kind: error ? "info" : "success",
+          text: error
+            ? "Chưa thể gửi yêu cầu lúc này. Vui lòng thử lại sau."
+            : localMail
+              ? "Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu sẽ được gửi đến email. Hãy kiểm tra Mailpit khi dùng Supabase Local."
+              : "Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu sẽ được gửi tới hộp thư của bạn. Hãy kiểm tra cả mục Spam.",
+        });
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        setFeedback({
+          kind: "error",
+          text: "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu một email mới.",
+        });
+        return;
+      }
+      clearRecoveryMarker();
+      router.replace("/account/profile?password=updated");
+      router.refresh();
+    } catch {
+      setFeedback({ kind: "error", text: "Dịch vụ xác thực tạm thời không phản hồi. Vui lòng thử lại." });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (!isSupabaseConfigured()) return <SupabaseSetupNotice />;
+
+  return (
+    <div className="auth-form-wrap">
+      {mode === "reset-password" && !recoveryReady ? (
+        <div className="auth-notice" role="status">
+          <strong>Chưa phát hiện phiên khôi phục mật khẩu.</strong>
+          <span>Hãy mở trực tiếp liên kết mới nhất trong email khôi phục. Nếu liên kết đã hết hạn, hãy yêu cầu gửi lại.</span>
+          <Link href="/forgot-password">Yêu cầu liên kết mới</Link>
+        </div>
+      ) : (
+      <form className="auth-form" onSubmit={handleSubmit}>
+        {mode === "register" && (
+          <label className="auth-field">
+            <span>Tên hiển thị</span>
+            <input name="display_name" type="text" autoComplete="name" minLength={1} maxLength={160} required />
+          </label>
+        )}
+
+        {mode !== "reset-password" && (
+          <label className="auth-field">
+            <span>Email</span>
+            <input name="email" type="email" autoComplete="email" maxLength={254} required />
+          </label>
+        )}
+
+        {(mode === "login" || mode === "register" || mode === "reset-password") && (
+          <label className="auth-field">
+            <span>{mode === "reset-password" ? "Mật khẩu mới" : "Mật khẩu"}</span>
+            <input
+              name="password"
+              type="password"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              minLength={10}
+              required
+            />
+            {mode !== "login" && <small>Ít nhất 10 ký tự, gồm chữ thường, chữ hoa và chữ số.</small>}
+          </label>
+        )}
+
+        {(mode === "register" || mode === "reset-password") && (
+          <label className="auth-field">
+            <span>Xác nhận mật khẩu</span>
+            <input name="password_confirmation" type="password" autoComplete="new-password" minLength={10} required />
+          </label>
+        )}
+
+        {feedback && (
+          <p className={`auth-feedback auth-feedback--${feedback.kind}`} role="status" aria-live="polite">
+            {feedback.text}
+          </p>
+        )}
+
+        <button className="button button--light auth-submit" type="submit" disabled={pending}>
+          {pending
+            ? "Đang xử lý..."
+            : mode === "login"
+              ? "Đăng nhập"
+              : mode === "register"
+                ? "Tạo tài khoản"
+                : mode === "forgot-password"
+                  ? "Gửi hướng dẫn"
+                  : mode === "verify-email"
+                    ? "Gửi lại email xác minh"
+                    : "Cập nhật mật khẩu"}
+        </button>
+      </form>
+      )}
+
+      <nav className="auth-form-links" aria-label="Liên kết tài khoản">
+        {mode === "login" && (
+          <>
+            <Link href="/forgot-password">Quên mật khẩu?</Link>
+            <span>Chưa có tài khoản? <Link href={authLink("/register", returnTo)}>Đăng ký</Link></span>
+          </>
+        )}
+        {mode === "register" && (
+          <>
+            <span>Đã có tài khoản? <Link href={authLink("/login", returnTo)}>Đăng nhập</Link></span>
+            <Link href="/verify-email">Gửi lại email xác minh</Link>
+          </>
+        )}
+        {mode === "forgot-password" && <Link href="/login">Quay lại đăng nhập</Link>}
+        {mode === "reset-password" && <Link href="/forgot-password">Yêu cầu liên kết mới</Link>}
+        {mode === "verify-email" && <Link href="/login">Quay lại đăng nhập</Link>}
+      </nav>
+    </div>
+  );
+}
+
+
+==============================================================================
+src/components/admin/admin-login-form.tsx
+==============================================================================
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { createSupabaseAdminBrowserClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+
+export function AdminLoginForm({ returnTo = "/admin" }: { returnTo?: string }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    if (!isSupabaseConfigured()) {
+      setError("Chưa cấu hình Supabase. Kiểm tra .env.local.");
+      return;
+    }
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim().toLowerCase();
+    const password = String(form.get("password") ?? "");
+    const supabase = createSupabaseAdminBrowserClient();
+    if (!supabase) {
+      setError("Không thể kết nối dịch vụ xác thực.");
+      return;
+    }
+
+    setPending(true);
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      if (signInError) {
+        setError("Thông tin đăng nhập Admin không hợp lệ.");
+        return;
+      }
+      const { data: allowed, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+      if (roleError || allowed !== true) {
+        await supabase.auth.signOut({ scope: "local" });
+        setError("Tài khoản này không được cấp quyền Admin. Hãy sử dụng User Portal tại /login.");
+        return;
+      }
+      router.replace(returnTo);
+      router.refresh();
+    } catch {
+      setError("Không thể xác minh quyền Admin lúc này. Vui lòng thử lại.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form className="auth-form" onSubmit={submit}>
+      <label className="auth-field">
+        <span>Email quản trị</span>
+        <input name="email" type="email" autoComplete="username" maxLength={254} required />
+      </label>
+      <label className="auth-field">
+        <span>Mật khẩu</span>
+        <input name="password" type="password" autoComplete="current-password" required />
+      </label>
+      {error && <p className="auth-feedback auth-feedback--error" role="alert">{error}</p>}
+      <button className="button button--light auth-submit admin-login-submit" type="submit" disabled={pending}>
+        {pending ? "Đang xác minh..." : "Đăng nhập Admin"}
+      </button>
+    </form>
+  );
+}
+
+
+==============================================================================
+src/app/login/page.tsx
+==============================================================================
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { AuthForm } from "@/components/auth/auth-form";
+import { safeInternalPath } from "@/lib/auth/redirects";
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+
+export const metadata: Metadata = {
+  title: "Đăng nhập",
+  robots: { index: false, follow: false },
+};
+
+type LoginPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+async function LoginContent({ searchParams }: LoginPageProps) {
+  await connection();
+  const params = await searchParams;
+  const nextValue = typeof params.next === "string" ? params.next : undefined;
+  const returnTo = safeInternalPath(nextValue, "/overview");
+
+  if (isSupabaseConfigured()) {
+    let authenticated = false;
+    try {
+      const supabase = await createSupabaseServerClient();
+      if (supabase) {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        authenticated = !error && Boolean(user);
+      }
+    } catch {
+      // Keep the login form available if the local Auth service is temporarily unreachable.
+    }
+    if (authenticated) redirect(returnTo);
+  }
+
+  return (
+    <AuthShell
+      eyebrow="TÀI KHOẢN / ĐĂNG NHẬP"
+      title="Chào mừng trở lại."
+      description="Đăng nhập để tiếp tục đến không gian làm việc của bạn."
+    >
+      <AuthForm mode="login" returnTo={returnTo} />
+    </AuthShell>
+  );
+}
+
+export default function LoginPage(props: LoginPageProps) {
+  return (
+    <Suspense fallback={<AuthShell eyebrow="TÀI KHOẢN / ĐĂNG NHẬP" title="Đang tải đăng nhập." description="Đang chuẩn bị biểu mẫu xác thực an toàn." />}>
+      <LoginContent searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+
+==============================================================================
+src/app/admin/login/page.tsx
+==============================================================================
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AdminLoginForm } from "@/components/admin/admin-login-form";
+import { createSupabaseAdminServerClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+
+export const metadata: Metadata = {
+  title: "Đăng nhập Admin",
+  robots: { index: false, follow: false },
+};
+
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+function safeAdminReturn(value: string | string[] | undefined) {
+  const candidate = Array.isArray(value) ? value[0] : value;
+  if (!candidate || !candidate.startsWith("/admin/") || candidate.startsWith("//") || candidate.startsWith("/admin/login")) return "/admin";
+  return candidate;
+}
+
+export default async function AdminLoginPage({ searchParams }: Props) {
+  await connection();
+  const params = await searchParams;
+  const returnTo = safeAdminReturn(params.next);
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseAdminServerClient();
+    if (supabase) {
+      try {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        if (!error && user) {
+          const { data: allowed, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+          if (!roleError && allowed === true) redirect(returnTo);
+          await supabase.auth.signOut({ scope: "local" });
+        }
+      } catch {
+        // The login form remains available when Auth is temporarily unavailable.
+      }
+    }
+  }
+
+  const message = params.status === "denied"
+    ? "Tài khoản này không có quyền truy cập Admin Portal."
+    : params.status === "user-portal-denied"
+      ? "Phiên User Portal không được phép truy cập khu vực quản trị. Hãy đăng nhập bằng tài khoản Admin."
+      : params.status === "auth-unavailable"
+        ? "Không thể xác minh phiên quản trị. Hãy thử lại."
+        : params["signed-out"] === "1"
+          ? "Bạn đã đăng xuất khỏi Admin Portal."
+          : "";
+
+  return (
+    <main className="auth-page admin-auth-page">
+      <section className="auth-shell admin-auth-shell">
+        <div className="admin-auth-brand" aria-label="OBSIDIAN ADMIN">
+          <span className="admin-auth-emblem">◇</span>
+          <span><strong>OBSIDIAN</strong><small>ADMIN PORTAL</small></span>
+        </div>
+        <span className="eyebrow">RESTRICTED ACCESS / ADMINISTRATORS ONLY</span>
+        <h1 className="auth-title">Không gian quản trị.</h1>
+        <p className="auth-description">Đăng nhập bằng tài khoản Platform Admin. Phiên này độc lập với User Portal.</p>
+        {message && <p className="auth-feedback auth-feedback--error" role="status">{message}</p>}
+        <AdminLoginForm returnTo={returnTo} />
+        <div className="auth-back-link"><Link href="/">← Về trang chủ công khai</Link></div>
+      </section>
+    </main>
+  );
+}
+
+
+==============================================================================
+src/lib/auth/return-path.ts
+==============================================================================
+import { safeInternalPath } from "./redirects";
+
+// Đường dẫn mặc định sau khi đăng nhập/đăng ký khi không có return path hợp lệ.
+export const DEFAULT_RETURN_PATH = "/overview";
+
+// Tạo liên kết giữa các trang xác thực (login <-> register) mà vẫn giữ return path.
+// `returnTo` luôn được kiểm tra lại bằng safeInternalPath; giá trị mặc định thì không cần gắn `next`.
+export function authLink(path: "/login" | "/register", returnTo: string): string {
+  const safe = safeInternalPath(returnTo, DEFAULT_RETURN_PATH);
+  return safe === DEFAULT_RETURN_PATH ? path : `${path}?next=${encodeURIComponent(safe)}`;
+}
+
+
+==============================================================================
+src/lib/auth/redirects.ts
+==============================================================================
+const CALLBACK_DESTINATIONS = new Set([
+  "/verify-email",
+  "/reset-password",
+]);
+
+export function safeInternalPath(
+  candidate: string | null | undefined,
+  fallback = "/overview",
+): string {
+  if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//")) return fallback;
+  if (candidate.includes("\\") || candidate.includes("://")) return fallback;
+
+  try {
+    const base = "https://obsidian-network.invalid";
+    const parsed = new URL(candidate, base);
+    if (parsed.origin !== base || !parsed.pathname.startsWith("/")) return fallback;
+    if (["/login", "/register", "/auth/callback"].includes(parsed.pathname)) return fallback;
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
+}
+
+export function safeAuthCallbackPath(candidate: string | null | undefined): string {
+  const path = safeInternalPath(candidate, "/verify-email");
+  return CALLBACK_DESTINATIONS.has(path) ? path : "/verify-email";
+}
+
+
+==============================================================================
+src/lib/supabase/env.ts
+==============================================================================
+export type SupabasePublicConfig = {
+  url: string;
+  publishableKey: string;
+};
+
+export function getSupabasePublicConfig(): SupabasePublicConfig | null {
+  // Keep direct process.env references so Next.js can inline NEXT_PUBLIC_ values.
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+
+  if (!url || !publishableKey) return null;
+
+  // This browser-facing variable must contain the modern public publishable key,
+  // never a secret/service-role key or an example placeholder.
+  if (
+    !publishableKey.startsWith("sb_publishable_") ||
+    /REPLACE|PLACEHOLDER/i.test(publishableKey)
+  ) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(url);
+
+    if (
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      return null;
+    }
+
+    const hostname = parsed.hostname.toLowerCase();
+    const isLoopback = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(hostname);
+    const isLocalHttp = parsed.protocol === "http:" && isLoopback;
+
+    if (parsed.protocol !== "https:" && !isLocalHttp) return null;
+  } catch {
+    return null;
+  }
+
+  return { url, publishableKey };
+}
+
+export function isSupabaseConfigured(): boolean {
+  return getSupabasePublicConfig() !== null;
+}
+
+==============================================================================
+PACKAGE CONFIGURATION
+==============================================================================
+{
+    "scripts":  {
+                    "dev":  "next dev",
+                    "build":  "next build",
+                    "start":  "next start",
+                    "lint":  "eslint",
+                    "typecheck":  "tsc --noEmit",
+                    "test":  "node --test",
+                    "test:smoke":  "node scripts/smoke-check.mjs",
+                    "db:reset:local":  "node scripts/reset-local-database.mjs --confirm"
+                },
+    "dependencies":  {
+                         "@supabase/ssr":  "0.12.7",
+                         "@supabase/supabase-js":  "2.119.2",
+                         "next":  "16.4.6",
+                         "react":  "19.3.0",
+                         "react-dom":  "19.3.0"
+                     },
+    "devDependencies":  {
+                            "@tailwindcss/postcss":  "4.3.5",
+                            "@tailwindcss/turbopack":  "4.3.5",
+                            "@types/node":  "^20",
+                            "@types/react":  "^19",
+                            "@types/react-dom":  "^19",
+                            "eslint":  "10.15.0",
+                            "eslint-config-next":  "16.4.6",
+                            "postcss":  "8.5.23",
+                            "supabase":  "3.2.0",
+                            "tailwindcss":  "4.3.5",
+                            "typescript":  "^5"
+                        },
+    "packageManager":  null,
+    "engines":  null
+}
+
+==============================================================================
+SAFE ENVIRONMENT CHECK - NO SECRET VALUES
+==============================================================================
+{
+    "localEnvFileExists":  true,
+    "hasSupabaseUrl":  true,
+    "supabaseUrlIsLocalLoopback":  false,
+    "hasPublishableKey":  true,
+    "publishableKeyHasExpectedPrefix":  true,
+    "playwrightModulePathConfigured":  false,
+    "playwrightPackageInstalled":  false,
+    "playwrightTestPackageInstalled":  false,
+    "playwrightCorePackageInstalled":  false
+}
+
+==============================================================================
+PLAYWRIGHT BROWSER CACHE
+==============================================================================
+.links
+chromium-1194
+chromium_headless_shell-1194
+ffmpeg-1011
+winldd-1007
+
+==============================================================================
+EXISTING POWERSHELL RUNNERS
+==============================================================================
+No PowerShell runner found.

@@ -26,3 +26,11 @@
 .empty { display:grid; gap:5px; padding:28px; border:1px dashed rgba(181,140,255,.3); border-radius:8px; color:#b9b4c4; }
 .empty strong { color:#f0eafd; }
 @media(max-width:680px){.grid{grid-template-columns:1fr}.sectionHeader{align-items:start}.tabs{gap:4px}.tab,.tabActive{flex:1 1 auto;justify-content:space-between;padding-inline:9px;font-size:12px}}
+
+/* Thang chữ: caption 13 / support 15. globals.css ép p bằng !important nên đoạn <p> cần !important. */
+.slug { font-size: var(--on-size-caption) !important; }
+.description { font-size: var(--on-size-support) !important; line-height: 1.65 !important; }
+.tab, .tabActive, .openLink { font-size: var(--on-size-support); }
+.search { font-size: var(--on-size-caption); }
+.statusActive, .statusArchived, .role { font-size: 12px; }
+.empty { font-size: var(--on-size-support); }

@@ -1,0 +1,269 @@
+obsidian-network/
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── AUTHENTICATION.md
+│   ├── BUSINESS-FLOWS.md
+│   ├── DATABASE-MIGRATIONS.md
+│   ├── DEPLOYMENT.md
+│   ├── DESIGN-SYSTEM.md
+│   ├── ERD.md
+│   ├── INTEGRATION-NOTES.md
+│   ├── LESSONS-LEARNED.md
+│   ├── LOCAL-BASELINE.md
+│   ├── MODULE-4-LOCAL-SETUP.md
+│   ├── MODULE-4-WORKSPACE-SPEC.md
+│   ├── MODULE-5-APPLY-STEPS.md
+│   ├── MODULE-5-NOTIFICATIONS-SPEC.md
+│   ├── PERFORMANCE-PLAN.md
+│   ├── PERFORMANCE-REPORT.md
+│   ├── PLATFORM-ADMIN.md
+│   ├── PORTAL-REBUILD-VERIFICATION.md
+│   ├── PRODUCT-SCOPE.md
+│   ├── QA-REPORT.md
+│   ├── RBAC-MATRIX.md
+│   ├── ROUTE-INVENTORY.md
+│   ├── ROUTE-MAP.md
+│   ├── SCREEN-BREAKDOWN.md
+│   ├── SECURITY.md
+│   ├── TARGET-ARCHITECTURE.md
+│   ├── TEST-PLAN.md
+│   ├── THREAT-MODEL.md
+│   ├── USER-ADMIN-SEPARATION.md
+│   └── ZIP-APPLY.md
+├── public/
+│   ├── file.svg
+│   ├── globe.svg
+│   ├── next.svg
+│   ├── vercel.svg
+│   └── window.svg
+├── scripts/
+│   ├── auth-isolation-e2e.cjs
+│   ├── module4-smoke-check.mjs
+│   ├── reset-local-database.mjs
+│   └── smoke-check.mjs
+├── src/
+│   ├── app/
+│   │   ├── account/
+│   │   │   ├── deletion-request/
+│   │   │   │   └── page.tsx
+│   │   │   └── profile/
+│   │   │       └── page.tsx
+│   │   ├── actions/
+│   │   │   ├── account.ts
+│   │   │   ├── notifications.ts
+│   │   │   └── workspaces.ts
+│   │   ├── admin/
+│   │   │   ├── access-log/
+│   │   │   │   ├── loading.tsx
+│   │   │   │   └── page.tsx
+│   │   │   ├── audit/
+│   │   │   │   ├── loading.tsx
+│   │   │   │   └── page.tsx
+│   │   │   ├── login/
+│   │   │   │   └── page.tsx
+│   │   │   ├── logs/
+│   │   │   │   ├── loading.tsx
+│   │   │   │   └── page.tsx
+│   │   │   ├── notifications/
+│   │   │   │   ├── loading.tsx
+│   │   │   │   └── page.tsx
+│   │   │   ├── profile/
+│   │   │   │   ├── loading.tsx
+│   │   │   │   └── page.tsx
+│   │   │   ├── settings/
+│   │   │   │   ├── loading.tsx
+│   │   │   │   └── page.tsx
+│   │   │   ├── users/
+│   │   │   │   ├── loading.tsx
+│   │   │   │   └── page.tsx
+│   │   │   ├── workspaces/
+│   │   │   │   ├── [workspaceId]/
+│   │   │   │   │   ├── loading.tsx
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── loading.tsx
+│   │   │   │   └── page.tsx
+│   │   │   ├── actions.ts
+│   │   │   ├── loading.tsx
+│   │   │   └── page.tsx
+│   │   ├── api/
+│   │   │   ├── admin/
+│   │   │   │   └── auth/
+│   │   │   │       ├── login/
+│   │   │   │       │   └── route.ts
+│   │   │   │       ├── logout/
+│   │   │   │       │   └── route.ts
+│   │   │   │       └── me/
+│   │   │   │           └── route.ts
+│   │   │   └── auth/
+│   │   │       ├── login/
+│   │   │       │   └── route.ts
+│   │   │       ├── logout/
+│   │   │       │   └── route.ts
+│   │   │       └── me/
+│   │   │           └── route.ts
+│   │   ├── auth/
+│   │   │   ├── callback/
+│   │   │   │   └── route.ts
+│   │   │   └── confirm/
+│   │   │       └── route.ts
+│   │   ├── dashboard/
+│   │   │   ├── loading.tsx
+│   │   │   └── page.tsx
+│   │   ├── forgot-password/
+│   │   │   └── page.tsx
+│   │   ├── login/
+│   │   │   └── page.tsx
+│   │   ├── notifications/
+│   │   │   ├── preferences/
+│   │   │   │   ├── loading.tsx
+│   │   │   │   └── page.tsx
+│   │   │   ├── loading.tsx
+│   │   │   ├── notifications.module.css
+│   │   │   └── page.tsx
+│   │   ├── overview/
+│   │   │   ├── loading.tsx
+│   │   │   └── page.tsx
+│   │   ├── privacy-policy/
+│   │   │   └── page.tsx
+│   │   ├── profile/
+│   │   │   └── page.tsx
+│   │   ├── register/
+│   │   │   └── page.tsx
+│   │   ├── reset-password/
+│   │   │   └── page.tsx
+│   │   ├── terms-of-use/
+│   │   │   └── page.tsx
+│   │   ├── verify-email/
+│   │   │   └── page.tsx
+│   │   ├── workspace/
+│   │   │   ├── [workspaceId]/
+│   │   │   │   └── page.tsx
+│   │   │   ├── loading.tsx
+│   │   │   └── page.tsx
+│   │   ├── workspace-invitations/
+│   │   │   └── accept/
+│   │   │       └── page.tsx
+│   │   ├── workspaces/
+│   │   │   ├── [workspaceId]/
+│   │   │   │   ├── page.tsx
+│   │   │   │   └── workspace.module.css
+│   │   │   └── page.tsx
+│   │   ├── error.tsx
+│   │   ├── favicon.ico
+│   │   ├── globals.css
+│   │   ├── icon.svg
+│   │   ├── layout.tsx
+│   │   ├── not-found.tsx
+│   │   ├── page.tsx
+│   │   └── robots.ts
+│   ├── components/
+│   │   ├── admin/
+│   │   │   ├── admin-loading.tsx
+│   │   │   ├── admin-login-form.tsx
+│   │   │   ├── admin-shell.tsx
+│   │   │   ├── admin-sign-out-form.tsx
+│   │   │   └── admin.module.css
+│   │   ├── auth/
+│   │   │   ├── auth-form.tsx
+│   │   │   ├── auth-shell.module.css
+│   │   │   ├── auth-shell.tsx
+│   │   │   ├── sign-out-form.tsx
+│   │   │   └── supabase-setup-notice.tsx
+│   │   ├── brand/
+│   │   │   └── brand-mark.tsx
+│   │   ├── dashboard/
+│   │   │   ├── dashboard-shell.tsx
+│   │   │   └── dashboard.module.css
+│   │   ├── private/
+│   │   │   ├── main-layout.tsx
+│   │   │   ├── private-loading.tsx
+│   │   │   ├── private-scale.module.css
+│   │   │   ├── private-topbar.module.css
+│   │   │   └── private-topbar.tsx
+│   │   ├── site/
+│   │   │   ├── feature-icon.tsx
+│   │   │   ├── info-page.tsx
+│   │   │   ├── site-footer.tsx
+│   │   │   └── site-header.tsx
+│   │   └── workspaces/
+│   │       ├── workspace-list.module.css
+│   │       ├── workspace-list.tsx
+│   │       ├── workspace-page.module.css
+│   │       ├── workspace-switcher.module.css
+│   │       └── workspace-switcher.tsx
+│   ├── lib/
+│   │   ├── admin/
+│   │   │   └── platform-admin.ts
+│   │   ├── auth/
+│   │   │   ├── portal-route-guards.ts
+│   │   │   ├── redirects.ts
+│   │   │   └── return-path.ts
+│   │   ├── supabase/
+│   │   │   ├── client.ts
+│   │   │   ├── env.ts
+│   │   │   ├── local.ts
+│   │   │   ├── server.ts
+│   │   │   ├── service.ts
+│   │   │   └── session.ts
+│   │   └── workspaces/
+│   │       ├── mailer.ts
+│   │       └── slug.ts
+│   └── proxy.ts
+├── supabase/
+│   ├── checks/
+│   │   └── platform_admin_production_readonly_checks.sql
+│   ├── migration-templates/
+│   │   └── workspace_invitations.sql
+│   ├── migrations/
+│   │   ├── 20261122131621_profiles_and_account_deletion_requests.sql
+│   │   ├── 20261122155346_backfill_existing_user_profiles.sql
+│   │   ├── 20261123163755_workspace_core.sql
+│   │   ├── 20261124162332_workspace_invitations.sql
+│   │   ├── 20261125130000_in_app_notifications.sql
+│   │   ├── 20261212120000_platform_admin_readonly_console.sql
+│   │   └── 20261223120000_separate_admin_portal.sql
+│   ├── tests/
+│   │   ├── auth_rls.test.sql
+│   │   ├── obsidian_auth_duplicate_request.test.sql
+│   │   ├── obsidian_auth_profile_backfill.test.sql
+│   │   ├── obsidian_auth_rls_isolation.test.sql
+│   │   ├── obsidian_auth_rls_write_protection.test.sql
+│   │   ├── platform_admin_rls.sql
+│   │   ├── workspace_core.test.sql
+│   │   ├── workspace_invitations.test.sql
+│   │   └── workspace_notifications.test.sql
+│   ├── .gitignore
+│   ├── config.toml
+│   └── seed.sql
+├── tests/
+│   ├── auth-confirm.test.mjs
+│   ├── auth-mail-hints.test.mjs
+│   ├── auth-return-path.test.mjs
+│   ├── auth.test.mjs
+│   ├── dashboard.test.mjs
+│   ├── deployment-docs.test.mjs
+│   ├── notifications-preferences-loading.test.mjs
+│   ├── notifications.test.mjs
+│   ├── platform-admin-sql.test.mjs
+│   ├── platform-admin.test.mjs
+│   ├── portal-separation.test.mjs
+│   ├── private-account-controls.test.mjs
+│   ├── private-error-copy.test.mjs
+│   ├── private-performance.test.mjs
+│   ├── private-polish.test.mjs
+│   ├── private-topbar.test.mjs
+│   ├── public-home.test.mjs
+│   ├── route-links.test.mjs
+│   └── security-headers.test.mjs
+├── .env.example
+├── .gitignore
+├── AGENTS.md
+├── eslint.config.mjs
+├── next-env.d.ts
+├── next.config.ts
+├── package-lock.json
+├── package.json
+├── postcss.config.mjs
+├── PROJECT-TREE.txt
+├── README.md
+└── tsconfig.json

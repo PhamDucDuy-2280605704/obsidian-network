@@ -6,14 +6,21 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthForm } from "@/components/auth/auth-form";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { safeInternalPath } from "@/lib/auth/redirects";
+import { DEFAULT_RETURN_PATH } from "@/lib/auth/return-path";
 
 export const metadata: Metadata = {
   title: "Tạo tài khoản",
   robots: { index: false, follow: false },
 };
 
-async function RegisterContent() {
+type RegisterPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+async function RegisterContent({ searchParams }: RegisterPageProps) {
   await connection();
+  const params = await searchParams;
+  const nextValue = typeof params.next === "string" ? params.next : undefined;
+  const returnTo = safeInternalPath(nextValue, DEFAULT_RETURN_PATH);
 
   if (isSupabaseConfigured()) {
     let authenticated = false;
@@ -26,7 +33,7 @@ async function RegisterContent() {
     } catch {
       // Keep registration available if the local Auth service is temporarily unreachable.
     }
-    if (authenticated) redirect("/workspaces");
+    if (authenticated) redirect(returnTo);
   }
 
   return (
@@ -35,15 +42,15 @@ async function RegisterContent() {
       title="Tạo tài khoản OBSIDIAN."
       description="Bắt đầu bằng email đã xác minh. Sau khi đăng ký, hãy mở thư xác nhận để kích hoạt phiên làm việc."
     >
-      <AuthForm mode="register" />
+      <AuthForm mode="register" returnTo={returnTo} />
     </AuthShell>
   );
 }
 
-export default function RegisterPage() {
+export default function RegisterPage(props: RegisterPageProps) {
   return (
     <Suspense fallback={<AuthShell eyebrow="TÀI KHOẢN / ĐĂNG KÝ" title="Đang kiểm tra phiên." description="Đang chuẩn bị biểu mẫu đăng ký an toàn." />}>
-      <RegisterContent />
+      <RegisterContent searchParams={props.searchParams} />
     </Suspense>
   );
 }

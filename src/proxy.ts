@@ -1,41 +1,159 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabasePublicConfig } from "@/lib/supabase/env";
+import { ADMIN_AUTH_COOKIE, USER_AUTH_COOKIE } from "@/lib/supabase/session";
 
-export async function proxy(request: NextRequest) {
+function nextWithCookies(request: NextRequest, response: NextResponse, destination: string) {
+  const redirectResponse = NextResponse.redirect(new URL(destination, request.url));
+  for (const cookie of response.cookies.getAll()) {
+    redirectResponse.cookies.set(cookie);
+  }
+  return redirectResponse;
+}
+
+function createPortalClient(
+  request: NextRequest,
+  cookieName: string,
+  onResponse: (response: NextResponse) => void,
+) {
   const config = getSupabasePublicConfig();
-  if (!config) return NextResponse.next({ request });
+  if (!config) return null;
 
   let response = NextResponse.next({ request });
-  const supabase = createServerClient(config.url, config.publishableKey, {
+  const client = createServerClient(config.url, config.publishableKey, {
+    cookieOptions: { name: cookieName, path: "/", sameSite: "lax", secure: request.nextUrl.protocol === "https:" },
     cookies: {
       getAll() {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet, headers) {
-        cookiesToSet.forEach(({ name, value }) => {
-          request.cookies.set(name, value);
-        });
-
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options);
-        });
-        Object.entries(headers ?? {}).forEach(([name, value]) => {
-          response.headers.set(name, value);
-        });
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        Object.entries(headers ?? {}).forEach(([name, value]) => response.headers.set(name, value));
+        onResponse(response);
       },
     },
   });
+  onResponse(response);
+  return client;
+}
 
-  // getClaims validates the signed JWT and lets Supabase SSR refresh expired cookies.
-  // Protected Server Components still call getUser() before returning private data.
-  try {
-    await supabase.auth.getClaims();
-  } catch {
-    // Keep public routes available when the local Auth service is stopped.
+function isUserProtectedPath(pathname: string) {
+  return pathname === "/overview"
+    || pathname.startsWith("/overview/")
+    || pathname === "/dashboard"
+    || pathname.startsWith("/dashboard/")
+    || pathname === "/workspace"
+    || pathname.startsWith("/workspace/")
+    || pathname === "/workspaces"
+    || pathname.startsWith("/workspaces/")
+    || pathname === "/profile"
+    || pathname.startsWith("/profile/")
+    || pathname === "/account"
+    || pathname.startsWith("/account/")
+    || pathname === "/notifications"
+    || pathname.startsWith("/notifications/")
+    || pathname === "/workspace-invitations/accept";
+}
+
+function canonicalUserPath(pathname: string, search: string) {
+  if (pathname === "/dashboard") return `/overview${search}`;
+  if (pathname === "/workspaces") return `/workspace${search}`;
+  if (pathname.startsWith("/workspaces/")) return `/workspace/${pathname.slice("/workspaces/".length)}${search}`;
+  if (pathname === "/account/profile") return `/profile${search}`;
+  return null;
+}
+
+export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const search = request.nextUrl.search;
+  const canonical = canonicalUserPath(pathname, search);
+  if (canonical) return NextResponse.redirect(new URL(canonical, request.url), 308);
+
+  const adminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const adminLoginRoute = pathname === "/admin/login";
+  const userProtectedRoute = isUserProtectedPath(pathname);
+  const config = getSupabasePublicConfig();
+  if (!config) {
+    // Fail closed for private routes even when environment configuration is missing.
+    if (adminRoute && !adminLoginRoute) {
+      return NextResponse.redirect(new URL("/admin/login?status=setup", request.url));
+    }
+    if (userProtectedRoute) {
+      return NextResponse.redirect(new URL("/login?status=setup", request.url));
+    }
+    return NextResponse.next({ request });
   }
 
+  let response = NextResponse.next({ request });
+
+  if (adminRoute) {
+    const adminClient = createPortalClient(request, ADMIN_AUTH_COOKIE, (value) => { response = value; });
+    if (!adminClient) return NextResponse.next({ request });
+
+    try {
+      const { data: { user }, error } = await adminClient.auth.getUser();
+      if (adminLoginRoute) {
+        if (!error && user) {
+          const { data: allowed, error: roleError } = await adminClient.rpc("current_user_is_platform_admin");
+          if (!roleError && allowed === true) return nextWithCookies(request, response, "/admin");
+          await adminClient.auth.signOut({ scope: "local" });
+        }
+        return response;
+      }
+
+      if (error || !user) {
+        const next = `${pathname}${search}`;
+        return nextWithCookies(request, response, `/admin/login?next=${encodeURIComponent(next)}`);
+      }
+
+      const { data: allowed, error: roleError } = await adminClient.rpc("current_user_is_platform_admin");
+      if (roleError || allowed !== true) {
+        await adminClient.auth.signOut({ scope: "local" });
+        return nextWithCookies(request, response, "/admin/login?status=denied");
+      }
+      return response;
+    } catch {
+      return nextWithCookies(request, response, "/admin/login?status=auth-unavailable");
+    }
+  }
+
+  if (userProtectedRoute) {
+    const userClient = createPortalClient(request, USER_AUTH_COOKIE, (value) => { response = value; });
+    if (!userClient) return NextResponse.redirect(new URL("/login?status=setup", request.url));
+
+    try {
+      const { data: { user }, error } = await userClient.auth.getUser();
+      if (error || !user) {
+        const next = `${pathname}${search}`;
+        return nextWithCookies(request, response, `/login?next=${encodeURIComponent(next)}`);
+      }
+
+      const { data: isPlatformAdmin, error: roleError } = await userClient.rpc("current_user_is_platform_admin");
+      if (roleError) {
+        await userClient.auth.signOut({ scope: "local" });
+        return nextWithCookies(request, response, "/login?status=auth-unavailable");
+      }
+      if (isPlatformAdmin === true) {
+        await userClient.auth.signOut({ scope: "local" });
+        return nextWithCookies(request, response, "/admin/login?status=user-portal-denied");
+      }
+      return response;
+    } catch {
+      return nextWithCookies(request, response, "/login?status=auth-unavailable");
+    }
+  }
+
+  // Refresh the independent User Portal cookie on public/auth pages without reading the Admin cookie.
+  const userClient = createPortalClient(request, USER_AUTH_COOKIE, (value) => { response = value; });
+  if (userClient) {
+    try {
+      await userClient.auth.getClaims();
+    } catch {
+      // Public routes remain available when Supabase Auth is offline.
+    }
+  }
   return response;
 }
 

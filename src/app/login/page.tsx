@@ -19,7 +19,7 @@ async function LoginContent({ searchParams }: LoginPageProps) {
   await connection();
   const params = await searchParams;
   const nextValue = typeof params.next === "string" ? params.next : undefined;
-  const returnTo = safeInternalPath(nextValue, "/workspaces");
+  const returnTo = safeInternalPath(nextValue, "/overview");
 
   if (isSupabaseConfigured()) {
     let authenticated = false;

@@ -13,6 +13,9 @@ async function requireCurrentUser(nextPath = "/workspaces") {
   if (!supabase) redirect("/login?status=setup");
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  const { data: isAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
+  if (roleError) redirect("/login?status=auth-unavailable");
+  if (isAdmin === true) redirect("/admin/login?status=user-portal-denied");
   return { supabase, user };
 }
 
