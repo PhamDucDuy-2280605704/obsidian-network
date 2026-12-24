@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/admin-shell";
 import styles from "@/components/admin/admin.module.css";
@@ -9,7 +10,19 @@ import { adminDeleteUserAction, adminSendPasswordResetAction, adminSetUserAdminA
 
 export const metadata: Metadata = { title: "Quản lý người dùng", robots: { index: false, follow: false } };
 
-type Props = { searchParams: Promise<{ status?: string; q?: string }> };
+type Props = { searchParams: Promise<{ status?: string; q?: string; page?: string }> };
+type AuthUserRecord = {
+  id: string;
+  email?: string;
+  banned_until?: string | null;
+  created_at: string;
+};
+type ProfileRecord = { id: string; display_name: string | null };
+type AdminRecord = { user_id: string };
+
+const PAGE_SIZE = 50;
+const AUTH_PAGE_SIZE = 200;
+const MAX_AUTH_PAGES = 1000;
 
 const statusCopy: Record<string, string> = {
   locked: "Đã khóa tài khoản.",
@@ -32,91 +45,189 @@ const statusCopy: Record<string, string> = {
   "reset-error": "Không thể gửi yêu cầu đặt lại mật khẩu.",
 };
 
+function buildPageHref(query: string, page: number) {
+  const params = new URLSearchParams();
+  if (query) params.set("q", query);
+  if (page > 1) params.set("page", String(page));
+  const search = params.toString();
+  return search ? `/admin/users?${search}` : "/admin/users";
+}
+
 export default async function AdminUsersPage({ searchParams }: Props) {
   await connection();
   const params = await searchParams;
   const { user } = await requirePlatformAdmin("/admin/users");
   const service = createSupabaseServiceRoleClient();
-  if (!service) return <AdminShell section="users" userId={user.id} email={user.email ?? null} title="Người dùng" description="Quản lý tài khoản và quyền truy cập toàn nền tảng."><p className="auth-feedback auth-feedback--error">Thiếu SUPABASE_SERVICE_ROLE_KEY phía máy chủ.</p></AdminShell>;
+  if (!service) {
+    return <AdminShell section="users" userId={user.id} email={user.email ?? null} title="Người dùng" description="Quản lý tài khoản và quyền truy cập toàn nền tảng."><p className="auth-feedback auth-feedback--error">Thiếu SUPABASE_SERVICE_ROLE_KEY phía máy chủ.</p></AdminShell>;
+  }
 
-  const { data: authData, error } = await service.auth.admin.listUsers({ page: 1, perPage: 200 });
-  const allUsers = authData?.users ?? [];
-  const userIds = allUsers.map((item) => item.id);
-  const [{ data: profiles }, { data: adminRows }] = userIds.length
-    ? await Promise.all([
-        service.from("profiles").select("id,display_name").in("id", userIds),
-        service.from("platform_admins").select("user_id").in("user_id", userIds),
-      ])
-    : [{ data: [] as Array<{ id: string; display_name: string }> }, { data: [] as Array<{ user_id: string }> }];
-  const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile.display_name]));
-  const adminIds = new Set((adminRows ?? []).map((row) => row.user_id));
-  const query = (params.q ?? "").trim().toLowerCase();
-  const filtered = allUsers.filter((item) => !query || (item.email ?? "").toLowerCase().includes(query) || String(profileById.get(item.id) ?? "").toLowerCase().includes(query));
+  const query = (params.q ?? "").trim().slice(0, 100);
+  const normalizedQuery = query.toLocaleLowerCase("vi");
+  const parsedPage = Number.parseInt(params.page ?? "1", 10);
+  const page = Number.isFinite(parsedPage) ? Math.max(1, Math.min(parsedPage, 100000)) : 1;
+
+  let pageUsers: AuthUserRecord[] = [];
+  let hasNextPage = false;
+  let usersError = false;
+  let profileSearchWarning = false;
+  let searchScanLimitReached = false;
+
+  if (normalizedQuery) {
+    // Auth Admin listUsers has offset pagination but no server-side email/name filter.
+    // Scan in bounded chunks and stop after collecting the requested page + one row.
+    const matches: AuthUserRecord[] = [];
+    let reachedEnd = false;
+    for (let authPage = 1; authPage <= MAX_AUTH_PAGES; authPage += 1) {
+      const { data, error } = await service.auth.admin.listUsers({ page: authPage, perPage: AUTH_PAGE_SIZE });
+      if (error) {
+        usersError = true;
+        break;
+      }
+      const chunk = (data?.users ?? []) as AuthUserRecord[];
+      if (chunk.length === 0) {
+        reachedEnd = true;
+        break;
+      }
+
+      const chunkIds = chunk.map((item) => item.id);
+      const { data: chunkProfiles, error: chunkProfileError } = await service
+        .from("profiles")
+        .select("id,display_name")
+        .in("id", chunkIds);
+      if (chunkProfileError) profileSearchWarning = true;
+      const names = new Map((chunkProfiles ?? []).map((profile) => [profile.id, profile.display_name ?? ""]));
+
+      for (const item of chunk) {
+        const emailMatches = (item.email ?? "").toLocaleLowerCase("vi").includes(normalizedQuery);
+        const nameMatches = !chunkProfileError && (names.get(item.id) ?? "").toLocaleLowerCase("vi").includes(normalizedQuery);
+        if (emailMatches || nameMatches) matches.push(item);
+      }
+
+      if (matches.length > page * PAGE_SIZE) {
+        hasNextPage = true;
+        break;
+      }
+      if (chunk.length < AUTH_PAGE_SIZE) {
+        reachedEnd = true;
+        break;
+      }
+    }
+    if (!reachedEnd && !hasNextPage && !usersError) searchScanLimitReached = true;
+    if (!usersError) {
+      const start = (page - 1) * PAGE_SIZE;
+      pageUsers = matches.slice(start, start + PAGE_SIZE);
+      if (!hasNextPage) hasNextPage = matches.length > start + PAGE_SIZE;
+      if (!reachedEnd && !hasNextPage && pageUsers.length === PAGE_SIZE) hasNextPage = true;
+    }
+  } else {
+    const { data, error } = await service.auth.admin.listUsers({ page, perPage: PAGE_SIZE + 1 });
+    usersError = Boolean(error);
+    const users = (data?.users ?? []) as AuthUserRecord[];
+    hasNextPage = users.length > PAGE_SIZE;
+    pageUsers = users.slice(0, PAGE_SIZE);
+  }
+
+  const visibleIds = pageUsers.map((item) => item.id);
+  let profileRows: ProfileRecord[] = [];
+  let adminRows: AdminRecord[] = [];
+  let profileLookupError = false;
+  let adminLookupError = false;
+  if (visibleIds.length > 0) {
+    const [profileResult, adminResult] = await Promise.all([
+      service.from("profiles").select("id,display_name").in("id", visibleIds),
+      service.from("platform_admins").select("user_id").in("user_id", visibleIds),
+    ]);
+    profileRows = (profileResult.data ?? []) as ProfileRecord[];
+    adminRows = (adminResult.data ?? []) as AdminRecord[];
+    profileLookupError = Boolean(profileResult.error);
+    adminLookupError = Boolean(adminResult.error);
+  }
+
+  const profileById = new Map(profileRows.map((profile) => [profile.id, profile.display_name]));
+  const adminIds = new Set(adminRows.map((row) => row.user_id));
+  const status = params.status ? statusCopy[params.status] : undefined;
 
   return (
     <AdminShell section="users" userId={user.id} email={user.email ?? null} title="Quản lý người dùng." description="Theo dõi trạng thái tài khoản, khóa/mở khóa và quản lý quyền Platform Admin. Các thao tác được ghi vào nhật ký quản trị.">
-      {params.status && <p className={`auth-feedback auth-feedback--${["locked", "unlocked", "role-updated", "deleted", "reset-sent"].includes(params.status) ? "success" : "error"}`} role="status">{statusCopy[params.status] ?? "Đã xử lý yêu cầu."}</p>}
-      {error && <p className="auth-feedback auth-feedback--error" role="alert">Không thể đọc danh sách Auth Users. Kiểm tra service role.</p>}
-      <form className={styles.filters} action="/admin/users">
-        <label className={styles.field}>Tìm theo email hoặc tên<input name="q" defaultValue={params.q ?? ""} placeholder="email@example.com"/></label>
+      {status && <p className={`auth-feedback auth-feedback--${["locked", "unlocked", "role-updated", "deleted", "reset-sent"].includes(params.status ?? "") ? "success" : "error"}`} role="status">{status}</p>}
+      {usersError && <p className="auth-feedback auth-feedback--error" role="alert">Không thể đọc đầy đủ danh sách Auth Users. Hãy tải lại trang; không hiển thị kết quả một phần.</p>}
+      {adminLookupError && <p className="auth-feedback auth-feedback--error" role="alert">Không thể xác minh danh sách Platform Admin. Các thao tác thay đổi tài khoản đã được ẩn để tránh cấp/thu hồi quyền sai.</p>}
+      {(profileLookupError || profileSearchWarning) && <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải đầy đủ hồ sơ tên hiển thị. Tìm kiếm theo email vẫn hoạt động; tên có thể được hiển thị là “Chưa có tên”.</p>}
+      {searchScanLimitReached && <p className="auth-feedback auth-feedback--error" role="alert">Đã đạt giới hạn quét an toàn 200.000 tài khoản. Hãy thu hẹp từ khóa tìm kiếm để tiếp tục.</p>}
+
+      <form className={styles.filters} action="/admin/users" method="get">
+        <label className={styles.field}>Tìm theo email hoặc tên<input name="q" defaultValue={query} maxLength={100} placeholder="email@example.com hoặc tên hiển thị" /></label>
         <button className="button button--light button--small" type="submit">Tìm kiếm</button>
+        {query && <Link className={styles.pagerLink} href="/admin/users">Xóa bộ lọc</Link>}
       </form>
+
       <section className={styles.section}>
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead><tr><th>Tài khoản</th><th>Phân quyền</th><th>Trạng thái</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
             <tbody>
-              {filtered.map((item) => {
+              {!usersError && pageUsers.map((item) => {
                 const isAdmin = adminIds.has(item.id);
                 const isCurrentUser = item.id === user.id;
-                const locked = isUserBanActive(item.banned_until);
+                const locked = isUserBanActive(item.banned_until ?? null);
                 return (
                   <tr key={item.id}>
-                    <td><strong>{profileById.get(item.id) ?? "Chưa có tên"}</strong><br/><span className={styles.cellMuted}>{item.email ?? item.id}</span></td>
-                    <td><span className={`${styles.chip} ${styles.chipRole}`}>{isAdmin ? "ADMIN" : "USER"}</span></td>
+                    <td><strong>{profileById.get(item.id) || "Chưa có tên"}</strong><br /><span className={styles.cellMuted}>{item.email ?? item.id}</span></td>
+                    <td><span className={`${styles.chip} ${styles.chipRole}`}>{adminLookupError ? "CHƯA XÁC MINH" : isAdmin ? "ADMIN" : "USER"}</span></td>
                     <td><span className={`${styles.chip} ${locked ? styles.chipArchived : styles.chipActive}`}>{locked ? "LOCKED" : "ACTIVE"}</span></td>
-                    <td>{new Intl.DateTimeFormat("vi-VN",{dateStyle:"medium",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(item.created_at))}</td>
+                    <td>{new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(item.created_at))}</td>
                     <td>
-                      <div className={styles.userActions}>
-                        <form action={adminUpdateUserStatusAction}>
-                          <input type="hidden" name="target_user_id" value={item.id}/>
-                          <input type="hidden" name="status" value={locked ? "active" : "locked"}/>
-                          <button type="submit" className={styles.actionButton}>{locked ? "Mở khóa" : "Khóa"}</button>
-                        </form>
-                        <form action={adminSetUserAdminAction}>
-                          <input type="hidden" name="target_user_id" value={item.id}/>
-                          <input type="hidden" name="make_admin" value={isAdmin ? "no" : "yes"}/>
-                          <button type="submit" className={styles.actionButton} disabled={isCurrentUser && isAdmin}>{isAdmin ? "Thu hồi Admin" : "Cấp Admin"}</button>
-                        </form>
-                        <form action={adminSendPasswordResetAction}>
-                          <input type="hidden" name="email" value={item.email ?? ""}/>
-                          <button type="submit" className={styles.actionButton}>Gửi reset mật khẩu</button>
-                        </form>
-                        {!isCurrentUser && !isAdmin ? (
-                          <details className={styles.deleteDetails}>
-                            <summary className={`${styles.actionButton} ${styles.dangerButton}`}>Xóa</summary>
-                            <div className={styles.deleteConfirm}>
-                              <p><strong>Xóa tài khoản vĩnh viễn?</strong> Thao tác này không thể hoàn tác. Hãy nhập <code>XOA</code> để xác nhận.</p>
-                              <form action={adminDeleteUserAction}>
-                                <input type="hidden" name="target_user_id" value={item.id}/>
-                                <label>Nhập XOA để xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern="XOA" required/></label>
-                                <button type="submit" className={`${styles.actionButton} ${styles.dangerButton}`}>Xác nhận xóa tài khoản</button>
-                              </form>
-                            </div>
-                          </details>
-                        ) : (
-                          <span className={styles.deleteHint}>{isCurrentUser ? "Không thể tự xóa tài khoản." : "Thu hồi quyền Admin trước khi xóa."}</span>
-                        )}
-                      </div>
+                      {adminLookupError ? <span className={styles.deleteHint}>Tạm ẩn thao tác khi chưa xác minh được quyền Admin.</span> : (
+                        <div className={styles.userActions}>
+                          <form action={adminUpdateUserStatusAction}>
+                            <input type="hidden" name="target_user_id" value={item.id} />
+                            <input type="hidden" name="status" value={locked ? "active" : "locked"} />
+                            <button type="submit" className={styles.actionButton}>{locked ? "Mở khóa" : "Khóa"}</button>
+                          </form>
+                          <form action={adminSetUserAdminAction}>
+                            <input type="hidden" name="target_user_id" value={item.id} />
+                            <input type="hidden" name="make_admin" value={isAdmin ? "no" : "yes"} />
+                            <button type="submit" className={styles.actionButton} disabled={isCurrentUser && isAdmin}>{isAdmin ? "Thu hồi Admin" : "Cấp Admin"}</button>
+                          </form>
+                          <form action={adminSendPasswordResetAction}>
+                            <input type="hidden" name="email" value={item.email ?? ""} />
+                            <button type="submit" className={styles.actionButton}>Gửi reset mật khẩu</button>
+                          </form>
+                          {!isCurrentUser && !isAdmin ? (
+                            <details className={styles.deleteDetails}>
+                              <summary className={`${styles.actionButton} ${styles.dangerButton}`}>Xóa</summary>
+                              <div className={styles.deleteConfirm}>
+                                <p><strong>Xóa tài khoản vĩnh viễn?</strong> Thao tác này không thể hoàn tác. Hãy nhập <code>XOA</code> để xác nhận.</p>
+                                <form action={adminDeleteUserAction}>
+                                  <input type="hidden" name="target_user_id" value={item.id} />
+                                  <label>Nhập XOA để xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern="XOA" required /></label>
+                                  <button type="submit" className={`${styles.actionButton} ${styles.dangerButton}`}>Xác nhận xóa tài khoản</button>
+                                </form>
+                              </div>
+                            </details>
+                          ) : (
+                            <span className={styles.deleteHint}>{isCurrentUser ? "Không thể tự xóa tài khoản." : "Thu hồi quyền Admin trước khi xóa."}</span>
+                          )}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
               })}
-              {filtered.length === 0 && <tr><td colSpan={5}><div className={styles.empty}>Không tìm thấy tài khoản phù hợp.</div></td></tr>}
+              {!usersError && pageUsers.length === 0 && <tr><td colSpan={5}><div className={styles.empty}>{query ? "Không tìm thấy tài khoản phù hợp." : "Chưa có tài khoản ở trang này."}</div></td></tr>}
             </tbody>
           </table>
         </div>
-        <p className={styles.tableNote}>Danh sách hiện hiển thị tối đa 200 tài khoản đầu tiên từ Supabase Auth. Tài khoản có quan hệ Workspace được bảo vệ bởi foreign key; thao tác xóa có thể bị từ chối cho đến khi xử lý membership và quyền Owner một cách an toàn.</p>
+
+        <div className={styles.pager}>
+          <span>Trang {page} · {pageUsers.length} tài khoản đang hiển thị{query ? " · kết quả tìm trên toàn bộ Auth Users" : ""}</span>
+          <span className={styles.pagerLinks}>
+            <Link className={page <= 1 ? `${styles.pagerLink} ${styles.pagerDisabled}` : styles.pagerLink} href={buildPageHref(query, Math.max(1, page - 1))} aria-disabled={page <= 1}>← Trước</Link>
+            <Link className={!hasNextPage ? `${styles.pagerLink} ${styles.pagerDisabled}` : styles.pagerLink} href={buildPageHref(query, page + 1)} aria-disabled={!hasNextPage}>Sau →</Link>
+          </span>
+        </div>
+        <p className={styles.tableNote}>Hiển thị tối đa {PAGE_SIZE} tài khoản mỗi trang. Khi tìm kiếm, hệ thống quét Auth Users theo từng lô 200 tài khoản và tìm theo email hoặc tên hồ sơ; thao tác tìm kiếm chỉ đọc dữ liệu. Tài khoản có quan hệ Workspace vẫn được bảo vệ bởi foreign key khi xóa.</p>
       </section>
     </AdminShell>
   );

@@ -14,11 +14,15 @@ async function getAtomicMigration() {
   return read(path.join("supabase", "migrations", matches[0]));
 }
 
-test("Admin notification UI keeps broadcast/direct-send and requires confirmation before delete", async () => {
+test("Admin notification UI keeps explicit broadcast/direct-send and confirmation before delete", async () => {
   const page = await read("src/app/admin/notifications/page.tsx");
-  assert.match(page, /adminCreateSystemNotificationAction/);
+  const picker = await read("src/components/admin/notification-recipient-picker.tsx");
+  assert.match(page, /adminCreateSystemNotificationV3Action/);
   assert.match(page, /adminDeleteSystemNotificationAction/);
-  assert.match(page, /Toàn bộ người dùng/);
+  assert.match(page, /NotificationRecipientPicker/);
+  assert.match(picker, /Toàn bộ người dùng/);
+  assert.match(picker, /Một tài khoản cụ thể/);
+  assert.match(picker, /name="recipient_mode"/);
   assert.match(page, /<details>/);
   assert.match(page, /Xác nhận xóa/);
   assert.match(page, /không thể hoàn tác/i);
@@ -26,28 +30,34 @@ test("Admin notification UI keeps broadcast/direct-send and requires confirmatio
   assert.match(page, /robots/);
 });
 
-test("Admin notification Server Actions call atomic service-role RPCs, not split table writes", async () => {
-  const actions = await read("src/app/admin/actions.ts");
-  const createStart = actions.indexOf("export async function adminCreateSystemNotificationAction");
-  const deleteStart = actions.indexOf("export async function adminDeleteSystemNotificationAction");
-  assert.ok(createStart >= 0 && deleteStart > createStart, "thiếu create/delete action hoặc thứ tự không hợp lý");
-  const settingsStart = actions.indexOf("export async function adminUpsertSettingAction", deleteStart);
-  const createAction = actions.slice(createStart, deleteStart);
-  const deleteAction = actions.slice(deleteStart, settingsStart);
+test("Admin notification Server Actions use atomic service-role RPCs across the V3 action module", async () => {
+  const createSource = await read("src/app/admin/notifications/actions.ts");
+  const deleteSource = await read("src/app/admin/actions.ts");
+  const createStart = createSource.indexOf("export async function adminCreateSystemNotificationV3Action");
+  assert.ok(createStart >= 0, "thiếu V3 create action");
+  const createAction = createSource.slice(createStart);
+  const deleteStart = deleteSource.indexOf("export async function adminDeleteSystemNotificationAction");
+  assert.ok(deleteStart >= 0, "thiếu delete action");
+  const settingsStart = deleteSource.indexOf("export async function adminUpsertSettingAction", deleteStart);
+  assert.ok(settingsStart > deleteStart, "không xác định được phần thân delete action");
+  const deleteAction = deleteSource.slice(deleteStart, settingsStart);
 
-  for (const action of [createAction, deleteAction]) {
-    assert.match(action, /requireAdmin\(\)/);
-    assert.match(action, /service\.rpc\(/);
-    assert.match(action, /p_actor_admin_id:\s*user\.id/);
-    assert.match(action, /revalidatePath\("\/admin\/notifications"\)/);
-    assert.match(action, /revalidatePath\("\/notifications"\)/);
-    assert.match(action, /revalidatePath\("\/overview"\)/);
-  }
-  assert.match(createAction, /admin_create_system_notification/);
-  assert.match(createAction, /UUID_PATTERN\.test\(targetUserId\)/);
+  assert.match(createAction, /requireAdminService\(\)/);
+  assert.match(createAction, /service\.rpc\("admin_create_system_notification"/);
+  assert.match(createAction, /p_actor_admin_id:\s*user\.id/);
+  assert.match(createAction, /recipientMode !== "all" && recipientMode !== "specific"/);
+  assert.match(createAction, /service\.auth\.admin\.getUserById\(submittedTargetUserId\)/);
+  assert.match(createAction, /revalidatePath\("\/admin\/notifications"\)/);
+  assert.match(createAction, /revalidatePath\("\/notifications"\)/);
+  assert.match(createAction, /revalidatePath\("\/overview"\)/);
   assert.doesNotMatch(createAction, /\.from\("system_notifications"\)\.insert/);
-  assert.match(deleteAction, /admin_delete_system_notification/);
-  assert.match(deleteAction, /UUID_PATTERN\.test\(notificationId\)/);
+
+  assert.match(deleteAction, /requireAdmin\(\)/);
+  assert.match(deleteAction, /service\.rpc\("admin_delete_system_notification"/);
+  assert.match(deleteAction, /p_actor_admin_id:\s*user\.id/);
+  assert.match(deleteAction, /revalidatePath\("\/admin\/notifications"\)/);
+  assert.match(deleteAction, /revalidatePath\("\/notifications"\)/);
+  assert.match(deleteAction, /revalidatePath\("\/overview"\)/);
   assert.match(deleteAction, /deleted !== true/);
   assert.doesNotMatch(deleteAction, /\.from\("system_notifications"\)\.delete/);
 });
