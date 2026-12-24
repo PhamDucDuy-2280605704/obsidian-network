@@ -29,12 +29,36 @@ async function confirmAction(formData: FormData) {
     await db.from("account_deletion_confirmations").update({ confirmed_at: null }).eq("request_id", requestId);
     redirect("/confirm-deletion?status=failed");
   }
+
+  // Auth deletion is already complete. Finalize the retained request separately;
+  // never report that the account deletion failed if this bookkeeping step is unavailable.
+  let finalized = false;
+  for (let attempt = 1; attempt <= 2 && !finalized; attempt += 1) {
+    try {
+      const { data: finalizationResult, error: finalizationError } = await db.rpc(
+        "complete_account_deletion_request",
+        { p_request_id: requestId },
+      );
+      finalized = !finalizationError && finalizationResult === true;
+      if (finalizationError) {
+        console.error("[account-deletion] finalization failed", {
+          attempt,
+          code: finalizationError.code ?? "unknown",
+        });
+      }
+    } catch {
+      console.error("[account-deletion] finalization request threw", { attempt });
+    }
+  }
+
+  if (!finalized) redirect("/confirm-deletion?status=ok-untracked");
   redirect("/confirm-deletion?status=ok");
 }
 
 async function Content({ searchParams }: { searchParams: Promise<{ token?: string; status?: string }> }) {
   const { token, status } = await searchParams;
   if (status === "ok") return <p>Tài khoản đã được xóa.</p>;
+  if (status === "ok-untracked") return <p>Tài khoản đã được xóa, nhưng lịch sử yêu cầu chưa đồng bộ được. Vui lòng liên hệ quản trị viên để đối chiếu trạng thái.</p>;
   if (status === "failed") return <p>Chưa xóa được tài khoản. Tài khoản có thể đang thuộc một Workspace hoặc là quản trị viên.</p>;
   if (status || !token) return <p>Liên kết không hợp lệ, đã hết hạn hoặc đã được dùng. Hãy gửi lại email từ trang yêu cầu.</p>;
   return (

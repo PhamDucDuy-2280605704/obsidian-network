@@ -203,3 +203,34 @@ Source Module 5 được thêm sau checkpoint Module 4:
 - ESLint, full typecheck, Next.js build, Supabase migration apply và pgTAP: **NOT RUN** trong phiên này.
 
 **RBAC correction:** Quyết định nghiệp vụ hiện hành thay thế các câu cũ trong tài liệu Module 4: Platform Admin mặc định được đọc toàn bộ private content thuộc mọi Workspace, không phụ thuộc membership; quyền này không tự cấp write/update/delete hoặc hành động thay user. Migration Module 5 dùng `private.can_read_workspace` để thực hiện RLS read-only cho Workspace/member data, cho phép Platform Admin SELECT audit và Workspace event content, và giữ inbox/read state/preferences của người khác riêng tư. Trusted Platform Admin bootstrap/UI vẫn chưa triển khai.
+## V5 Security Governance review — 24/12/2026
+
+### V4 Local QA (user-reported)
+
+| Check | Result | Scope |
+|---|---|---|
+| `npm test` | 122 PASS, 0 FAIL, 2 SKIPPED | Local; two opt-in PostgreSQL integration tests were skipped because `OBSIDIAN_PG_TEST_LOCAL=1` was not set |
+| `npm run typecheck` | PASS | Local |
+| `npm run lint` | PASS | Local |
+| `npm run build` | PASS | Local production build |
+| `npm run test:smoke` | PASS | Local route checks |
+
+V4 migration `20261224120027_foreign_key_supporting_indexes.sql` exists in Local and has not been applied to Supabase Hosted. Its 17 index definitions were compared against the 17 Advisor findings and a read-only `pg_catalog` index-coverage query.
+
+### Read-only Supabase Hosted security inspection
+
+- 31 public `SECURITY DEFINER` functions executable by `authenticated`: zero are executable by `anon`; all 31 pin `search_path` to an empty string and expose an actor/scope marker in the function definition.
+- Three server-only RPCs (`admin_create_system_notification`, `admin_delete_system_notification`, `record_workspace_invitation_delivery`) are executable by `service_role`, not by browser roles.
+- Six RLS-enabled server-managed tables (`account_deletion_confirmations`, `platform_admin_access_logs`, `platform_admin_action_logs`, `platform_admins`, `system_settings`, `workspace_invitations`) have no direct table ACL for `anon` or `authenticated`.
+- No grant revocation or production schema change was made during this inspection.
+
+### Policy documentation correction and Local finalization fix
+
+The implemented account deletion flow is email-confirmed self-service deletion; it is not an Admin review/fulfil queue. V5 adds a server-only finalization RPC and updates the explicit confirmation POST to call it only after Auth Admin deletion succeeds. The RPC requires `user_id IS NULL`, a request still in `requested`, and a consumed confirmation timestamp earlier than token expiry; it sets `status = 'fulfilled'` and clears the one-time token hash/expiry. It refuses `under_review`/`approved` states. If the finalizer fails after Auth deletion, the UI reports `ok-untracked` instead of falsely reporting deletion failure. The migration is created in Local but is not applied to Supabase Hosted. The new pgTAP suite remains to be run on Supabase Local. A future Admin review flow requires a separate product decision and implementation.
+
+### Remaining verification
+
+- The new `supabase/tests/security_definer_access.test.sql` and `supabase/tests/account_deletion_finalization.test.sql` are Local pgTAP regression suites; they have not been executed against Supabase Local by the package author.
+- V5 generates `*_account_deletion_finalization.sql` using `npx supabase migration new`, copies the reviewed SQL template and patches the confirmation page to call the RPC after successful Auth deletion. The installer does not apply the migration.
+- Leaked Password Protection remains unavailable on the reported Supabase Free tier; do not record it as enabled.
+- V4 index migration and the V5 deletion-finalization migration remain un-applied to Hosted. Vercel deployment remains deferred.

@@ -39,15 +39,14 @@ Tạo sau business transaction commit. Recipient chỉ đọc notification của
 
 ## Account deletion request
 
-1. User đã xác thực gửi yêu cầu xóa tài khoản của chính mình; server tạo request ở trạng thái `requested`. Submit chỉ ghi nhận yêu cầu, không xóa tài khoản, Workspace hoặc membership. Session có tiếp tục hoạt động hay bị hạn chế trong thời gian review là policy cần chốt riêng; không mặc định hành vi này.
-2. User chỉ xem được request của mình và trạng thái xử lý; không đọc reviewer note nội bộ nếu policy không cho phép.
-3. Platform Admin tiếp nhận và chuyển `under_review`; các quyết định approve/reject/fulfil phải qua server authorization, validate state transition và ghi audit.
-4. Trước approve/fulfil, kiểm tra Workspace requester đang là Owner. Phải chuyển Owner hợp lệ trước khi tài khoản bị xoá/ẩn danh; không được tạo Workspace không còn Owner. Nếu requester là Platform Admin cuối cùng, phải thiết lập Platform Admin thay thế hợp lệ trước khi fulfil. Rà soát membership, invitation đang mở, lịch sử notification, audit/security records, nghĩa vụ retention và legal hold.
-5. `approved` không có nghĩa là đã xóa. Chỉ đánh dấu `fulfilled` sau khi quy trình xử lý dữ liệu đã hoàn tất theo retention/deletion policy được phê duyệt. Không xóa audit/security trail bắt buộc; dữ liệu định danh cần được xử lý theo policy riêng.
-6. Request bị từ chối giữ trạng thái và quyết định audit; lý do phải tránh lưu dữ liệu cá nhân không cần thiết.
+1. User đăng nhập và gửi yêu cầu xóa cho chính tài khoản hiện tại. Server kiểm tra `expected_user_id`, email đã xác minh và ghi một row `account_deletion_requests` ở trạng thái `requested`. Submit chưa xóa tài khoản.
+2. Server tạo token ngẫu nhiên, chỉ lưu SHA-256 hash, giới hạn gửi lại tối thiểu 2 phút và đặt thời hạn token 30 phút. Email được gửi đến địa chỉ lấy từ Supabase Auth, không lấy recipient từ client.
+3. Mở `/confirm-deletion?token=...` bằng GET chỉ hiển thị form, không đổi trạng thái và không xóa dữ liệu. Người dùng phải chủ động POST form xác nhận.
+4. POST chỉ chấp nhận token hash chưa dùng và chưa hết hạn; sau đó server gọi Supabase Auth Admin `deleteUser`. Nếu Auth deletion lỗi, trạng thái xác nhận được mở lại và UI báo thất bại.
+5. Foreign key bảo vệ Workspace membership và `platform_admins` theo `ON DELETE RESTRICT`; vì vậy tài khoản vẫn thuộc Workspace hoặc còn Platform Admin sẽ không thể bị xóa bằng flow này. Người dùng phải giải quyết quan hệ đó trước.
+6. Request record dùng `user_id ON DELETE SET NULL`, nên lịch sử request được giữ lại sau khi Auth user bị xóa. V5 bổ sung RPC chỉ `service_role` được gọi để xác minh Auth user đã được detach, email token đã dùng, chuyển request sang `fulfilled` và xóa token hash/expiry. Nếu bước finalization lỗi sau khi Auth đã xóa thành công, UI báo `ok-untracked` để không nói sai rằng xóa thất bại. Đây là Local source/migration cho tới khi được kiểm thử và áp dụng riêng. Hiện chưa có Admin review/approve/fulfil queue; các status review trong CHECK constraint không chứng minh UI hoặc quy trình đó đã được triển khai.
 
-Thời hạn review, quyền rút request, cơ chế khiếu nại, session policy trong thời gian chờ, quy tắc anonymize/delete, xử lý backup và trường hợp account bị khóa chưa được quyết định; không tự đưa vào implementation như policy đã chốt.
-
+**Security invariants:** token thô không lưu database/log; GET không gây side effect; token hết hạn sau 30 phút và chỉ xác nhận một lần; actor và email lấy từ Auth session; lỗi Auth deletion không được báo thành công. Retention và trạng thái cuối của request record cần được quyết định riêng trước khi xây Admin review workflow.
 ## Admin
 
-Mỗi request xác thực Platform Admin phía server. Hành động phá hủy cần xác nhận/lý do. Bảo vệ Platform Admin cuối cùng. Platform Admin được đọc toàn bộ nội dung riêng tư thuộc mọi Workspace theo policy cấp nền tảng; quyền này chỉ đọc. Hành động thay đổi dữ liệu vẫn phải qua authorization riêng và không được suy diễn từ quyền đọc. Queue account deletion chỉ hiển thị dữ liệu tối thiểu cần để review; mọi quyết định được audit.
+Mỗi request xác thực Platform Admin phía server. Hành động phá hủy cần xác nhận/lý do. Bảo vệ Platform Admin cuối cùng. Platform Admin được đọc toàn bộ nội dung riêng tư thuộc mọi Workspace theo policy cấp nền tảng; quyền này chỉ đọc. Hành động thay đổi dữ liệu vẫn phải qua authorization riêng và không được suy diễn từ quyền đọc. Hiện chưa có Admin review queue cho account deletion trong source; không coi các status review trong database là tính năng đã triển khai. Nếu xây dựng queue sau này, chỉ hiển thị dữ liệu tối thiểu và audit mọi quyết định.
