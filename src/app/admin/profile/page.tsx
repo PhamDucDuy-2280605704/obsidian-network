@@ -8,13 +8,23 @@ import { adminRequestOwnPasswordResetAction } from "@/app/admin/actions";
 export const metadata: Metadata = { title: "Hồ sơ Admin", robots: { index: false, follow: false } };
 type Props = { searchParams: Promise<{ status?: string }> };
 
+const STATUS_MESSAGES: Record<string, string> = {
+  "reset-sent": "Đã gửi yêu cầu đặt lại mật khẩu tới email quản trị.",
+  "reset-error": "Không thể gửi hướng dẫn đổi mật khẩu.",
+  "audit-error": "Không ghi được nhật ký yêu cầu. Chưa gửi email đặt lại mật khẩu.",
+  "audit-warning": "Yêu cầu đặt lại mật khẩu đã được gửi nhưng không ghi được nhật ký kết quả. Nhật ký yêu cầu ban đầu vẫn được lưu.",
+};
+
 export default async function AdminProfilePage({ searchParams }: Props) {
   await connection();
   const params = await searchParams;
   const { user } = await requirePlatformAdmin("/admin/profile");
+  const statusMessage = params.status ? STATUS_MESSAGES[params.status] ?? "Không thể hoàn tất thao tác." : null;
+  const statusSucceeded = params.status === "reset-sent" || params.status === "audit-warning";
+
   return (
     <AdminShell section="settings" userId={user.id} email={user.email ?? null} title="Hồ sơ quản trị." description="Thông tin tài khoản được cấp quyền Platform Admin. Hồ sơ Admin sử dụng phiên xác thực độc lập với User Portal.">
-      {params.status && <p className={`auth-feedback auth-feedback--${params.status === "reset-sent" ? "success" : "error"}`} role="status">{params.status === "reset-sent" ? "Đã gửi hướng dẫn đổi mật khẩu tới email quản trị." : "Không thể gửi hướng dẫn đổi mật khẩu."}</p>}
+      {statusMessage && <p className={`auth-feedback auth-feedback--${statusSucceeded ? "success" : "error"}`} role="status">{statusMessage}</p>}
       <section className={styles.adminFormCard}>
         <h2>Thông tin tài khoản</h2>
         <dl className={styles.detailGrid}>

@@ -126,3 +126,17 @@
 .recentItem strong{color:#e8e1f2;font-size:var(--on-size-caption);overflow-wrap:anywhere}
 .recentItem small,.recentItem time{color:#8f879e;font-size:var(--on-size-caption);overflow-wrap:anywhere}
 @media(max-width:560px){.recentItem{grid-template-columns:10px minmax(0,1fr);}.recentItem time{grid-column:2}}
+
+
+/* Admin account deletion: explicit, typed confirmation step. */
+.deleteDetails{position:relative;flex:1 1 100%;min-width:210px}
+.deleteDetails>summary{display:inline-flex;align-items:center;list-style:none}
+.deleteDetails>summary::-webkit-details-marker{display:none}
+.deleteConfirm{display:grid;gap:10px;min-width:240px;max-width:320px;margin-top:8px;padding:12px;border:1px solid rgba(244,114,182,.3);border-radius:8px;background:#17131a;white-space:normal}
+.deleteConfirm p{margin:0;color:#d8cbd7;font-size:var(--on-size-caption);line-height:1.6}
+.deleteConfirm p strong{display:block;margin-bottom:4px;color:#ffe4ed;font-size:var(--on-size-support)}
+.deleteConfirm form{display:grid;gap:8px}
+.deleteConfirm label{display:grid;gap:6px;color:#d8cbd7;font-size:var(--on-size-caption);font-weight:650}
+.deleteConfirm input{width:100%;min-height:36px;padding:0 10px;border:1px solid rgba(244,114,182,.34);border-radius:5px;background:#0e1116;color:#fff;font:inherit;font-size:var(--on-size-support)}
+.deleteConfirm input:focus{outline:2px solid #f0a5c0;outline-offset:1px}
+.deleteHint{align-self:center;color:#8f8798;font-size:var(--on-size-caption);line-height:1.5}

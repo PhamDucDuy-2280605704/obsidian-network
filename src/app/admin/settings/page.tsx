@@ -9,6 +9,18 @@ import { adminDeleteSettingAction, adminUpsertSettingAction } from "@/app/admin/
 export const metadata: Metadata = { title: "Cấu hình hệ thống", robots: { index: false, follow: false } };
 type Props = { searchParams: Promise<{ status?: string }> };
 
+const STATUS_MESSAGES: Record<string, string> = {
+  saved: "Đã lưu cấu hình và ghi nhật ký quản trị.",
+  deleted: "Đã xóa cấu hình và ghi nhật ký quản trị.",
+  "audit-error": "Không ghi được nhật ký yêu cầu. Cấu hình chưa bị thay đổi.",
+  "audit-warning": "Cấu hình đã thay đổi nhưng không ghi được nhật ký kết quả. Nhật ký yêu cầu ban đầu vẫn được lưu; hãy kiểm tra Nhật ký quản trị.",
+  "save-error": "Không thể lưu cấu hình. Kiểm tra JSON và quyền service role.",
+  "delete-error": "Không thể xóa cấu hình.",
+  "not-found": "Không tìm thấy cấu hình cần xóa.",
+  invalid: "Key cấu hình không hợp lệ.",
+  "invalid-json": "Giá trị phải là JSON hợp lệ.",
+};
+
 export default async function AdminSettingsPage({ searchParams }: Props) {
   await connection();
   const params = await searchParams;
@@ -17,10 +29,12 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
   const { data: settings, error } = service
     ? await service.from("system_settings").select("key,value,updated_at,updated_by").order("key")
     : { data: null, error: new Error("Service role unavailable") };
+  const statusMessage = params.status ? STATUS_MESSAGES[params.status] ?? "Không thể hoàn tất thao tác." : null;
+  const statusSucceeded = params.status === "saved" || params.status === "deleted" || params.status === "audit-warning";
 
   return (
     <AdminShell section="settings" userId={user.id} email={user.email ?? null} title="Cấu hình hệ thống." description="Các cấu hình dạng JSON được quản lý phía máy chủ. Không lưu khóa bí mật hoặc credential trong bảng cấu hình này.">
-      {params.status && <p className={`auth-feedback auth-feedback--${params.status === "saved" || params.status === "deleted" ? "success" : "error"}`} role="status">{params.status === "saved" ? "Đã lưu cấu hình." : params.status === "deleted" ? "Đã xóa cấu hình." : "Không thể lưu cấu hình. Kiểm tra JSON và quyền service role."}</p>}
+      {statusMessage && <p className={`auth-feedback auth-feedback--${statusSucceeded ? "success" : "error"}`} role="status">{statusMessage}</p>}
       {error && <p className="auth-feedback auth-feedback--error" role="alert">Không đọc được cấu hình. Kiểm tra migration Admin Portal và service role.</p>}
       <section className={styles.adminFormCard}>
         <h2>Thêm hoặc cập nhật cấu hình</h2>

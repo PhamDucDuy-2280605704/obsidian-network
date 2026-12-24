@@ -26,6 +26,16 @@ type WorkspaceRow = {
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
+const WORKSPACE_STATUS_MESSAGES: Record<string, string> = {
+  "workspace-archived": "Đã lưu trữ Workspace và ghi nhật ký quản trị.",
+  "workspace-restored": "Đã khôi phục Workspace và ghi nhật ký quản trị.",
+  "audit-error": "Không ghi được nhật ký yêu cầu. Workspace chưa bị thay đổi.",
+  "audit-warning": "Workspace đã được cập nhật nhưng không ghi được nhật ký kết quả. Nhật ký yêu cầu ban đầu vẫn được lưu.",
+  "archive-error": "Không thể lưu trữ Workspace.",
+  "restore-error": "Không thể khôi phục Workspace.",
+  invalid: "Dữ liệu thao tác không hợp lệ.",
+};
+
 export default async function AdminWorkspacesPage({ searchParams }: PageProps) {
   await connection();
   const params = await searchParams;
@@ -44,6 +54,9 @@ export default async function AdminWorkspacesPage({ searchParams }: PageProps) {
   });
   const rows = (Array.isArray(data) ? data : []) as WorkspaceRow[];
   const total = rows[0]?.total_count ?? 0;
+  const statusKey = first(params.status);
+  const statusMessage = statusKey ? WORKSPACE_STATUS_MESSAGES[statusKey] ?? "Không thể hoàn tất thao tác." : null;
+  const statusSucceeded = statusKey === "workspace-archived" || statusKey === "workspace-restored" || statusKey === "audit-warning";
 
   return (
     <AdminShell
@@ -70,7 +83,7 @@ export default async function AdminWorkspacesPage({ searchParams }: PageProps) {
         {(search || status) && <Link className={styles.back} href="/admin/workspaces">Xóa bộ lọc</Link>}
       </form>
 
-      {params.status && <p className={`auth-feedback auth-feedback--${String(params.status).includes("error") ? "error" : "success"}`} role="status">{params.status === "workspace-archived" ? "Đã lưu trữ Workspace." : params.status === "workspace-restored" ? "Đã khôi phục Workspace." : "Không thể hoàn tất thao tác."}</p>}
+      {statusMessage && <p className={`auth-feedback auth-feedback--${statusSucceeded ? "success" : "error"}`} role="status">{statusMessage}</p>}
       {error ? (
         <p className="auth-feedback auth-feedback--error" role="alert">
           {devHint(
