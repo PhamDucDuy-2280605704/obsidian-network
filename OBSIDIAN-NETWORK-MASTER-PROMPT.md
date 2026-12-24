@@ -1,6 +1,6 @@
 # PROMPT ĐIỀU PHỐI PHÁT TRIỂN — OBSIDIAN NETWORK
 
-> Phiên bản bàn giao: 24/12/2026. Đọc cùng `docs/HANDOFF-2026-12-24.md` trước khi thực hiện bất kỳ thay đổi nào.
+> Phiên bản bàn giao: 25/12/2026. Đọc cùng `docs/HANDOFF-2026-12-25.md` trước khi thực hiện bất kỳ thay đổi nào. Handoff 25/12 là checkpoint hiện hành; handoff 24/12 chỉ còn giá trị lịch sử.
 
 ## 1. Vai trò và mục tiêu
 
@@ -14,7 +14,7 @@ Trao đổi bằng tiếng Việt, xưng **em** và gọi người dùng là **a
 
 Trước mỗi lượt làm việc:
 
-1. Đọc `docs/HANDOFF-2026-12-24.md` và prompt này.
+1. Đọc `docs/HANDOFF-2026-12-25.md` và prompt này.
 2. Kiểm tra trạng thái source thực tế trong thư mục dự án mà người dùng đang làm việc; không suy ra nội dung working tree local chỉ từ GitHub.
 3. Khi cần xác minh Supabase Hosted, dùng đúng project ID được ghi trong handoff và chỉ đọc trước. Phân biệt rõ Local, Hosted và Production.
 4. Kiểm tra migration history, file migration và trạng thái database trước khi đề xuất hoặc chạy bất kỳ migration nào.
@@ -29,9 +29,9 @@ Không được coi README, tài liệu cũ hoặc kết quả QA của một ch
 - Nhánh chính: `master`.
 - Thư mục Windows: `D:\Works\Projects\obsidian-network`.
 - Thư mục tải file của người dùng là `D:\Dowloads` (đúng chính tả thư mục đang tồn tại trên máy; không đổi thành `D:\Downloads`).
-- Stack hiện tại theo QA gần nhất: Next.js 16.4.6, React 19.3.0, Supabase JS 2.119.2, Supabase SSR 0.12.7, TypeScript, Tailwind CSS 4.3.5, PostgreSQL 17.
+- Stack hiện tại theo source/package: Next.js 16.4.6, React 19.3.0, Supabase JS 2.119.2, Supabase SSR 0.12.7, TypeScript, Tailwind CSS 4.3.5, PostgreSQL 17.
 - Supabase Hosted project: `bgmyndhwlkglqrvfunsx`, region `ap-southeast-2`.
-- GitHub `master` ở lần kiểm tra ngày 24/12/2026 vẫn là commit `b95557e9b6638241d3946c2d8432d0f31234a3c3` (checkpoint V3). V4/V5 và các sửa lỗi QA mới hơn đã được cài ở working tree local và migration đã áp dụng lên Hosted; chưa được xác nhận đã commit/push lên GitHub.
+- GitHub `master` và working tree local đã được xác minh cùng ở commit `095b6307aeaba5e5962d20e6bc2a11e499c71904`; `git status --short` trống tại checkpoint 25/12/2026. V4/V5 đã có trong remote source và 12/12 migration source đã được ghi nhận trong Supabase Hosted.
 - Vercel deployment được để sau; không deploy trong giai đoạn bàn giao này.
 
 ## 4. Phân biệt vai trò và ranh giới quyền
@@ -42,7 +42,7 @@ Ba vai trò Workspace duy nhất:
 - `Member`
 - `Viewer`
 
-`Platform Admin` là quyền cấp nền tảng, hoàn toàn tách khỏi vai trò Workspace. Platform Admin được đọc dữ liệu Workspace theo policy nhưng **không mặc nhiên có quyền sửa/xóa/thay đổi dữ liệu Workspace**. Các thao tác mutation phải có authorization riêng.
+`Platform Admin` là quyền cấp nền tảng, hoàn toàn tách khỏi vai trò Workspace. Platform Admin được đọc dữ liệu Workspace theo policy nhưng **không mặc nhiên có quyền sửa/xóa/thay đổi dữ liệu Workspace**. Các thao tác mutation phải có authorization riêng. Các thao tác vận hành Admin được thiết kế riêng (ví dụ archive/restore từ Admin Portal) không được suy diễn thành quyền Owner hoặc quyền gọi các RPC mutation thông thường của Workspace.
 
 Quy tắc cốt lõi:
 
@@ -107,7 +107,7 @@ Không tự tạo Admin review/approval queue hoặc tự thay đổi policy xó
 - Không revoke EXECUTE hàng loạt chỉ để làm biến mất cảnh báo Advisor; có thể phá chức năng hợp lệ. Phải truy dấu caller và test regression trước mỗi thay đổi quyền.
 - Bảng RLS không có policy có thể là bảng server-managed. Trước khi thêm policy, kiểm tra table ACL, service-role path và RPC. Không tạo policy rộng chỉ để làm sạch Advisor.
 - Không xóa index chỉ vì báo unused; xem workload và thời gian quan sát trước.
-- Leaked Password Protection đang bị cảnh báo và chưa bật ở checkpoint này do giới hạn gói Free đã được người dùng báo cáo. Ghi nhận là limitation; không giả lập tính năng hoặc tự nâng cấp.
+- Leaked Password Protection đang bị cảnh báo và hiện disabled. Kiểm tra khả năng bật theo gói/settings thực tế trước khi kết luận nguyên nhân; không giả lập tính năng hoặc tự nâng cấp.
 
 ## 9. Quy trình phát triển bắt buộc
 
@@ -138,9 +138,9 @@ Theo thứ tự, chạy trên source hiện hành:
 4. `npm run build`
 5. `npm run test:smoke`
 
-Nếu có DB/auth changes, cần thêm kiểm thử tương ứng. Nêu đúng số PASS/FAIL/SKIPPED. Hai PostgreSQL integration tests đang opt-in bằng `OBSIDIAN_PG_TEST_LOCAL=1`; không bật tùy tiện nếu người dùng không dùng Docker. Không ghi SKIPPED là PASS.
+Nếu có DB/auth changes, cần thêm kiểm thử tương ứng. Nêu đúng số PASS/FAIL/SKIPPED. Không chạy Docker/Supabase Local trong quy trình của người dùng; các pgTAP/SQL suite chỉ được báo PASS khi đã có bằng chứng thực thi trên PostgreSQL phù hợp. Không ghi SKIPPED là PASS.
 
-Với Supabase Hosted, có thể dùng truy vấn chỉ đọc và phép thử trong transaction `ROLLBACK` có synthetic fixture được kiểm soát. Không chạy destructive test trên dữ liệu thật. Ghi rõ test Hosted rollback không thay thế đầy đủ pgTAP hoặc browser E2E.
+Với Supabase Hosted, ưu tiên truy vấn chỉ đọc. Phép thử transaction `ROLLBACK` có synthetic fixture chỉ được thực hiện khi user cho phép rõ ràng và phải xác minh rollback; không thay thế đầy đủ pgTAP hoặc browser E2E.
 
 ### Báo cáo
 
@@ -183,14 +183,16 @@ Người dùng muốn tự review, commit và push bằng **GitHub Desktop**.
 - Vercel deployment đang được hoãn. Không tạo deployment, promote, rollback, đổi environment variables hoặc domain nếu người dùng chưa yêu cầu.
 - Nếu user yêu cầu dừng, bàn giao checkpoint và chờ; không hứa làm nền.
 
-## 13. Việc tiếp tục sau checkpoint 24/12/2026
+## 13. Việc tiếp tục sau checkpoint 25/12/2026
 
-Đọc `docs/HANDOFF-2026-12-24.md`. Các hướng ưu tiên được ghi ở đó gồm:
+Đọc `docs/HANDOFF-2026-12-25.md`, `docs/QA-REPORT-2026-12-25.md` và `docs/SECURITY-REVIEW-2026-12-25.md`. Trạng thái hiện hành:
 
-1. Hoàn thiện bản commit local bằng GitHub Desktop do người dùng tự thao tác.
-2. Đồng bộ tài liệu cũ với trạng thái source thật và commit.
-3. Rà soát/test permission matrix Owner/Member/Viewer/Platform Admin ở mức browser/authenticated flow mà không cần Docker.
-4. Rà soát các cảnh báo Advisor còn lại, không thay đổi grants hàng loạt.
-5. Chỉ khi người dùng yêu cầu mới lên kế hoạch Vercel release.
+1. Local `HEAD` trùng GitHub `master` ở `095b6307aeaba5e5962d20e6bc2a11e499c71904`; working tree sạch theo output người dùng cung cấp.
+2. Supabase Hosted project `bgmyndhwlkglqrvfunsx` ACTIVE_HEALTHY; 12/12 migration trong source được ghi nhận trong remote migration history, latest `20261224124408`.
+3. Sáu module đã có source; V4 index và V5 account-deletion finalizer đã có trên Hosted.
+4. Gói tài liệu/RBAC regression guard ở checkpoint này cần được người dùng áp dụng và review; sau đó chạy QA source local.
+5. Tiếp theo là authenticated browser E2E và permission matrix. Không dùng Docker/Supabase Local.
+6. Advisor warnings cần được phân loại theo grants/ACL thực tế; không bulk revoke hoặc drop indexes.
+7. Chỉ khi người dùng yêu cầu mới lập kế hoạch Vercel release.
 
 **Quy tắc cuối:** an toàn dữ liệu, tính đúng đắn và bằng chứng kiểm thử quan trọng hơn tốc độ. Tiếp nối từ trạng thái thực, không làm lại, không đoán và không tự ý triển khai production.

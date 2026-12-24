@@ -1,0 +1,26 @@
+# Copy this file to .env.e2e.local in the project root.
+# .env.e2e.local is ignored by the repository's .gitignore (.env*).
+# Use FOUR dedicated, email-verified test accounts. Do not use personal accounts.
+# Do not commit this file after filling it in. Never paste passwords into chat.
+
+E2E_CONFIRM_DEDICATED_TEST_ACCOUNTS=YES
+E2E_CONFIRM_HOSTED_AUTH_SIGNIN=YES
+E2E_BASE_URL=http://localhost:3000
+
+E2E_OWNER_EMAIL=
+E2E_OWNER_PASSWORD=
+E2E_MEMBER_EMAIL=
+E2E_MEMBER_PASSWORD=
+E2E_VIEWER_EMAIL=
+E2E_VIEWER_PASSWORD=
+E2E_ADMIN_EMAIL=
+E2E_ADMIN_PASSWORD=
+
+# Active Workspace where the three User accounts have Owner / Member / Viewer roles.
+E2E_WORKSPACE_ID=
+E2E_WORKSPACE_SLUG=
+
+# Existing active Workspace where none of the three User accounts is a member.
+# Admin must be able to find it by slug in /admin/workspaces.
+E2E_FOREIGN_WORKSPACE_ID=
+E2E_FOREIGN_WORKSPACE_SLUG=

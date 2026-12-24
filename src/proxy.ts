@@ -39,6 +39,30 @@ function createPortalClient(
   return client;
 }
 
+// WORKSPACE_MEMBERSHIP_404_RESPONSE_HELPER
+const WORKSPACE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function workspaceNotFoundResponse(request: NextRequest, response: NextResponse) {
+  // Run in Proxy before loading.tsx / Suspense / Cache Components can commit a streamed 200.
+  const notFoundResponse = NextResponse.rewrite(
+    new URL("/__workspace_access_not_found__", request.url),
+    { status: 404 },
+  );
+
+  // Preserve any refreshed Supabase session cookies produced by getClaims().
+  const headersWithCookieReader = response.headers as Headers & { getSetCookie?: () => string[] };
+  const getSetCookie = headersWithCookieReader.getSetCookie;
+  if (typeof getSetCookie === "function") {
+    for (const cookie of getSetCookie.call(headersWithCookieReader)) {
+      notFoundResponse.headers.append("set-cookie", cookie);
+    }
+  } else {
+    const cookie = response.headers.get("set-cookie");
+    if (cookie) notFoundResponse.headers.set("set-cookie", cookie);
+  }
+  return notFoundResponse;
+}
+
 function isUserProtectedPath(pathname: string) {
   return pathname === "/overview"
     || pathname.startsWith("/overview/")
@@ -145,6 +169,39 @@ export async function proxy(request: NextRequest) {
       if (isPlatformAdmin === true) {
         await userClient.auth.signOut({ scope: "local" });
         return nextWithCookies(request, response, "/admin/login?status=user-portal-denied");
+      }
+
+      // WORKSPACE_MEMBERSHIP_404_PREFLIGHT: validate Workspace membership before Next.js starts streaming the route.
+      const workspaceMatch = pathname.match(/^\/workspace\/([^/]+)\/?$/i);
+      if (workspaceMatch) {
+        const workspaceId = workspaceMatch[1];
+        if (!WORKSPACE_ID_PATTERN.test(workspaceId)) {
+          return workspaceNotFoundResponse(request, response);
+        }
+
+        const userId = data.claims.sub;
+        if (typeof userId !== "string") {
+          const next = pathname + search;
+          return nextWithCookies(request, response, "/login?next=" + encodeURIComponent(next));
+        }
+
+        const { data: membership, error: membershipError } = await userClient
+          .from("workspace_members")
+          .select("role")
+          .eq("workspace_id", workspaceId)
+          .eq("user_id", userId)
+          .maybeSingle();
+
+        // Fail closed when membership cannot be verified; never render the protected page.
+        if (membershipError) {
+          return NextResponse.json(
+            { error: "Workspace access could not be verified" },
+            { status: 503 },
+          );
+        }
+        if (!membership || !["owner", "member", "viewer"].includes(membership.role)) {
+          return workspaceNotFoundResponse(request, response);
+        }
       }
       return response;
     } catch {

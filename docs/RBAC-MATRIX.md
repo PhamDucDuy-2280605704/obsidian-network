@@ -1,48 +1,64 @@
-# RBAC Matrix
+# Ma trận phân quyền — OBSIDIAN NETWORK
 
-Platform Admin và Workspace role là hai hệ quyền độc lập. `User` là người dùng đã xác thực ở cấp nền tảng, không phải Workspace role.
+Platform Admin và Workspace role là hai hệ quyền độc lập. `User` là tài khoản đã xác thực ở User Portal; đây không phải Workspace role. Workspace chỉ có ba role: `Owner`, `Member`, `Viewer`.
 
-| Hành động | Guest | User | Owner | Member | Viewer | Platform Admin |
+## Ma trận quyền
+
+| Hành động | Guest | User không thuộc Workspace | Owner | Member | Viewer | Platform Admin |
 |---|---:|---:|---:|---:|---:|---:|
 | Xem public pages | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Truy cập tài khoản cá nhân | — | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Gửi yêu cầu xóa tài khoản của mình | — | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Xem trạng thái request của mình | — | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Xem toàn bộ Workspace và nội dung riêng tư | — | Theo membership | ✓ | ✓ | ✓ | ✓, chỉ đọc |
-| Sửa name/description/slug Workspace | — | — | ✓ | — | — | — |
-| Đọc thông tin invitation | — | — | ✓ | — | — | ✓, chỉ đọc; không có token hash |
-| Mời/revoke/resend thành viên | — | — | ✓ | — | — | — |
-| Gỡ thành viên khỏi Workspace hiện tại | — | — | ✓ | — | — | — |
-| Gỡ thành viên khỏi Workspace khác | — | — | — | — | — | — |
-| Xem danh sách thành viên | — | Theo membership | ✓ | ✓ | ✓ | ✓, chỉ đọc |
-| Thay đổi role Member/Viewer | — | — | ✓ | — | — | — |
+| Truy cập User Portal và tài khoản cá nhân | — | ✓ | ✓ | ✓ | ✓ | — (dùng Admin Portal riêng) |
+| Truy cập Admin Portal | — | — | — | — | — | ✓ |
+| Đọc Workspace/content theo membership | — | — | ✓ | ✓ | ✓ | ✓, read-only toàn nền tảng |
+| Đọc Workspace không thuộc mình | — | — | — | — | — | ✓, read-only |
+| Sửa name/description/slug Workspace qua User Portal | — | — | ✓ | — | — | — |
+| Xem danh sách thành viên theo Workspace | — | — | ✓ | ✓ | ✓ | ✓, read-only |
+| Mời Member/Viewer | — | — | ✓ | — | — | — |
+| Revoke/resend invitation | — | — | ✓ | — | — | — |
+| Đọc metadata invitation | — | — | ✓ | — | — | ✓, read-only; email được che ở Admin projection; không có token hash |
+| Gỡ membership trong Workspace hiện tại | — | — | ✓ | — | — | — |
+| Đổi role Member/Viewer | — | — | ✓ | — | — | — |
 | Chuyển Owner | — | — | ✓ | — | — | — |
-| Archive/restore Workspace | — | — | ✓ | — | — | — |
-| Đọc inbox notification của mình | — | ✓ | ✓ | ✓ | ✓ | ✓, chỉ inbox của chính Admin |
-| Đọc Workspace notification event content trên toàn nền tảng | — | — | — | — | — | ✓, chỉ đọc; không gồm inbox/read state của người khác |
-| Xem notification preferences của người khác | — | — | — | — | — | — |
-| Review/approve/reject/fulfil account deletion request | — | — | — | — | — | ✓ |
-| Quản trị user/workspace ở cấp nền tảng | — | — | — | — | — | ✓ |
-| Quản trị Platform Admin | — | — | — | — | — | ✓, bảo vệ admin cuối |
-| Xem Workspace audit/security content | — | — | — | — | — | ✓, chỉ đọc |
+| Archive/restore bằng Workspace Owner flow | — | — | ✓ | — | — | — |
+| Archive/restore từ Admin Portal (trusted Admin action) | — | — | — | — | — | ✓, có authorization/audit riêng |
+| Đọc inbox notification của chính mình | — | ✓ | ✓ | ✓ | ✓ | ✓, trong Admin Portal nếu được hỗ trợ |
+| Đọc inbox/read state/preferences của người khác | — | — | — | — | — | — |
+| Đọc Workspace notification event content toàn nền tảng | — | — | — | — | — | ✓, read-only |
+| Quản trị user/system notifications/settings ở cấp nền tảng | — | — | — | — | — | ✓ |
+| Cấp/thu hồi Platform Admin | — | — | — | — | — | ✓, bảo vệ Admin cuối |
+| Xem Admin action/access/audit logs | — | — | — | — | — | ✓ |
+| Gửi self-service account deletion request từ User Portal | — | ✓ | ✓ | ✓ | ✓ | — (Admin session riêng; không đi vào User Portal) |
+| Admin review/approve/reject account deletion request | — | — | — | — | — | — (không có review queue trong source) |
 
-### Phạm vi quản lý thành viên theo Workspace
+**Lưu ý về Platform Admin:** quyền đọc Workspace toàn nền tảng không biến Platform Admin thành Owner. Các thao tác như archive/restore từ Admin Portal là hành động cấp nền tảng riêng, được kiểm tra trong trusted Admin path và audit; không được gọi các RPC mutation thông thường của Workspace thay cho Owner.
 
-- Owner được mời thành viên, đổi role Member/Viewer và gỡ membership trong Workspace mà chính Owner đang sở hữu. Quyền được kiểm tra lại ở database theo đúng `workspace_id` của membership đích.
-- Workspace chỉ có ba role: Owner, Member và Viewer. Không có role Workspace Admin; Platform Admin là vai trò cấp nền tảng riêng.
-- Gỡ thành viên chỉ xóa hàng membership `(workspace_id, user_id)` của Workspace hiện tại. Không xóa `auth.users`, `profiles` hoặc membership của người đó ở Workspace khác.
-- Không thể gỡ Owner hiện tại hoặc làm Workspace mất Owner duy nhất. Phải chuyển quyền Owner hợp lệ trước khi xử lý membership của Owner.
-- Owner của Workspace A không có quyền xem hoặc thay đổi membership của Workspace B chỉ vì biết `workspace_id` hoặc `user_id` của B.
+## Phạm vi quản lý thành viên
 
-## Quy tắc bắt buộc
+- Owner chỉ quản trị membership/invitation trong Workspace mình sở hữu; database kiểm tra lại đúng `workspace_id`.
+- Invitation chỉ được cấp `member` hoặc `viewer`; token chỉ lưu SHA-256 hash, hết hạn sau 7 ngày, chỉ chấp nhận một lần khi email người nhận đã xác minh khớp.
+- Gỡ thành viên chỉ xóa hàng membership `(workspace_id, user_id)` trong Workspace đích. Không xóa Auth user, profile hoặc membership của người đó ở Workspace khác.
+- Không thể gỡ Owner hiện tại hoặc làm Workspace mất Owner duy nhất. Owner transfer phải atomic; Owner cũ trở thành Member.
+- Owner của Workspace A không có quyền đọc hoặc thay đổi membership Workspace B chỉ vì biết `workspace_id`/`user_id`.
+- Member/Viewer không được thực hiện các thao tác quản trị dành riêng cho Owner. Không có role Workspace Admin.
 
-- Mỗi Workspace chỉ có một Owner. Chỉ Owner hiện tại được chuyển quyền Owner; việc chuyển là atomic.
-- Workspace chỉ có Owner, Member và Viewer; không có Workspace Admin.
-- Member/Viewer không có quyền ghi nếu không được policy cấp rõ.
-- Không thể xóa/hạ quyền Owner cuối cùng hoặc Platform Admin cuối cùng.
-- Các mutation quản trị Workspace tiếp tục yêu cầu Owner; Platform Admin không được cấp mutation chỉ từ quyền đọc.
-- Platform Admin mặc định có quyền đọc mọi private content thuộc tất cả Workspace, không phụ thuộc membership hoặc Workspace role. Quyền đọc không bao hàm ghi, sửa, xóa hoặc thực hiện hành động thay người dùng.
-- User chỉ gửi và xem request xóa tài khoản của chính mình. User không tự approve/fulfil, không sửa reviewer/status nội bộ.
-- Chỉ Platform Admin được phép review/approve/reject/fulfil account deletion request theo trusted server path và có audit.
-- Không dùng `user_metadata` hoặc role client gửi làm nguồn phân quyền.
-- Mọi mutation được kiểm tra ở server và RLS; ẩn/hiện UI không phải security boundary.
+## Account deletion — nghiệp vụ đang triển khai
+
+Đây là self-service email-confirmed deletion, **không phải Admin review queue**:
+
+1. Tài khoản thuộc User Portal gửi request của chính mình (`requested`).
+2. Server tạo token ngẫu nhiên, chỉ lưu SHA-256 hash; link hết hạn sau 30 phút, resend cooldown 2 phút.
+3. GET `/confirm-deletion` chỉ hiển thị màn hình xác nhận; không xóa dữ liệu.
+4. Chỉ POST sau khi người dùng chủ động bấm nút xác nhận mới consume token và gọi Auth Admin `deleteUser`.
+5. Nếu còn Workspace membership hoặc tài khoản vẫn là Platform Admin, FK/invariant có thể chặn xóa Auth; request không được báo fulfilled.
+6. Sau khi Auth user bị xóa và FK đặt `user_id = NULL`, RPC `complete_account_deletion_request(uuid)` chỉ cho `service_role` chạy để chuyển request sang `fulfilled`, xóa token hash/expiry và giữ metadata lịch sử tối thiểu. RPC idempotent.
+7. Nếu Auth deletion đã thành công nhưng finalizer không xác nhận được, UI hiển thị trạng thái cần reconciliation (`ok-untracked`), không báo sai rằng Auth deletion thất bại.
+
+Platform Admin không có màn hình review/approve/reject account deletion trong source hiện tại. Không thêm quyền hoặc quy trình này vào ma trận nếu chưa có quyết định sản phẩm và implementation mới.
+
+## Quy tắc bảo mật bắt buộc
+
+- Mỗi Workspace chỉ có đúng một Owner; không thể xóa/hạ quyền Owner cuối cùng hoặc Platform Admin cuối cùng.
+- Platform Admin mặc định đọc private content Workspace toàn nền tảng nhưng không có quyền mutation Workspace thông thường.
+- Notification inbox, read markers và preferences là dữ liệu của từng người nhận; Admin không được đọc dữ liệu riêng tư của người khác chỉ vì có quyền quản trị nền tảng.
+- Không dùng `user_metadata` hoặc role do client gửi làm nguồn phân quyền.
+- Mọi mutation phải được kiểm tra ở Server Action/API và database RPC/RLS phù hợp; ẩn/hiện UI không phải security boundary.

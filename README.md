@@ -2,31 +2,46 @@
 
 OBSIDIAN NETWORK là nền tảng quản lý Workspace, thành viên, thông báo và quyền quản trị cấp nền tảng. Ứng dụng được xây dựng bằng Next.js, React, TypeScript và Supabase.
 
+## Trạng thái hiện tại — checkpoint 25/12/2026
+
+| Hạng mục | Trạng thái đã xác minh |
+|---|---|
+| GitHub `master` | `095b6307aeaba5e5962d20e6bc2a11e499c71904` |
+| Working tree local | Cùng commit với remote; `git status --short` trống theo output người dùng |
+| Sáu module sản phẩm | Đã có trong source |
+| Supabase Hosted | `ACTIVE_HEALTHY`, PostgreSQL 17.12 |
+| Migration history | 12/12 migration trong source được ghi nhận trên Hosted; mới nhất `20261224124408` |
+| V4 FK indexes | Migration có trên Hosted; handoff 24/12 ghi nhận đã xác minh 17/17 index hợp lệ |
+| V5 account deletion finalizer | Migration có trên Hosted; RPC có quyền `service_role` riêng |
+| Vercel | Chưa xác minh deploy; hiện được hoãn, không tự triển khai |
+
+Đây là trạng thái source/database, không đồng nghĩa đã nghiệm thu đầy đủ browser E2E hoặc production user journeys.
+
 ## Trạng thái các module
 
 | # | Module | Trạng thái source | Phạm vi chính |
 |---:|---|---|---|
 | 1 | Public Home và Design System | Đã triển khai | Trang công khai, điều hướng, trang thông tin và hệ thống giao diện dùng chung. |
-| 2 | Tài khoản và Xác thực | Đã triển khai | Đăng ký, xác minh email, đăng nhập, khôi phục mật khẩu, phiên SSR, hồ sơ và yêu cầu xóa tài khoản. |
+| 2 | Tài khoản và Xác thực | Đã triển khai | Đăng ký, xác minh email, đăng nhập, khôi phục mật khẩu, phiên SSR, hồ sơ và self-service account deletion xác nhận qua email. |
 | 3 | Dashboard | Đã triển khai | Tổng quan tài khoản, trạng thái Workspace, thông báo và điều hướng theo người dùng đã xác thực. |
 | 4 | Workspace Management | Đã triển khai | Workspace, thành viên, Owner/Member/Viewer, lời mời, chuyển Owner và archive/restore. |
 | 5 | In-app Notifications | Đã triển khai | Hộp thư thông báo, trạng thái đã đọc, lọc, phân trang và tùy chỉnh thông báo. |
 | 6 | Platform Admin | Đã triển khai | Admin Portal riêng, quản lý người dùng, Workspace, thông báo hệ thống, settings và audit. |
 
-Platform Admin là miền quyền cấp nền tảng, độc lập với vai trò Owner/Member/Viewer trong từng Workspace. User Portal và Admin Portal sử dụng hai cookie phiên riêng. Các thay đổi quyền quản trị phải được kiểm tra ở server và database, không dựa trên dữ liệu role do trình duyệt gửi lên.
+Platform Admin là miền quyền cấp nền tảng, độc lập với vai trò Owner/Member/Viewer trong từng Workspace. User Portal và Admin Portal sử dụng hai cookie phiên riêng. Quyền quản trị phải được kiểm tra ở server/database; không dựa trên role do trình duyệt gửi lên.
 
 ## Công nghệ và cấu trúc
 
-- Next.js App Router, React và TypeScript.
-- Supabase Auth, PostgreSQL, RLS và RPC.
+- Next.js App Router 16.4.6, React 19.3.0 và TypeScript.
+- Supabase Auth, PostgreSQL 17, RLS và RPC.
 - `src/app/`: route, layout và Server Actions.
 - `src/components/`: giao diện dùng chung và theo từng module.
 - `src/lib/`: Supabase clients, session, authorization và tiện ích.
 - `supabase/`: migrations, seed và database tests.
-- `tests/`, `scripts/`: unit tests, smoke tests và công cụ QA.
+- `tests/`, `scripts/`: unit/static tests, smoke tests và công cụ QA.
 - `docs/`: kiến trúc, phạm vi sản phẩm, bảo mật, triển khai và báo cáo QA.
 
-## Chạy local trên Windows PowerShell
+## Chạy ứng dụng trên Windows PowerShell
 
 ```powershell
 Set-Location 'D:\Works\Projects\obsidian-network'
@@ -34,14 +49,7 @@ npm install
 npm run dev
 ```
 
-Mở `http://localhost:3000`.
-
-Khi chạy production local, dừng dev server, sau đó chạy:
-
-```powershell
-npm run build
-npm run start
-```
+Mở `http://localhost:3000`. Ứng dụng kết nối Supabase Hosted theo biến môi trường trong `.env.local`; không cần Docker/Supabase Local trong quy trình hiện tại.
 
 ## Kiểm tra mã nguồn
 
@@ -53,31 +61,27 @@ npm run build
 npm run test:smoke
 ```
 
-Để xem migration history của Supabase Local và project Hosted, dùng các lệnh chỉ đọc:
-
-```powershell
-npx supabase migration list
-npx supabase migration list --remote
-```
-
-Lần đối chiếu do người dùng thực hiện ngày 23/12/2026 ghi nhận 7 migration Local và Hosted đã đồng bộ. Đây là trạng thái migration history tại lần kiểm tra đó, không thay thế việc kiểm tra dữ liệu, RLS hoặc luồng runtime sau mỗi thay đổi.
+`npm test` sử dụng Node test runner. Các file `supabase/tests/*.sql` là bộ pgTAP/SQL regression source; không được hiểu là đã chạy chỉ vì chúng có trong repository. Người dùng hiện chỉ dùng Supabase Hosted, không chạy Docker/Supabase Local. Migration history có thể kiểm tra bằng lệnh chỉ đọc `npx supabase migration list --remote` khi CLI đang link đúng project.
 
 ## Quy tắc dữ liệu và triển khai
 
-- Không chạy `db reset` hoặc truncate dữ liệu Hosted.
-- Đọc migration và xác nhận đúng project trước khi chạy bất kỳ lệnh thay đổi database nào.
+- Không chạy `db reset`, truncate, migration apply hoặc SQL write trên Hosted nếu chưa được cho phép rõ ràng.
 - Không đưa `.env.local`, service-role key, secret hoặc token vào Git hay gói ZIP.
 - Chỉ dùng `SUPABASE_SERVICE_ROLE_KEY` ở server; tuyệt đối không expose qua `NEXT_PUBLIC_*`.
-- Source có migration không đồng nghĩa migration đã được apply hoặc tính năng đã được nghiệm thu trên Production.
-- Ứng dụng chưa được xác nhận deploy lên Production/Vercel. Email production, SMTP/Resend, CSP/HSTS và các kiểm thử vận hành cần được xác minh riêng theo `docs/DEPLOYMENT.md`.
+- Source có migration không tự chứng minh migration đã apply; hãy kiểm tra Hosted migration history khi cần.
+- Không deploy/promote Vercel hoặc thay environment variables/domain nếu chưa được yêu cầu.
 
-## Tài liệu
+## Tài liệu chính
 
 - Phạm vi và module: `docs/PRODUCT-SCOPE.md`
 - Kiến trúc: `docs/ARCHITECTURE.md`
 - Xác thực: `docs/AUTHENTICATION.md`
 - Design system: `docs/DESIGN-SYSTEM.md`
 - Platform Admin: `docs/PLATFORM-ADMIN.md`
+- Ma trận quyền: `docs/RBAC-MATRIX.md`
 - Migration và database: `docs/DATABASE-MIGRATIONS.md`
 - Cấu hình triển khai: `docs/DEPLOYMENT.md`
-- Báo cáo QA và phạm vi kết quả: `docs/QA-REPORT.md`
+- QA checkpoint hiện hành: `docs/QA-REPORT-2026-12-25.md`
+- Security review hiện hành: `docs/SECURITY-REVIEW-2026-12-25.md`
+- Handoff hiện hành: `docs/HANDOFF-2026-12-25.md`
+- Test plan: `docs/TEST-PLAN.md`
