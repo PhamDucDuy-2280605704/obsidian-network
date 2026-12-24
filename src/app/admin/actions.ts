@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { createSupabaseAdminServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/service";
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 async function requireAdmin() {
   const supabase = await createSupabaseAdminServerClient();
   if (!supabase) redirect("/admin/login?status=setup");
@@ -105,20 +107,40 @@ export async function adminCreateSystemNotificationAction(formData: FormData) {
   const content = String(formData.get("content") ?? "").trim();
   const targetUserId = String(formData.get("target_user_id") ?? "").trim() || null;
   if (!title || title.length > 120 || !content || content.length > 1000) redirect("/admin/notifications?status=invalid");
-  if (targetUserId && !/^[0-9a-f-]{36}$/i.test(targetUserId)) redirect("/admin/notifications?status=invalid");
+  if (targetUserId && !UUID_PATTERN.test(targetUserId)) redirect("/admin/notifications?status=invalid");
 
-  const { error } = await service.from("system_notifications").insert({
-    title,
-    content,
-    target_user_id: targetUserId,
-    is_system: true,
-    created_by: user.id,
+  // Notification and audit entry are written by one database function/transaction.
+  const { data: notificationId, error } = await service.rpc("admin_create_system_notification", {
+    p_actor_admin_id: user.id,
+    p_title: title,
+    p_content: content,
+    p_target_user_id: targetUserId,
   });
-  if (error) redirect("/admin/notifications?status=create-error");
-  await writeAdminLog(service, user.id, "system_notification_created", targetUserId, { title });
+  if (error || typeof notificationId !== "string") redirect("/admin/notifications?status=create-error");
+
   revalidatePath("/admin/notifications");
   revalidatePath("/notifications");
+  revalidatePath("/overview");
   redirect("/admin/notifications?status=created");
+}
+
+export async function adminDeleteSystemNotificationAction(formData: FormData) {
+  const { user, service } = await requireAdmin();
+  const notificationId = String(formData.get("notification_id") ?? "").trim();
+  if (!UUID_PATTERN.test(notificationId)) redirect("/admin/notifications?status=invalid");
+
+  // Delete and audit are atomic: if the audit insert fails, PostgreSQL rolls back the delete.
+  const { data: deleted, error } = await service.rpc("admin_delete_system_notification", {
+    p_notification_id: notificationId,
+    p_actor_admin_id: user.id,
+  });
+  if (error) redirect("/admin/notifications?status=delete-error");
+  if (deleted !== true) redirect("/admin/notifications?status=not-found");
+
+  revalidatePath("/admin/notifications");
+  revalidatePath("/notifications");
+  revalidatePath("/overview");
+  redirect("/admin/notifications?status=deleted");
 }
 
 export async function adminUpsertSettingAction(formData: FormData) {
