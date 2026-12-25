@@ -6,16 +6,17 @@ OBSIDIAN NETWORK là nền tảng quản lý Workspace, thành viên, thông bá
 
 | Hạng mục | Trạng thái đã xác minh |
 |---|---|
-| GitHub `master` | `095b6307aeaba5e5962d20e6bc2a11e499c71904` |
-| Working tree local | Cùng commit với remote; `git status --short` trống theo output người dùng |
+| GitHub `master` | `a4d2f76b8fece737c019c0e5501f425860491923` |
+| Working tree local | Chưa xác minh lại sau commit RBAC và lần chạy Browser E2E ngày 25/12 |
 | Sáu module sản phẩm | Đã có trong source |
 | Supabase Hosted | `ACTIVE_HEALTHY`, PostgreSQL 17.12 |
 | Migration history | 12/12 migration trong source được ghi nhận trên Hosted; mới nhất `20261224124408` |
 | V4 FK indexes | Migration có trên Hosted; handoff 24/12 ghi nhận đã xác minh 17/17 index hợp lệ |
 | V5 account deletion finalizer | Migration có trên Hosted; RPC có quyền `service_role` riêng |
 | Vercel | Chưa xác minh deploy; hiện được hoãn, không tự triển khai |
+| Authenticated permission Browser E2E | 18/18 PASS, 0 FAIL theo output người dùng ngày 25/12; chỉ kiểm tra quyền đọc/session |
 
-Đây là trạng thái source/database, không đồng nghĩa đã nghiệm thu đầy đủ browser E2E hoặc production user journeys.
+Authenticated permission Browser E2E đã chạy 18/18 PASS trên localhost kết nối Supabase Hosted Auth. Đây là kiểm tra session và quyền đọc; chưa đồng nghĩa đã nghiệm thu invitation, account deletion, giao diện responsive hoặc production user journeys.
 
 ## Trạng thái các module
 
