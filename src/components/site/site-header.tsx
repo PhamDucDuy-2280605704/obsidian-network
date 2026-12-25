@@ -18,9 +18,9 @@ export function SiteHeader({ authenticated = false }: { authenticated?: boolean 
 
         <nav className="desktop-nav" aria-label="Điều hướng chính">
           {navigation.map((item) => (
-            <a href={item.href} key={item.href}>
+            <Link href={item.href} key={item.href}>
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -48,9 +48,9 @@ export function SiteHeader({ authenticated = false }: { authenticated?: boolean 
           </summary>
           <nav className="mobile-nav" aria-label="Điều hướng di động">
             {navigation.map((item) => (
-              <a href={item.href} key={item.href}>
+              <Link href={item.href} key={item.href}>
                 {item.label}
-              </a>
+              </Link>
             ))}
             {authenticated ? (
               <Link href="/workspaces">Vào Workspace</Link>

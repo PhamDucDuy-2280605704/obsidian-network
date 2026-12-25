@@ -33,7 +33,7 @@ Platform Admin là miền quyền cấp nền tảng, độc lập với vai tr�
 
 ## Công nghệ và cấu trúc
 
-- Next.js App Router 16.4.6, React 19.3.0 và TypeScript.
+- Next.js App Router 16.5.3, React 19.3.1 và TypeScript.
 - Supabase Auth, PostgreSQL 17, RLS và RPC.
 - `src/app/`: route, layout và Server Actions.
 - `src/components/`: giao diện dùng chung và theo từng module.
