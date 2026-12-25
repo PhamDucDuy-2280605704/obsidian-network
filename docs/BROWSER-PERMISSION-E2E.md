@@ -11,7 +11,7 @@ Bổ sung browser verification cho các ranh giới User Portal / Admin Portal v
 - Playwright dùng Chromium đã được cài sẵn.
 - Bốn tài khoản riêng biệt, email đã xác minh: Workspace Owner, Member, Viewer và Platform Admin.
 - Một Workspace active chứa ba User test với đúng ba role tương ứng; một Workspace active khác không có bất kỳ User test nào là member.
-- Script đọc trang Workspace, auth-me endpoints, Admin Overview và Admin Workspace list. Các lần đọc không gửi form mutation.
+- Script đọc Workspace, auth-me endpoints, các trang User Portal (overview, workspace list, notifications, preferences, profile) và các trang Admin read-only (overview, users, workspace list, notifications, settings, logs, audit, access log). Không submit form mutation.
 
 ## Phạm vi không chạy
 
@@ -61,12 +61,28 @@ Script fail-closed nếu Supabase URL không phải `https://bgmyndhwlkglqrvfuns
 | Member tại Admin login | Bị từ chối 403 |
 | Platform Admin tại User login | Bị từ chối 403 |
 
+
+## Responsive và accessibility smoke tích hợp
+
+Sau permission matrix, script kiểm tra thêm các trang công khai, đăng nhập, User Portal và Admin Portal ở các viewport 320, 375, 768, 1024 và 1440 CSS px. Các assertion tự động gồm:
+
+- Không có horizontal overflow ở cấp document/body tại các chiều rộng trên.
+- Mỗi trang được quét có đúng một `main` landmark và một `h1`.
+- Link, button, summary và form control đang hiển thị có accessible name; form field có label hoặc ARIA name.
+- Ảnh có thuộc tính `alt` (ảnh trang trí được phép `alt=""`).
+- Một số trang đại diện phải có focus indicator nhìn thấy sau thao tác Tab bằng bàn phím.
+- User/Admin account disclosure vẫn có tên mô tả ngay cả khi email bị ẩn trên màn hình nhỏ.
+
+Script chỉ đọc trang và DOM; không bấm form, không gửi mutation. Các trang Admin detail `/admin/workspaces/[workspaceId]` vẫn bị loại trừ vì mở trang ghi access log.
+
+Đây là responsive/structural accessibility smoke, **không phải chứng nhận WCAG 2.2**. Kiểm tra tương phản trên nền gradient, trình đọc màn hình thật, zoom 200–400%, keyboard walkthrough đầy đủ và kiểm thử trên thiết bị/browser khác vẫn cần nghiệm thu thủ công.
+
 ## Đọc kết quả
 
 - `PASS` nghĩa là browser/API assertion đó đã được chạy trên ứng dụng local kết nối Hosted Auth.
 - `FAIL` cần xem nguyên nhân, không tự động sửa role/data để làm test xanh.
 - `E2E STOPPED SAFELY` nghĩa là preflight/config/browser không cho test bắt đầu hoặc có lỗi không xử lý được.
-- Test không xác minh mutation, RLS dưới SQL role trực tiếp, concurrency, email delivery, browser visual/responsive hoặc production domain.
+- Test không xác minh mutation, RLS dưới SQL role trực tiếp, concurrency, email delivery, pixel-perfect visual review, full WCAG/contrast hoặc production domain.
 
 ## Hạn chế cần ghi nhận
 
@@ -74,3 +90,12 @@ Script fail-closed nếu Supabase URL không phải `https://bgmyndhwlkglqrvfuns
 - Test yêu cầu tài khoản test đã tồn tại, verified, và dữ liệu membership/Workspace được chuẩn bị trước bởi người có thẩm quyền. Script không tự tạo fixture hay sửa quyền.
 - Admin Workspace detail bị bỏ qua vì `admin_open_workspace` ghi access log. Chỉ danh sách Workspace được đọc trong suite này.
 - Nếu role/UI không đúng, giữ nguyên dữ liệu và điều tra nguồn grant/membership/RPC; không dùng service-role shortcut để ép PASS.
+
+
+## Cập nhật sau vòng kiểm tra responsive 320px
+
+- Browser audit chờ route thoát trạng thái Suspense/loading trước khi đếm landmark; chỉ tính landmark, H1, control và ảnh đang hiển thị. Điều này tránh coi loading shell và nội dung đã resolve trong cùng chu kỳ streaming là hai landmark đồng thời.
+- Workspace detail tại breakpoint mobile giới hạn min-width của grid item, rail và card; nav ngang vẫn cuộn bên trong rail, không nới rộng document. Nhãn trạng thái trong context header được phép xuống dòng; slug dài có thể wrap.
+- Khi có horizontal overflow, script in tối đa 8 phần tử vượt biên cùng tọa độ để định vị lỗi, thay vì chỉ báo scrollWidth tổng.
+
+Đây vẫn là responsive/structural accessibility smoke tự động, không phải chứng nhận WCAG.

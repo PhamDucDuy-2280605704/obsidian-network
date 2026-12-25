@@ -850,3 +850,145 @@
   .railLink:hover,
   .smallButton:hover { transform: none; }
 }
+/* Responsive overflow guard: 320px E2E V2 */
+@media (max-width: 720px) {
+  .workspacePage .workspaceLayout {
+    min-width: 0;
+    max-width: calc(100% - 28px);
+  }
+
+  .leftRail,
+  .railNav,
+  .mainColumn,
+  .rightRail,
+  .mainColumn > *,
+  .mainColumn :global(.account-card),
+  .rightRail > *,
+  .memberList,
+  .memberRow,
+  .memberIdentity,
+  .memberActions {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .railNav { width: 100%; min-width: 0; }
+  .memberRow { min-width: 0; }
+  .memberActions { min-width: 0; }
+  .contextHeader { flex-wrap: wrap; }
+  .contextEyebrow { min-width: 0; overflow-wrap: anywhere; }
+  .contextActive,
+  .contextArchived { flex: 0 1 auto; white-space: normal; }
+  .pageHeader > div:first-child { min-width: 0; max-width: 100%; }
+  .pageHeader p { max-width: 100%; overflow-wrap: anywhere; }
+  .contextFacts > div,
+  .contextFacts dt,
+  .contextFacts dd { min-width: 0; }
+}
+
+/* OBSIDIAN NETWORK UI QUALITY V2.4 - MOBILE WORKSPACE NAV */
+@media (max-width: 720px) {
+  .workspacePage .leftRail .railNav {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 6px;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .workspacePage .leftRail .railNav > .railLink {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 43px;
+    gap: 7px;
+    padding: 6px 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    transform: none;
+  }
+
+  .workspacePage .leftRail .railNav > .railLink > .railIcon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+  }
+
+  .workspacePage .leftRail .railNav > .railLink > span:not(.railIcon) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .workspacePage .leftRail .railNav > .railLink:hover,
+  .workspacePage .leftRail .railNav > .railLink:focus-visible {
+    transform: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .workspacePage .leftRail .railNav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* OBSIDIAN NETWORK UI QUALITY V2.6 - OWNER FORM INTRINSIC WIDTH GUARD */
+@media (max-width: 720px) {
+  .mainColumn > :global(.account-card) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mainColumn > :global(.account-card) :global(.auth-form) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mainColumn > :global(.account-card) :global(.auth-form) > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mainColumn > :global(.account-card) :global(.auth-field) {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mainColumn > :global(.account-card) :global(.auth-field) select,
+  .mainColumn > :global(.account-card) :global(.auth-field) input,
+  .mainColumn > :global(.account-card) :global(.auth-field) textarea {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mainColumn > :global(.account-card) :global(.confirm) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .mainColumn > :global(.account-card) :global(.auth-form) > button,
+  .mainColumn > :global(.account-card) :global(.auth-form) > :global(.button) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

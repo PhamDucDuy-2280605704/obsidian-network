@@ -41,6 +41,7 @@ export function AdminShell({ section, userId, email, title, description, childre
               key={item.key}
               href={item.href}
               className={activeKey === item.key ? `${styles.sidebarLink} ${styles.sidebarLinkActive}` : styles.sidebarLink}
+              title={item.label}
               aria-current={activeKey === item.key ? "page" : undefined}
             >
               <span aria-hidden="true">{item.glyph}</span>{item.label}
@@ -63,7 +64,7 @@ export function AdminShell({ section, userId, email, title, description, childre
             <Link className={styles.adminBell} href="/admin/notifications" aria-label="Thông báo hệ thống"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></Link>
           </div>
           <details className={styles.accountMenu}>
-            <summary>
+            <summary aria-label={email ? `Mở menu Platform Admin: ${email}` : "Mở menu Platform Admin"}>
               <span className={styles.accountAvatar}>A</span>
               <span className={styles.accountIdentity}><strong>{email ?? "Admin"}</strong><small>Platform Administrator</small></span>
               <span aria-hidden="true">▾</span>

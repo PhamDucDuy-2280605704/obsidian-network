@@ -56,7 +56,7 @@ export function PrivateTopbar({ current, userId, email }: PrivateTopbarProps) {
           </Link>
 
           <details className={styles.accountMenu}>
-            <summary>
+            <summary aria-label={email ? `Mở menu tài khoản: ${email}` : "Mở menu tài khoản"}>
               <span className={styles.accountAvatar}>{(email?.[0] ?? "U").toUpperCase()}</span>
               <span className={styles.accountEmail}>{email ?? "Tài khoản"}</span>
               <span className={styles.chevron} aria-hidden="true">▾</span>

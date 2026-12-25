@@ -130,6 +130,133 @@ async function loginAdmin(context, origin, account) {
   return page;
 }
 
+const UI_VIEWPORTS = [320, 375, 768, 1024, 1440];
+
+async function auditResponsiveAccessibility(page, label, keyboardFocus = false) {
+  // Wait for Suspense/route loading shells to be replaced by the actual page.
+  // In this app, AuthShell and AdminLoading can both contain a main landmark.
+  await page.waitForFunction(() => {
+    const isVisible = (element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden" && !element.closest('[hidden], [inert], [aria-hidden="true"]');
+    };
+    const headings = [...document.querySelectorAll("h1")].filter(isVisible);
+    const loadingShellVisible = [...document.querySelectorAll(".admin-loading")].some(isVisible);
+    if (loadingShellVisible) return false;
+    if (headings.length !== 1) return false;
+    return !/^Đang\s+(?:tải|kiểm tra|mở|chuẩn bị)/i.test((headings[0].textContent || "").trim());
+  }, undefined, { timeout: 20_000 });
+
+  const originalViewport = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
+
+  try {
+    if (keyboardFocus) {
+      await page.keyboard.press("Tab");
+      const focusState = await page.evaluate(() => {
+        const element = document.activeElement;
+        if (!(element instanceof HTMLElement) || element === document.body) return null;
+        const style = getComputedStyle(element);
+        const outlineVisible = style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) >= 1;
+        const shadowVisible = style.boxShadow !== "none";
+        return {
+          tag: element.tagName.toLowerCase(),
+          name: (element.getAttribute("aria-label") || element.innerText || element.textContent || "").trim().slice(0, 80),
+          visible: outlineVisible || shadowVisible,
+        };
+      });
+      assert.ok(focusState?.visible, `${label}: phần tử nhận focus bằng bàn phím không có focus indicator nhìn thấy được.`);
+    }
+
+    const semantics = await page.evaluate(() => {
+      const isVisible = (element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden" && !element.closest('[hidden], [inert], [aria-hidden="true"]');
+      };
+      const visibleElements = (selector) => [...document.querySelectorAll(selector)].filter(isVisible);
+      const controls = visibleElements('a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="tab"]');
+      const missingNames = controls.filter((element) => {
+        const ariaName = element.getAttribute("aria-label") || element.getAttribute("aria-labelledby") || element.getAttribute("title");
+        if (ariaName && ariaName.trim()) return false;
+        if (["INPUT", "SELECT", "TEXTAREA"].includes(element.tagName)) {
+          return !(element.labels && element.labels.length > 0);
+        }
+        return !(element.innerText || element.textContent || "").trim();
+      }).map((element) => `${element.tagName.toLowerCase()}${element.getAttribute("type") ? `[type=${element.getAttribute("type")}]` : ""}`);
+      const overflowingElements = [...document.body.querySelectorAll("*")]
+        .filter((element) => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return rect.width > 0 && (rect.right > window.innerWidth + 1 || rect.left < -1) && style.position !== "fixed";
+        })
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          const classes = typeof element.className === "string" ? element.className.trim().split(/\s+/).filter(Boolean).slice(0, 3) : [];
+          return {
+            element: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}${classes.length ? `.${classes.join(".")}` : ""}`,
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+            overflowX: getComputedStyle(element).overflowX,
+          };
+        })
+        .sort((a, b) => b.right - a.right)
+        .slice(0, 8);
+      return {
+        mainCount: visibleElements("main, [role=main]").length,
+        h1Count: visibleElements("h1").length,
+        missingNames,
+        imagesWithoutAlt: visibleElements("img:not([alt])").length,
+        overflowingElements,
+      };
+    });
+
+    assert.equal(semantics.mainCount, 1, `${label}: cần đúng một main landmark đang hiển thị, tìm thấy ${semantics.mainCount}.`);
+    assert.equal(semantics.h1Count, 1, `${label}: cần đúng một heading H1 đang hiển thị, tìm thấy ${semantics.h1Count}.`);
+    assert.deepEqual(semantics.missingNames, [], `${label}: có control/link không có accessible name: ${semantics.missingNames.join(", ")}.`);
+    assert.equal(semantics.imagesWithoutAlt, 0, `${label}: có ảnh đang hiển thị thiếu thuộc tính alt.`);
+
+    for (const width of UI_VIEWPORTS) {
+      await page.setViewportSize({ width, height: originalViewport.height });
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const dimensions = await page.evaluate(() => {
+        const offenders = [...document.body.querySelectorAll("*")]
+          .filter((element) => {
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return rect.width > 0 && (rect.right > window.innerWidth + 1 || rect.left < -1) && style.position !== "fixed";
+          })
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            const classes = typeof element.className === "string" ? element.className.trim().split(/\s+/).filter(Boolean).slice(0, 3) : [];
+            return `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}${classes.length ? `.${classes.join(".")}` : ""} [${Math.round(rect.left)}..${Math.round(rect.right)}px]`;
+          })
+          .slice(0, 8);
+        return {
+          viewport: window.innerWidth,
+          document: document.documentElement.scrollWidth,
+          body: document.body.scrollWidth,
+          offenders,
+        };
+      });
+      assert.ok(
+        dimensions.document <= dimensions.viewport + 1 && dimensions.body <= dimensions.viewport + 1,
+        `${label}: tràn ngang tại ${width}px (document=${dimensions.document}, body=${dimensions.body}, viewport=${dimensions.viewport}); phần tử vượt biên: ${dimensions.offenders.join("; ") || "không xác định được"}.`,
+      );
+    }
+
+    uiAudits.push(label);
+    process.stdout.write(`UI PASS ${label}: main/H1 visible, accessible names, image alt, focus${keyboardFocus ? " keyboard" : ""}, widths ${UI_VIEWPORTS.join("/")}px.\n`);
+  } finally {
+    await page.setViewportSize(originalViewport);
+  }
+}
+
+const uiAudits = [];
+
 const outcomes = [];
 const contexts = [];
 
@@ -181,6 +308,14 @@ async function run() {
       assert.equal((await guestContext.request.get(`${origin}/api/auth/me`)).status(), 401);
       assert.equal((await guestContext.request.get(`${origin}/api/admin/auth/me`)).status(), 401);
       assertCookieIsolation(await guestContext.cookies(origin), "guest");
+      const publicResponse = await page.goto(`${origin}/`, { waitUntil: "domcontentloaded" });
+      assert.ok(publicResponse && publicResponse.status() === 200, "Public Home phải tải được cho Guest.");
+      await auditResponsiveAccessibility(page, "Public Home", true);
+      for (const route of ["/login", "/register", "/admin/login"]) {
+        const authResponse = await page.goto(`${origin}${route}`, { waitUntil: "domcontentloaded" });
+        assert.ok(authResponse && authResponse.status() === 200, `Không tải được ${route} để kiểm tra UI.`);
+        await auditResponsiveAccessibility(page, `Public/Auth ${route}`);
+      }
     });
 
     // 2. Owner / Member / Viewer: read-only workspace page and isolation.
@@ -213,6 +348,15 @@ async function run() {
           } else {
             assert.equal(count, 0, `${account.role} không được thấy ${selector}.`);
           }
+        }
+        await auditResponsiveAccessibility(page, `${account.role} Workspace`, key === "owner");
+        if (key === "owner") {
+          for (const route of ["/overview", "/workspaces", "/notifications", "/notifications/preferences", "/profile"]) {
+            const response = await page.goto(`${origin}${route}`, { waitUntil: "domcontentloaded" });
+            assert.ok(response && response.status() === 200, `Không tải được ${route} bằng User Portal.`);
+            await auditResponsiveAccessibility(page, `User Portal ${route}`);
+          }
+          await page.goto(`${origin}/workspace/${workspaceId}`, { waitUntil: "domcontentloaded" });
         }
       });
 
@@ -248,6 +392,7 @@ async function run() {
       assert.ok(overviewResponse);
       assert.equal(overviewResponse.status(), 200);
       assert.equal(await adminPage.getByRole("heading", { name: "Quản trị nền tảng." }).count(), 1);
+      await auditResponsiveAccessibility(adminPage, "Admin Overview", true);
 
       const listResponse = await adminPage.goto(`${origin}/admin/workspaces?q=${encodeURIComponent(workspaceSlug)}&status=active`, { waitUntil: "domcontentloaded" });
       assert.ok(listResponse);
@@ -257,6 +402,13 @@ async function run() {
       assert.ok(foreignResponse);
       assert.equal(foreignResponse.status(), 200);
       assert.equal(await adminPage.locator(`a[href="/admin/workspaces/${foreignWorkspaceId}"]`).count(), 1, "Admin phải thấy Workspace không thuộc membership của các User test.");
+      await auditResponsiveAccessibility(adminPage, "Admin Workspace list");
+
+      for (const route of ["/admin/users", "/admin/notifications", "/admin/settings", "/admin/logs", "/admin/audit", "/admin/access-log"]) {
+        const response = await adminPage.goto(`${origin}${route}`, { waitUntil: "domcontentloaded" });
+        assert.ok(response && response.status() === 200, `Không tải được ${route} bằng Platform Admin.`);
+        await auditResponsiveAccessibility(adminPage, `Admin ${route}`);
+      }
       assertCookieIsolation(await adminContext.cookies(origin), "admin");
     });
 
@@ -291,6 +443,7 @@ async function run() {
       assert.equal(cookieExists(await adminAsUserContext.cookies(origin), USER_COOKIE), false);
     });
 
+    process.stdout.write(`Responsive/accessibility smoke: ${uiAudits.length} pages x ${UI_VIEWPORTS.length} widths PASS.\n`);
     const failed = outcomes.filter((item) => !item.ok);
     process.stdout.write(`\nPermission E2E: ${outcomes.length - failed.length} PASS, ${failed.length} FAIL.\n`);
     if (failed.length) process.exitCode = 1;
