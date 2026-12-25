@@ -16,6 +16,7 @@ const STATUS_MESSAGES: Record<string, string> = {
   "audit-warning": "Cấu hình đã thay đổi nhưng không ghi được nhật ký kết quả. Nhật ký yêu cầu ban đầu vẫn được lưu; hãy kiểm tra Nhật ký quản trị.",
   "save-error": "Không thể lưu cấu hình. Kiểm tra JSON và quyền service role.",
   "delete-error": "Không thể xóa cấu hình.",
+  "confirm-required": "Chưa xác nhận xóa cấu hình. Hãy nhập chính xác XOA.",
   "not-found": "Không tìm thấy cấu hình cần xóa.",
   invalid: "Key cấu hình không hợp lệ.",
   "invalid-json": "Giá trị phải là JSON hợp lệ.",
@@ -34,7 +35,7 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
 
   return (
     <AdminShell section="settings" userId={user.id} email={user.email ?? null} title="Cấu hình hệ thống." description="Các cấu hình dạng JSON được quản lý phía máy chủ. Không lưu khóa bí mật hoặc credential trong bảng cấu hình này.">
-      {statusMessage && <p className={`auth-feedback auth-feedback--${statusSucceeded ? "success" : "error"}`} role="status">{statusMessage}</p>}
+      {statusMessage && <p className={`auth-feedback auth-feedback--${statusSucceeded ? "success" : "error"}`} role={statusSucceeded ? "status" : "alert"}>{statusMessage}</p>}
       {error && <p className="auth-feedback auth-feedback--error" role="alert">Không đọc được cấu hình. Kiểm tra migration Admin Portal và service role.</p>}
       <section className={styles.adminFormCard}>
         <h2>Thêm hoặc cập nhật cấu hình</h2>
@@ -47,7 +48,19 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
       <section className={styles.section}>
         <div className={styles.sectionTitleRow}><h2>Cấu hình hiện tại</h2><span>{settings?.length ?? 0} keys</span></div>
         <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Key</th><th>Value</th><th>Cập nhật</th><th></th></tr></thead><tbody>
-          {(settings ?? []).map((item) => <tr key={item.key}><td><strong>{item.key}</strong></td><td><code className={styles.jsonValue}>{JSON.stringify(item.value)}</code></td><td>{formatAdminDate(item.updated_at)}</td><td><form action={adminDeleteSettingAction}><input type="hidden" name="key" value={item.key}/><button className={`${styles.actionButton} ${styles.dangerButton}`} type="submit">Xóa</button></form></td></tr>)}
+          {(settings ?? []).map((item) => <tr key={item.key}><td><strong>{item.key}</strong></td><td><code className={styles.jsonValue}>{JSON.stringify(item.value)}</code></td><td>{formatAdminDate(item.updated_at)}</td><td>
+            <details className={styles.deleteDetails}>
+              <summary className={`${styles.actionButton} ${styles.dangerButton}`}>Xóa</summary>
+              <div className={styles.deleteConfirm}>
+                <p>Xóa vĩnh viễn cấu hình <strong>{item.key}</strong>? Hãy nhập <code>XOA</code> để xác nhận.</p>
+                <form action={adminDeleteSettingAction}>
+                  <input type="hidden" name="key" value={item.key}/>
+                  <label>Nhập XOA để xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern="XOA" required /></label>
+                  <button className={`${styles.actionButton} ${styles.dangerButton}`} type="submit">Xác nhận xóa cấu hình</button>
+                </form>
+              </div>
+            </details>
+          </td></tr>)}
           {!settings?.length && <tr><td colSpan={4}><div className={styles.empty}>Chưa có cấu hình.</div></td></tr>}
         </tbody></table></div>
       </section>

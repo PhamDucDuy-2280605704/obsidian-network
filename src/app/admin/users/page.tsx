@@ -34,7 +34,9 @@ const statusCopy: Record<string, string> = {
   "cannot-demote-self": "Không thể tự thu hồi quyền Admin đang sử dụng.",
   "cannot-delete-self": "Không thể tự xóa tài khoản Admin đang sử dụng.",
   "delete-admin": "Hãy thu hồi quyền Platform Admin trước khi xóa tài khoản này.",
-  "confirm-required": "Chưa xác nhận. Hãy nhập chính xác XOA trong bước xác nhận.",
+  "confirm-required": "Chưa xác nhận. Hãy nhập chính xác XOA trong bước xác nhận xóa tài khoản.",
+  "status-confirm-required": "Chưa xác nhận khóa/mở tài khoản. Hãy nhập đúng KHOA hoặc MO_KHOA.",
+  "role-confirm-required": "Chưa xác nhận quyền quản trị. Hãy nhập đúng CAP_ADMIN hoặc THU_HOI_ADMIN.",
   "user-not-found": "Tài khoản không còn tồn tại hoặc không thể xác minh.",
   "role-check-error": "Không thể xác minh quyền quản trị của tài khoản cần xóa. Chưa thực hiện thao tác.",
   "audit-error": "Không ghi được nhật ký yêu cầu. Thao tác chưa được thực hiện.",
@@ -147,10 +149,11 @@ export default async function AdminUsersPage({ searchParams }: Props) {
   const profileById = new Map(profileRows.map((profile) => [profile.id, profile.display_name]));
   const adminIds = new Set(adminRows.map((row) => row.user_id));
   const status = params.status ? statusCopy[params.status] : undefined;
+  const statusSucceeded = ["locked", "unlocked", "role-updated", "deleted", "reset-sent"].includes(params.status ?? "");
 
   return (
     <AdminShell section="users" userId={user.id} email={user.email ?? null} title="Quản lý người dùng." description="Theo dõi trạng thái tài khoản, khóa/mở khóa và quản lý quyền Platform Admin. Các thao tác được ghi vào nhật ký quản trị.">
-      {status && <p className={`auth-feedback auth-feedback--${["locked", "unlocked", "role-updated", "deleted", "reset-sent"].includes(params.status ?? "") ? "success" : "error"}`} role="status">{status}</p>}
+      {status && <p className={`auth-feedback auth-feedback--${statusSucceeded ? "success" : "error"}`} role={statusSucceeded ? "status" : "alert"}>{status}</p>}
       {usersError && <p className="auth-feedback auth-feedback--error" role="alert">Không thể đọc đầy đủ danh sách Auth Users. Hãy tải lại trang; không hiển thị kết quả một phần.</p>}
       {adminLookupError && <p className="auth-feedback auth-feedback--error" role="alert">Không thể xác minh danh sách Platform Admin. Các thao tác thay đổi tài khoản đã được ẩn để tránh cấp/thu hồi quyền sai.</p>}
       {(profileLookupError || profileSearchWarning) && <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải đầy đủ hồ sơ tên hiển thị. Tìm kiếm theo email vẫn hoạt động; tên có thể được hiển thị là “Chưa có tên”.</p>}
@@ -180,18 +183,36 @@ export default async function AdminUsersPage({ searchParams }: Props) {
                     <td>
                       {adminLookupError ? <span className={styles.deleteHint}>Tạm ẩn thao tác khi chưa xác minh được quyền Admin.</span> : (
                         <div className={styles.userActions}>
-                          <form action={adminUpdateUserStatusAction}>
-                            <input type="hidden" name="target_user_id" value={item.id} />
-                            <input type="hidden" name="status" value={locked ? "active" : "locked"} />
-                            <button type="submit" className={styles.actionButton}>{locked ? "Mở khóa" : "Khóa"}</button>
-                          </form>
-                          <form action={adminSetUserAdminAction}>
-                            <input type="hidden" name="target_user_id" value={item.id} />
-                            <input type="hidden" name="make_admin" value={isAdmin ? "no" : "yes"} />
-                            <button type="submit" className={styles.actionButton} disabled={isCurrentUser && isAdmin}>{isAdmin ? "Thu hồi Admin" : "Cấp Admin"}</button>
-                          </form>
+                          <details className={styles.deleteDetails}>
+                            <summary className={`${styles.actionButton} ${locked ? "" : styles.dangerButton}`}>{locked ? "Mở khóa" : "Khóa"}</summary>
+                            <div className={styles.deleteConfirm}>
+                              <p>{locked ? "Xác nhận mở khóa tài khoản này." : "Xác nhận khóa tài khoản này."} Hãy nhập <code>{locked ? "MO_KHOA" : "KHOA"}</code> để tiếp tục.</p>
+                              <form action={adminUpdateUserStatusAction}>
+                                <input type="hidden" name="target_user_id" value={item.id} />
+                                <input type="hidden" name="status" value={locked ? "active" : "locked"} />
+                                <label>Nhập mã xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern={locked ? "MO_KHOA" : "KHOA"} required /></label>
+                                <button type="submit" className={styles.actionButton}>{locked ? "Xác nhận mở khóa" : "Xác nhận khóa"}</button>
+                              </form>
+                            </div>
+                          </details>
+                          {isCurrentUser && isAdmin ? (
+                            <button type="button" className={styles.actionButton} disabled>Không thể tự thu hồi Admin</button>
+                          ) : (
+                            <details className={styles.deleteDetails}>
+                              <summary className={`${styles.actionButton} ${isAdmin ? styles.dangerButton : ""}`}>{isAdmin ? "Thu hồi Admin" : "Cấp Admin"}</summary>
+                              <div className={styles.deleteConfirm}>
+                                <p>{isAdmin ? "Thao tác này sẽ thu hồi quyền Platform Admin của tài khoản." : "Thao tác này sẽ cấp quyền Platform Admin cấp nền tảng cho tài khoản."} Hãy nhập <code>{isAdmin ? "THU_HOI_ADMIN" : "CAP_ADMIN"}</code> để tiếp tục.</p>
+                                <form action={adminSetUserAdminAction}>
+                                  <input type="hidden" name="target_user_id" value={item.id} />
+                                  <input type="hidden" name="make_admin" value={isAdmin ? "no" : "yes"} />
+                                  <label>Nhập mã xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern={isAdmin ? "THU_HOI_ADMIN" : "CAP_ADMIN"} required /></label>
+                                  <button type="submit" className={styles.actionButton}>{isAdmin ? "Xác nhận thu hồi Admin" : "Xác nhận cấp Admin"}</button>
+                                </form>
+                              </div>
+                            </details>
+                          )}
                           <form action={adminSendPasswordResetAction}>
-                            <input type="hidden" name="email" value={item.email ?? ""} />
+                            <input type="hidden" name="target_user_id" value={item.id} />
                             <button type="submit" className={styles.actionButton}>Gửi reset mật khẩu</button>
                           </form>
                           {!isCurrentUser && !isAdmin ? (

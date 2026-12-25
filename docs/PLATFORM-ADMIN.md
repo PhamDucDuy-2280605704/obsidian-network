@@ -71,3 +71,10 @@ Trigger hiện hữu ngăn xóa Platform Admin cuối cùng. Không xóa hoặc 
 `supabase/tests/platform_admin_rls.sql` và `supabase/checks/platform_admin_production_readonly_checks.sql` kiểm tra baseline RLS/read-only RPC. Các chức năng Admin mới cần chạy thêm `npm test` và kiểm thử trên Supabase Local sau khi apply migration `20261223120000_separate_admin_portal.sql`.
 
 Không coi source migration là bằng chứng migration đã được apply trên Hosted.
+## Kiểm soát thao tác nhạy cảm trong Admin Portal
+
+- Khóa/mở tài khoản yêu cầu nhập `KHOA` hoặc `MO_KHOA`; cấp/thu hồi Platform Admin yêu cầu nhập `CAP_ADMIN` hoặc `THU_HOI_ADMIN`. Server Action kiểm tra mã xác nhận trước khi ghi audit hoặc gọi mutation.
+- Xóa system notification và system setting đều yêu cầu nhập `XOA`; việc xác nhận được kiểm tra ở Server Action, không chỉ dựa vào giao diện.
+- Password reset từ danh sách Users chỉ nhận `target_user_id`; server lấy email đích trực tiếp từ Supabase Auth và ghi audit gắn với user ID, không tin email gửi từ browser.
+- Admin error messages dùng alert semantics; successful status dùng status semantics.
+- Các thao tác trên vẫn ghi audit trước/sau theo quy tắc hiện hành. Không thay đổi RPC, migration, grants hoặc RLS trong đợt hardening UI/Server Actions này.

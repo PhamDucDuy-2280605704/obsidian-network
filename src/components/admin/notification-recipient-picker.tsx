@@ -103,7 +103,7 @@ export function NotificationRecipientPicker() {
             </button>
             {selected && <span className={styles.chip}>Đã chọn: {selected.email}</span>}
           </div>
-          {error && <p className="auth-feedback auth-feedback--error" role="status">{error}</p>}
+          {error && <p className="auth-feedback auth-feedback--error" role="alert">{error}</p>}
           {results.length > 0 && (
             <div style={{ display: "grid", gap: 6, padding: 10, border: "1px solid rgba(255,255,255,.12)", borderRadius: 8, background: "rgba(255,255,255,.02)" }}>
               {results.map((item) => (

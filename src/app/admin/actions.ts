@@ -89,6 +89,9 @@ export async function adminUpdateUserStatusAction(formData: FormData) {
   const status = String(formData.get("status") ?? "");
   if (!UUID_PATTERN.test(targetId) || !["active", "locked"].includes(status)) redirect("/admin/users?status=invalid");
   if (targetId === user.id && status === "locked") redirect("/admin/users?status=cannot-lock-self");
+  const confirmation = String(formData.get("confirmation") ?? "").trim();
+  const expectedConfirmation = status === "locked" ? "KHOA" : "MO_KHOA";
+  if (confirmation !== expectedConfirmation) redirect("/admin/users?status=status-confirm-required");
 
   const operation = status === "locked" ? "user_lock" : "user_unlock";
   const auditDetail = { target_user_id: targetId };
@@ -115,9 +118,13 @@ export async function adminUpdateUserStatusAction(formData: FormData) {
 export async function adminSetUserAdminAction(formData: FormData) {
   const { user, service } = await requireAdmin();
   const targetId = String(formData.get("target_user_id") ?? "");
-  const makeAdmin = formData.get("make_admin") === "yes";
-  if (!UUID_PATTERN.test(targetId)) redirect("/admin/users?status=invalid");
+  const makeAdminInput = String(formData.get("make_admin") ?? "");
+  const makeAdmin = makeAdminInput === "yes";
+  const confirmation = String(formData.get("confirmation") ?? "").trim();
+  if (!UUID_PATTERN.test(targetId) || !["yes", "no"].includes(makeAdminInput)) redirect("/admin/users?status=invalid");
   if (targetId === user.id && !makeAdmin) redirect("/admin/users?status=cannot-demote-self");
+  const expectedConfirmation = makeAdmin ? "CAP_ADMIN" : "THU_HOI_ADMIN";
+  if (confirmation !== expectedConfirmation) redirect("/admin/users?status=role-confirm-required");
 
   const operation = makeAdmin ? "platform_admin_grant" : "platform_admin_revoke";
   const auditDetail = { target_user_id: targetId };
@@ -197,10 +204,18 @@ export async function adminDeleteUserAction(formData: FormData) {
 
 export async function adminSendPasswordResetAction(formData: FormData) {
   const { user, service } = await requireAdmin();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect("/admin/users?status=invalid");
-  const auditDetail = { email_domain: email.split("@")[1] ?? null };
-  if (!(await writeAdminLog(service, user.id, "password_reset_requested", null, auditDetail))) {
+  const targetId = String(formData.get("target_user_id") ?? "").trim();
+  if (!UUID_PATTERN.test(targetId)) redirect("/admin/users?status=invalid");
+
+  // Never trust a hidden email field. Resolve the recipient from Supabase Auth on the server.
+  const { data: targetData, error: userLookupError } = await service.auth.admin.getUserById(targetId);
+  const email = targetData?.user?.email?.trim().toLowerCase() ?? "";
+  if (userLookupError || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    redirect("/admin/users?status=reset-error");
+  }
+
+  const auditDetail = { target_user_id: targetId, email_domain: email.split("@")[1] ?? null };
+  if (!(await writeAdminLog(service, user.id, "password_reset_requested", targetId, auditDetail))) {
     redirect("/admin/users?status=audit-error");
   }
 
@@ -211,7 +226,7 @@ export async function adminSendPasswordResetAction(formData: FormData) {
     await writeAdminLogBestEffort(service, user.id, "password_reset_failed", { ...auditDetail, error_code: safeErrorCode(error) });
     redirect("/admin/users?status=reset-error");
   }
-  if (!(await writeAdminLog(service, user.id, "password_reset_sent", null, auditDetail))) {
+  if (!(await writeAdminLog(service, user.id, "password_reset_sent", targetId, auditDetail))) {
     redirect("/admin/users?status=audit-warning");
   }
   revalidatePath("/admin/users");
@@ -244,7 +259,9 @@ export async function adminCreateSystemNotificationAction(formData: FormData) {
 export async function adminDeleteSystemNotificationAction(formData: FormData) {
   const { user, service } = await requireAdmin();
   const notificationId = String(formData.get("notification_id") ?? "").trim();
+  const confirmation = String(formData.get("confirmation") ?? "").trim();
   if (!UUID_PATTERN.test(notificationId)) redirect("/admin/notifications?status=invalid");
+  if (confirmation !== "XOA") redirect("/admin/notifications?status=confirm-required");
 
   // Delete and audit are atomic: if the audit insert fails, PostgreSQL rolls back the delete.
   const { data: deleted, error } = await service.rpc("admin_delete_system_notification", {
@@ -290,7 +307,9 @@ export async function adminUpsertSettingAction(formData: FormData) {
 export async function adminDeleteSettingAction(formData: FormData) {
   const { user, service } = await requireAdmin();
   const key = String(formData.get("key") ?? "").trim();
+  const confirmation = String(formData.get("confirmation") ?? "").trim();
   if (!/^[a-z][a-z0-9_.-]{1,63}$/.test(key)) redirect("/admin/settings?status=invalid");
+  if (confirmation !== "XOA") redirect("/admin/settings?status=confirm-required");
   const auditDetail = { key };
   if (!(await writeAdminLog(service, user.id, "system_setting_delete_requested", null, auditDetail))) {
     redirect("/admin/settings?status=audit-error");

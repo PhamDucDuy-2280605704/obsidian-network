@@ -18,6 +18,7 @@ const STATUS_MESSAGES: Record<string, { tone: "success" | "error"; message: stri
   "not-found": { tone: "error", message: "Thông báo không còn tồn tại hoặc đã được xóa." },
   "create-error": { tone: "error", message: "Không thể tạo thông báo. Hãy thử lại." },
   "delete-error": { tone: "error", message: "Không thể xóa thông báo. Chưa có thay đổi nào được xác nhận." },
+  "confirm-required": { tone: "error", message: "Chưa xác nhận xóa thông báo. Hãy nhập chính xác XOA." },
 };
 
 type SystemNotificationRow = {
@@ -58,7 +59,7 @@ export default async function AdminNotificationsPage({ searchParams }: Props) {
       title="Thông báo hệ thống."
       description="Phát thông báo toàn hệ thống hoặc gửi riêng cho một tài khoản. Phạm vi người nhận phải được chọn rõ ràng trước khi phát."
     >
-      {status && <p className={`auth-feedback auth-feedback--${status.tone}`} role="status">{status.message}</p>}
+      {status && <p className={`auth-feedback auth-feedback--${status.tone}`} role={status.tone === "error" ? "alert" : "status"}>{status.message}</p>}
       {notificationsError && <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải danh sách thông báo hiện tại.</p>}
 
       <section className={styles.adminFormCard}>
@@ -100,6 +101,7 @@ export default async function AdminNotificationsPage({ searchParams }: Props) {
                       <form action={adminDeleteSystemNotificationAction} style={{ display: "grid", gap: 8, minWidth: 210, marginTop: 8, padding: 12, border: "1px solid rgba(244,114,182,.28)", borderRadius: 8, background: "#17131a" }}>
                         <input type="hidden" name="notification_id" value={item.id} />
                         <span className={styles.tableNote}>Xác nhận xóa “{item.title}”? Thao tác này không thể hoàn tác.</span>
+                        <label>Nhập XOA để xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern="XOA" required /></label>
                         <button className={`${styles.actionButton} ${styles.dangerButton}`} type="submit">Xác nhận xóa</button>
                       </form>
                     </details>
