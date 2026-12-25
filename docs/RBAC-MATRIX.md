@@ -16,7 +16,8 @@ Platform Admin và Workspace role là hai hệ quyền độc lập. `User` là 
 | Mời Member/Viewer | — | — | ✓ | — | — | — |
 | Revoke/resend invitation | — | — | ✓ | — | — | — |
 | Đọc metadata invitation | — | — | ✓ | — | — | ✓, read-only; email được che ở Admin projection; không có token hash |
-| Gỡ membership trong Workspace hiện tại | — | — | ✓ | — | — | — |
+| Gỡ thành viên khỏi Workspace hiện tại | — | — | ✓ | — | — | — |
+| Gỡ thành viên khỏi Workspace khác | — | — | — | — | — | — |
 | Đổi role Member/Viewer | — | — | ✓ | — | — | — |
 | Chuyển Owner | — | — | ✓ | — | — | — |
 | Archive/restore bằng Workspace Owner flow | — | — | ✓ | — | — | — |
@@ -38,7 +39,7 @@ Platform Admin và Workspace role là hai hệ quyền độc lập. `User` là 
 - Invitation chỉ được cấp `member` hoặc `viewer`; token chỉ lưu SHA-256 hash, hết hạn sau 7 ngày, chỉ chấp nhận một lần khi email người nhận đã xác minh khớp.
 - Gỡ thành viên chỉ xóa hàng membership `(workspace_id, user_id)` trong Workspace đích. Không xóa Auth user, profile hoặc membership của người đó ở Workspace khác.
 - Không thể gỡ Owner hiện tại hoặc làm Workspace mất Owner duy nhất. Owner transfer phải atomic; Owner cũ trở thành Member.
-- Owner của Workspace A không có quyền đọc hoặc thay đổi membership Workspace B chỉ vì biết `workspace_id`/`user_id`.
+- Gỡ thành viên khỏi Workspace khác (ví dụ Owner của Workspace A tác động lên Workspace B) bị từ chối; biết `workspace_id`/`user_id` không tạo quyền đọc hoặc thay đổi membership Workspace B.
 - Member/Viewer không được thực hiện các thao tác quản trị dành riêng cho Owner. Không có role Workspace Admin.
 
 ## Account deletion — nghiệp vụ đang triển khai
