@@ -3,11 +3,10 @@ BEGIN;
 SELECT no_plan();
 
 INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
-VALUES (
-  '61000000-0000-4000-8000-000000000001',
-  'authenticated', 'authenticated', 'admin-notification-atomic@example.test', '',
-  pg_catalog.now(), pg_catalog.now(), pg_catalog.now()
-);
+VALUES
+  ('61000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'admin-notification-atomic@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),
+  ('61000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'notification-recipient@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),
+  ('61000000-0000-4000-8000-000000000003', 'authenticated', 'authenticated', 'notification-outsider@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now());
 INSERT INTO public.platform_admins (user_id)
 VALUES ('61000000-0000-4000-8000-000000000001');
 
@@ -33,9 +32,19 @@ SELECT pg_catalog.set_config(
   'test.created_notification_id',
   public.admin_create_system_notification(
     '61000000-0000-4000-8000-000000000001'::uuid,
-    'Atomic notification test',
-    'This test notification must be rolled back.',
-    '61000000-0000-4000-8000-000000000001'::uuid
+    'Direct notification test',
+    'This test notification is visible only to its target.',
+    '61000000-0000-4000-8000-000000000002'::uuid
+  )::text,
+  true
+);
+SELECT pg_catalog.set_config(
+  'test.broadcast_notification_id',
+  public.admin_create_system_notification(
+    '61000000-0000-4000-8000-000000000001'::uuid,
+    'Broadcast notification test',
+    'This test notification is visible to all authenticated users.',
+    NULL
   )::text,
   true
 );
@@ -57,11 +66,62 @@ SELECT is(
   'notification creation writes exactly one audit row'
 );
 
-INSERT INTO public.system_notification_reads (notification_id, user_id)
-VALUES (
-  pg_catalog.current_setting('test.created_notification_id')::uuid,
-  '61000000-0000-4000-8000-000000000001'
+RESET ROLE;
+
+-- The intended recipient sees the direct notice and the broadcast.
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '61000000-0000-4000-8000-000000000002', true);
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"61000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
+SELECT is(
+  (SELECT pg_catalog.count(*)::integer FROM public.list_my_system_notifications(100)),
+  2,
+  'Direct recipient sees exactly one targeted notice plus the broadcast'
 );
+SELECT ok(
+  EXISTS (SELECT 1 FROM public.list_my_system_notifications(100) WHERE id = pg_catalog.current_setting('test.created_notification_id')::uuid),
+  'Direct recipient can see the targeted notification'
+);
+SELECT ok(
+  EXISTS (SELECT 1 FROM public.list_my_system_notifications(100) WHERE id = pg_catalog.current_setting('test.broadcast_notification_id')::uuid),
+  'Direct recipient can also see the broadcast notification'
+);
+SELECT is(public.count_my_unread_system_notifications(), 2::bigint, 'Recipient unread count includes both visible notifications');
+SELECT is(
+  public.mark_my_system_notification_read(pg_catalog.current_setting('test.created_notification_id')::uuid),
+  true,
+  'Direct recipient can mark their targeted notification as read'
+);
+SELECT is(public.count_my_unread_system_notifications(), 1::bigint, 'Marking the targeted notice read changes only the recipient unread count');
+RESET ROLE;
+
+-- An unrelated user sees only the broadcast and cannot mark the direct notice read.
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '61000000-0000-4000-8000-000000000003', true);
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"61000000-0000-4000-8000-000000000003","role":"authenticated"}', true);
+SELECT is(
+  (SELECT pg_catalog.count(*)::integer FROM public.list_my_system_notifications(100)),
+  1,
+  'Unrelated user sees only the broadcast notification'
+);
+SELECT ok(
+  EXISTS (SELECT 1 FROM public.list_my_system_notifications(100) WHERE id = pg_catalog.current_setting('test.broadcast_notification_id')::uuid),
+  'Unrelated user can see the broadcast notification'
+);
+SELECT ok(
+  NOT EXISTS (SELECT 1 FROM public.list_my_system_notifications(100) WHERE id = pg_catalog.current_setting('test.created_notification_id')::uuid),
+  'Unrelated user cannot see the targeted notification'
+);
+SELECT is(
+  public.mark_my_system_notification_read(pg_catalog.current_setting('test.created_notification_id')::uuid),
+  false,
+  'Unrelated user cannot mark another user targeted notification as read'
+);
+SELECT is(public.count_my_unread_system_notifications(), 1::bigint, 'Unrelated user unread count includes only the broadcast');
+RESET ROLE;
+
+SET LOCAL ROLE service_role;
 
 SELECT is(
   public.admin_delete_system_notification(

@@ -9,7 +9,8 @@ VALUES
   ('42000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'm4b-member@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),
   ('42000000-0000-4000-8000-000000000003', 'authenticated', 'authenticated', 'invitee@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),
   ('42000000-0000-4000-8000-000000000004', 'authenticated', 'authenticated', 'm4b-unverified@example.test', '', NULL, pg_catalog.now(), pg_catalog.now()),
-  ('42000000-0000-4000-8000-000000000005', 'authenticated', 'authenticated', 'm4b-outsider@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now());
+  ('42000000-0000-4000-8000-000000000005', 'authenticated', 'authenticated', 'm4b-outsider@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),
+  ('42000000-0000-4000-8000-000000000006', 'authenticated', 'authenticated', 'expired@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now());
 
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '42000000-0000-4000-8000-000000000001', true);
@@ -156,6 +157,43 @@ SELECT throws_ok(
   $$SELECT public.accept_workspace_invitation(repeat('a', 64))$$,
   '42501', NULL,
   'Unverified email cannot accept an invitation'
+);
+RESET ROLE;
+
+-- Expired tokens must fail even when the row is still marked pending.
+SELECT pg_catalog.set_config(
+  'test.expired_invitation_id',
+  (
+    WITH expired_invitation AS (
+      INSERT INTO public.workspace_invitations (
+        workspace_id, email_normalized, role, token_hash, created_by, created_at, expires_at
+      ) VALUES (
+        pg_catalog.current_setting('test.workspace_id')::uuid,
+        'expired@example.test', 'member', repeat('9', 64),
+        '42000000-0000-4000-8000-000000000001'::uuid,
+        pg_catalog.now() - interval '8 days',
+        pg_catalog.now() - interval '1 day'
+      )
+      RETURNING id
+    )
+    SELECT id::text FROM expired_invitation
+  ),
+  true
+);
+SELECT ok(
+  (SELECT status = 'pending' AND expires_at <= pg_catalog.now()
+   FROM public.workspace_invitations
+   WHERE id = pg_catalog.current_setting('test.expired_invitation_id')::uuid),
+  'Expired invitation fixture remains pending with an elapsed expiry'
+);
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '42000000-0000-4000-8000-000000000006', true);
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"42000000-0000-4000-8000-000000000006","role":"authenticated"}', true);
+SELECT throws_ok(
+  pg_catalog.format('SELECT public.accept_workspace_invitation(%L)', repeat('9', 64)),
+  '42501', NULL,
+  'Expired pending invitation cannot be accepted'
 );
 RESET ROLE;
 
