@@ -350,9 +350,15 @@ export async function adminRequestOwnPasswordResetAction() {
 
 export async function adminSetWorkspaceArchivedAction(formData: FormData) {
   const { user, service } = await requireAdmin();
-  const workspaceId = String(formData.get("workspace_id") ?? "");
+  const workspaceId = String(formData.get("workspace_id") ?? "").trim();
   const operation = String(formData.get("operation") ?? "");
   if (!UUID_PATTERN.test(workspaceId) || !["archive", "restore"].includes(operation)) redirect("/admin/workspaces?status=invalid");
+
+  const confirmation = String(formData.get("confirmation") ?? "");
+  const expectedConfirmation = operation === "archive" ? "LUU_TRU" : "KHOI_PHUC";
+  if (confirmation !== expectedConfirmation) {
+    redirect(`/admin/workspaces?status=${operation}-confirm-required`);
+  }
 
   const auditDetail = { workspace_id: workspaceId };
   const requestedAction = operation === "archive" ? "workspace_archive_requested" : "workspace_restore_requested";
@@ -376,6 +382,9 @@ export async function adminSetWorkspaceArchivedAction(formData: FormData) {
     redirect("/admin/workspaces?status=audit-warning");
   }
   revalidatePath("/admin/workspaces");
+  revalidatePath(`/admin/workspaces/${workspaceId}`);
   revalidatePath("/admin");
+  revalidatePath(`/workspace/${workspaceId}`);
+  revalidatePath("/overview");
   redirect(`/admin/workspaces?status=${operation === "archive" ? "workspace-archived" : "workspace-restored"}`);
 }

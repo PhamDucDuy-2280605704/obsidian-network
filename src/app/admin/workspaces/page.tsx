@@ -33,6 +33,8 @@ const WORKSPACE_STATUS_MESSAGES: Record<string, string> = {
   "audit-warning": "Workspace đã được cập nhật nhưng không ghi được nhật ký kết quả. Nhật ký yêu cầu ban đầu vẫn được lưu.",
   "archive-error": "Không thể lưu trữ Workspace.",
   "restore-error": "Không thể khôi phục Workspace.",
+  "archive-confirm-required": "Chưa xác nhận lưu trữ. Hãy nhập chính xác LUU_TRU. Workspace chưa bị thay đổi.",
+  "restore-confirm-required": "Chưa xác nhận khôi phục. Hãy nhập chính xác KHOI_PHUC. Workspace chưa bị thay đổi.",
   invalid: "Dữ liệu thao tác không hợp lệ.",
 };
 
@@ -83,7 +85,7 @@ export default async function AdminWorkspacesPage({ searchParams }: PageProps) {
         {(search || status) && <Link className={styles.back} href="/admin/workspaces">Xóa bộ lọc</Link>}
       </form>
 
-      {statusMessage && <p className={`auth-feedback auth-feedback--${statusSucceeded ? "success" : "error"}`} role="status">{statusMessage}</p>}
+      {statusMessage && <p className={`auth-feedback auth-feedback--${statusSucceeded ? "success" : "error"}`} role={statusSucceeded ? "status" : "alert"}>{statusMessage}</p>}
       {error ? (
         <p className="auth-feedback auth-feedback--error" role="alert">
           {devHint(
@@ -119,11 +121,28 @@ export default async function AdminWorkspacesPage({ searchParams }: PageProps) {
                   <td className={styles.num}>{row.member_count}</td>
                   <td className={styles.cellMuted}>{formatAdminDate(row.created_at)}</td>
                   <td>
-                    <form action={adminSetWorkspaceArchivedAction}>
-                      <input type="hidden" name="workspace_id" value={row.id}/>
-                      <input type="hidden" name="operation" value={row.status === "active" ? "archive" : "restore"}/>
-                      <button type="submit" className={styles.actionButton}>{row.status === "active" ? "Lưu trữ" : "Khôi phục"}</button>
-                    </form>
+                    <details className={styles.deleteDetails}>
+                      <summary className={`${styles.actionButton} ${row.status === "active" ? styles.dangerButton : ""}`}>
+                        {row.status === "active" ? "Lưu trữ" : "Khôi phục"}
+                      </summary>
+                      <div className={styles.deleteConfirm}>
+                        <p>
+                          <strong>{row.status === "active" ? "Lưu trữ Workspace này?" : "Khôi phục Workspace này?"}</strong>
+                          {row.status === "active"
+                            ? "Workspace sẽ chuyển sang trạng thái lưu trữ. Các lời mời đang chờ sẽ bị thu hồi; khôi phục Workspace không tự mở lại các lời mời đã bị thu hồi."
+                            : "Workspace sẽ được đưa về trạng thái hoạt động. Các lời mời đã bị thu hồi trước đó vẫn giữ nguyên trạng thái."}
+                          Hãy nhập <code>{row.status === "active" ? "LUU_TRU" : "KHOI_PHUC"}</code> để xác nhận.
+                        </p>
+                        <form action={adminSetWorkspaceArchivedAction}>
+                          <input type="hidden" name="workspace_id" value={row.id}/>
+                          <input type="hidden" name="operation" value={row.status === "active" ? "archive" : "restore"}/>
+                          <label>Nhập mã xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern={row.status === "active" ? "LUU_TRU" : "KHOI_PHUC"} required /></label>
+                          <button type="submit" className={`${styles.actionButton} ${row.status === "active" ? styles.dangerButton : ""}`}>
+                            Xác nhận {row.status === "active" ? "lưu trữ" : "khôi phục"}
+                          </button>
+                        </form>
+                      </div>
+                    </details>
                   </td>
                 </tr>
               ))}
