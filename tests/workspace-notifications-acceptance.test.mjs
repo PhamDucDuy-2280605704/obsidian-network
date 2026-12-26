@@ -29,6 +29,10 @@ test("Workspace invitation flow keeps token, identity, email and delivery checks
   assert.match(sqlTest, /Wrong-email user cannot accept the invitation/);
   assert.match(sqlTest, /Unverified email cannot accept an invitation/);
   assert.match(sqlTest, /An accepted token cannot be replayed/);
+  assert.match(sqlTest, /Revoked invitation token cannot be accepted/);
+  assert.match(sqlTest, /Pre-resend invitation token cannot be accepted/);
+  assert.match(sqlTest, /The rotated invitation token can still be accepted/);
+  assert.match(sqlTest, /Only the rotated invitation token creates the invited membership/);
   assert.match(sqlTest, /Expired pending invitation cannot be accepted/);
 });
 

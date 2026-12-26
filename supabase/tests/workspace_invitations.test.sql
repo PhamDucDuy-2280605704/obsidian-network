@@ -10,7 +10,9 @@ VALUES
   ('42000000-0000-4000-8000-000000000003', 'authenticated', 'authenticated', 'invitee@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),
   ('42000000-0000-4000-8000-000000000004', 'authenticated', 'authenticated', 'm4b-unverified@example.test', '', NULL, pg_catalog.now(), pg_catalog.now()),
   ('42000000-0000-4000-8000-000000000005', 'authenticated', 'authenticated', 'm4b-outsider@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),
-  ('42000000-0000-4000-8000-000000000006', 'authenticated', 'authenticated', 'expired@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now());
+  ('42000000-0000-4000-8000-000000000006', 'authenticated', 'authenticated', 'expired@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),
+  ('42000000-0000-4000-8000-000000000007', 'authenticated', 'authenticated', 'revoke@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),
+  ('42000000-0000-4000-8000-000000000008', 'authenticated', 'authenticated', 'resend@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now());
 
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '42000000-0000-4000-8000-000000000001', true);
@@ -251,6 +253,23 @@ SELECT is(
   'Revoked invitation is no longer pending'
 );
 
+-- The exact recipient cannot accept a token after its invitation is revoked.
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '42000000-0000-4000-8000-000000000007', true);
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"42000000-0000-4000-8000-000000000007","role":"authenticated"}', true);
+SELECT throws_ok(
+  $SELECT public.accept_workspace_invitation(repeat('f', 64))$,
+  '42501', NULL,
+  'Revoked invitation token cannot be accepted'
+);
+RESET ROLE;
+SELECT is(
+  (SELECT count(*)::integer FROM public.workspace_members WHERE workspace_id = pg_catalog.current_setting('test.workspace_id')::uuid AND user_id = '42000000-0000-4000-8000-000000000007'),
+  0,
+  'Revoked invitation cannot create a membership'
+);
+
 -- Resend rotates the token hash and invalidates the previous link.
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '42000000-0000-4000-8000-000000000001', true);
@@ -285,6 +304,28 @@ SELECT is(
   (SELECT email_normalized FROM public.workspace_invitations WHERE id = pg_catalog.current_setting('test.resend_new_id')::uuid),
   'resend@example.test',
   'Resend retains the normalized recipient'
+);
+
+-- Resend must invalidate the previous token while preserving the new invitation.
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '42000000-0000-4000-8000-000000000008', true);
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"42000000-0000-4000-8000-000000000008","role":"authenticated"}', true);
+SELECT throws_ok(
+  $SELECT public.accept_workspace_invitation(repeat('1', 64))$,
+  '42501', NULL,
+  'Pre-resend invitation token cannot be accepted'
+);
+SELECT is(
+  public.accept_workspace_invitation(repeat('2', 64)),
+  pg_catalog.current_setting('test.workspace_id')::uuid,
+  'The rotated invitation token can still be accepted'
+);
+RESET ROLE;
+SELECT is(
+  (SELECT role FROM public.workspace_members WHERE workspace_id = pg_catalog.current_setting('test.workspace_id')::uuid AND user_id = '42000000-0000-4000-8000-000000000008'),
+  'member',
+  'Only the rotated invitation token creates the invited membership'
 );
 
 -- Delivery bookkeeping is restricted to service_role; success is recorded only after provider acceptance.
