@@ -22,18 +22,19 @@ Từ lần thay đổi này, dùng domain miễn phí `vercel.app` hiện có; k
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | công khai | luôn luôn | Khoá dạng `sb_publishable_...`; được phép công khai. Ứng dụng từ chối khoá sai dạng hoặc placeholder. |
 | `SUPABASE_SERVICE_ROLE_KEY` | **bí mật, chỉ máy chủ** | Admin user management, system notifications/settings, server-side privileged operations | Chỉ dùng Server Actions/Server Components; không đặt trong `NEXT_PUBLIC_*`, không đưa lên trình duyệt. |
 | `WORKSPACE_APP_URL` | máy chủ | bắt buộc khi production | URL công khai của app, dùng để dựng liên kết email invitation. Production chỉ chấp nhận `https`, không kèm tài khoản, query hay `#`. |
-| `WORKSPACE_EMAIL_PROVIDER` | máy chủ | tùy chọn | `resend` hoặc `local-smtp`; chỉ bật provider đã được source hỗ trợ và có cấu hình tương ứng. |
-| `RESEND_API_KEY` | **bí mật, chỉ máy chủ** | khi provider là `resend` | Khoá API Resend. |
-| `WORKSPACE_INVITATION_FROM_EMAIL` | máy chủ | khi provider là `resend` | Sender thuộc domain đã xác minh tại Resend. |
-| `WORKSPACE_SMTP_HOST`, `WORKSPACE_SMTP_PORT`, `WORKSPACE_SMTP_FROM_EMAIL`, `WORKSPACE_SMTP_FROM_NAME` | máy chủ | chỉ khi dùng `local-smtp` | Cấu hình SMTP local lịch sử; không mặc định dùng trên production. |
-| `OBSIDIAN_AUTH_SMTP_HOST`, `OBSIDIAN_AUTH_SMTP_USER`, `OBSIDIAN_AUTH_SMTP_PASS`, `OBSIDIAN_AUTH_SMTP_FROM`, `OBSIDIAN_AUTH_SMTP_SENDER_NAME` | máy chủ/bí mật | email xác nhận xóa tài khoản | `PASS` là secret, không commit hoặc log. |
+| `WORKSPACE_EMAIL_PROVIDER` | máy chủ | tùy chọn | Production mặc định là `smtp` (dùng SMTP hiện có); dev mặc định `local-smtp`. Có thể chọn `resend` nếu đã cấu hình Resend. |
+| `RESEND_API_KEY` | **bí mật, chỉ máy chủ** | chỉ khi đặt provider là `resend` | Khoá API Resend; không bắt buộc khi dùng SMTP hiện có. |
+| `WORKSPACE_INVITATION_FROM_EMAIL` | máy chủ | chỉ khi đặt provider là `resend` | Sender thuộc domain đã xác minh tại Resend. |
+| `WORKSPACE_SMTP_HOST`, `WORKSPACE_SMTP_PORT`, `WORKSPACE_SMTP_FROM_EMAIL`, `WORKSPACE_SMTP_FROM_NAME` | máy chủ | chỉ khi dùng `local-smtp` | SMTP local dành cho phát triển; bị chặn trên Production. |
+| `OBSIDIAN_AUTH_SMTP_HOST`, `OBSIDIAN_AUTH_SMTP_USER`, `OBSIDIAN_AUTH_SMTP_PASS`, `OBSIDIAN_AUTH_SMTP_FROM`, `OBSIDIAN_AUTH_SMTP_SENDER_NAME` | máy chủ/bí mật | xác nhận xóa tài khoản và Workspace Invitation khi provider là `smtp` | Invitation tái sử dụng cùng SMTP account với email xác nhận xóa tài khoản. `PASS` là secret, không commit hoặc log. Transport hiện dùng implicit TLS trên cổng 465, giống luồng xác nhận xóa tài khoản. |
 
 `NODE_ENV` do Next.js tự đặt (`development` khi `npm run dev`, `production` khi build/start).
 
 ### Điều gì xảy ra khi thiếu cấu hình
 
 - Thiếu `SUPABASE_SERVICE_ROLE_KEY` hoặc `WORKSPACE_APP_URL` không hợp lệ: thao tác server cần service role/URL phải dừng và báo lỗi cấu hình, không giả lập thành công.
-- Thiếu cấu hình Resend: email invitation không được đánh dấu sent; delivery status phải phản ánh lỗi/queued thực tế.
+- Production mặc định dùng `OBSIDIAN_AUTH_SMTP_*` để gửi Workspace Invitation; thiếu một trong các giá trị bắt buộc thì email không được đánh dấu sent và delivery status phải phản ánh lỗi/queued thực tế.
+- Chỉ khi chủ động đặt `WORKSPACE_EMAIL_PROVIDER=resend` mới cần `RESEND_API_KEY` và `WORKSPACE_INVITATION_FROM_EMAIL`.
 - Thiếu SMTP account deletion: request không được coi là đã gửi email xác nhận; UI phải báo gửi thất bại.
 - Chạy dev với Supabase Hosted cần cấu hình email provider/SMTP riêng nếu muốn gửi thư thật. Không giả định Mailpit có sẵn.
 

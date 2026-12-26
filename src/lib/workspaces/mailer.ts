@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { createConnection } from "node:net";
 import { createInterface } from "node:readline";
+import nodemailer from "nodemailer";
 
 function encodeBase64Lines(value: string): string {
   const encoded = Buffer.from(value, "utf8").toString("base64");
@@ -108,6 +109,81 @@ async function sendLocalSmtp(input: {
   }
 }
 
+function normalizeConfiguredSmtpError(error: unknown): Error {
+  if (error instanceof Error && ["rate_limited", "invalid_recipient", "provider_unavailable"].includes(error.message)) {
+    return error;
+  }
+
+  const details = typeof error === "object" && error !== null
+    ? error as { code?: unknown; responseCode?: unknown; response?: unknown }
+    : {};
+  const responseCode = typeof details.responseCode === "number" ? details.responseCode : Number(details.responseCode);
+  const response = typeof details.response === "string" ? details.response.toLowerCase() : "";
+
+  if (/rate.?limit|too many|throttl/.test(response)) return new Error("rate_limited");
+  if (details.code === "EENVELOPE" || ([550, 551, 553].includes(responseCode) && /recipient|mailbox|address/.test(response))) {
+    return new Error("invalid_recipient");
+  }
+  return new Error("provider_unavailable");
+}
+
+/** Uses the same server-only SMTP account already used by account deletion mail. */
+function acceptedRecipientAddress(recipient: unknown): string | null {
+  if (typeof recipient === "string") return recipient;
+  if (recipient === null || typeof recipient !== "object" || !("address" in recipient)) return null;
+  const address = recipient.address;
+  return typeof address === "string" ? address : null;
+}
+
+async function sendConfiguredSmtp(input: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  invitationId: string;
+}) {
+  const host = process.env.OBSIDIAN_AUTH_SMTP_HOST?.trim();
+  const user = process.env.OBSIDIAN_AUTH_SMTP_USER?.trim();
+  const pass = process.env.OBSIDIAN_AUTH_SMTP_PASS;
+  const from = process.env.OBSIDIAN_AUTH_SMTP_FROM?.trim();
+  const senderName = process.env.OBSIDIAN_AUTH_SMTP_SENDER_NAME?.trim() || "OBSIDIAN NETWORK";
+
+  if (!host || !user || !pass || !from || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(from)) {
+    throw new Error("provider_unavailable");
+  }
+
+  const transport = nodemailer.createTransport({
+    host,
+    port: 465,
+    secure: true,
+    auth: { user, pass },
+    connectionTimeout: 12_000,
+    greetingTimeout: 12_000,
+    socketTimeout: 12_000,
+  });
+
+  try {
+    const result = await transport.sendMail({
+      from: { name: senderName, address: from },
+      to: input.to,
+      subject: input.subject,
+      text: input.text,
+      html: input.html,
+      headers: { "X-Obsidian-Invitation-ID": input.invitationId },
+    });
+    const acceptedRecipients: unknown[] = result.accepted ?? [];
+    const accepted = acceptedRecipients.some((recipient) => {
+      const address = acceptedRecipientAddress(recipient);
+      return address !== null && address.toLowerCase() === input.to.toLowerCase();
+    });
+    if (!accepted) throw new Error("invalid_recipient");
+  } catch (error) {
+    throw normalizeConfiguredSmtpError(error);
+  } finally {
+    transport.close();
+  }
+}
+
 async function sendResend(input: {
   to: string;
   subject: string;
@@ -161,8 +237,15 @@ export async function sendWorkspaceInvitationEmail(input: {
   const safeUrl = escapeHtml(input.acceptUrl);
   const html = `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#17191d"><h2>OBSIDIAN NETWORK</h2><p>${safeInviter} đã mời bạn tham gia Workspace <strong>${safeName}</strong>.</p><p><a href="${safeUrl}" style="display:inline-block;padding:12px 18px;background:#8b5cf6;color:#fff;text-decoration:none">Chấp nhận lời mời</a></p><p>Liên kết hết hạn sau 7 ngày. Bạn cần đăng nhập bằng email đã xác minh khớp với địa chỉ nhận lời mời.</p><p>Nếu bạn không mong đợi lời mời này, hãy bỏ qua email.</p></div>`;
 
-  const provider = (process.env.WORKSPACE_EMAIL_PROVIDER ?? (process.env.NODE_ENV === "production" ? "resend" : "local-smtp")).trim();
+  const provider = (process.env.WORKSPACE_EMAIL_PROVIDER ?? (process.env.NODE_ENV === "production" ? "smtp" : "local-smtp")).trim().toLowerCase();
   if (provider === "local-smtp") return sendLocalSmtp({ to: input.to, subject, text, html });
+  if (provider === "smtp") return sendConfiguredSmtp({
+    to: input.to,
+    subject,
+    text,
+    html,
+    invitationId: input.invitationId,
+  });
   if (provider === "resend") return sendResend({
     to: input.to,
     subject,
