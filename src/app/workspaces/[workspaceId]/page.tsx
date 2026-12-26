@@ -89,9 +89,9 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
   const { workspaceId } = await params;
   const query = await searchParams;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workspaceId)) notFound();
-  if (!isSupabaseConfigured()) return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+  if (!isSupabaseConfigured()) return <main tabIndex={-1} id="main-content" className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
   const supabase = await createSupabaseServerClient();
-  if (!supabase) return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+  if (!supabase) return <main tabIndex={-1} id="main-content" className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect(`/login?next=${encodeURIComponent(`/workspaces/${workspaceId}`)}`);
 
@@ -124,7 +124,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
     return (
       <>
         <PrivateTopbar current="workspaces" userId={user.id} email={user.email ?? null} />
-        <main className="account-page">
+        <main tabIndex={-1} id="main-content" className="account-page">
           <div className="container account-card" role="alert">
             <p>
               {devHint(
@@ -169,7 +169,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
   return (
     <>
       <PrivateTopbar current="workspaces" userId={user.id} email={user.email ?? null} />
-      <main className={`account-page ${styles.workspacePage}`}>
+      <main tabIndex={-1} id="main-content" className={`account-page ${styles.workspacePage}`}>
       <div className={`container account-container ${styles.workspaceLayout}`}>
         <aside className={styles.leftRail} aria-label="Điều hướng Workspace">
           <div className={styles.railBrand}>

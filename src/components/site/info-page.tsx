@@ -13,7 +13,7 @@ export function InfoPage({ eyebrow, title, description, note }: InfoPageProps) {
   return (
     <>
       <SiteHeader />
-      <main className="info-page">
+      <main tabIndex={-1} id="main-content" className="info-page">
         <div className="container info-page-inner">
           <span className="eyebrow">{eyebrow}</span>
           <h1>{title}</h1>

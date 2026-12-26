@@ -34,7 +34,7 @@ export default function AdminLoginPage({ searchParams }: Props) {
 
 function AdminLoginFallback() {
   return (
-    <main className="auth-page admin-auth-page">
+    <main tabIndex={-1} id="main-content" className="auth-page admin-auth-page">
       <section className="auth-shell admin-auth-shell" aria-busy="true" aria-live="polite">
         <div className="admin-auth-brand" aria-label="OBSIDIAN ADMIN">
           <span className="admin-auth-emblem">◇</span>
@@ -80,7 +80,7 @@ async function AdminLoginContent({ searchParams }: Props) {
           : "";
 
   return (
-    <main className="auth-page admin-auth-page">
+    <main tabIndex={-1} id="main-content" className="auth-page admin-auth-page">
       <section className="auth-shell admin-auth-shell">
         <div className="admin-auth-brand" aria-label="OBSIDIAN ADMIN">
           <span className="admin-auth-emblem">◇</span>

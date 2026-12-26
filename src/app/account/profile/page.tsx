@@ -22,10 +22,10 @@ type ProfilePageProps = { searchParams: Promise<{ status?: string; password?: st
 async function AccountProfileContent({ searchParams }: ProfilePageProps) {
   await connection();
   const params = await searchParams;
-  if (!isSupabaseConfigured()) return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+  if (!isSupabaseConfigured()) return <main tabIndex={-1} id="main-content" className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
 
   const supabase = await createSupabaseServerClient();
-  if (!supabase) return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+  if (!supabase) return <main tabIndex={-1} id="main-content" className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
 
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login?next=%2Faccount%2Fprofile");
@@ -39,7 +39,7 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
   return (
     <>
       <PrivateTopbar current="account" userId={user.id} email={user.email ?? null} />
-      <main className={`account-page ${privateScale.scale}`}>
+      <main tabIndex={-1} id="main-content" className={`account-page ${privateScale.scale}`}>
       <div className="container account-container">
         <header className="account-heading">
           <span className="eyebrow">TÀI KHOẢN / HỒ SƠ</span>

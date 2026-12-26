@@ -77,7 +77,7 @@ async function HomeContent() {
   return (
     <>
       <SiteHeader authenticated={authenticated} />
-      <main>
+      <main tabIndex={-1} id="main-content">
         <section className="hero-section" id="overview">
           <div className="hero-grid-pattern" aria-hidden="true" />
           <div className="container hero-layout">
@@ -286,7 +286,7 @@ async function HomeContent() {
 
 export default function Home() {
   return (
-    <Suspense fallback={<main className="account-page"><div className="container account-card" role="status">Đang mở OBSIDIAN NETWORK...</div></main>}>
+    <Suspense fallback={<main tabIndex={-1} id="main-content" className="account-page"><div className="container account-card" role="status">Đang mở OBSIDIAN NETWORK...</div></main>}>
       <HomeContent />
     </Suspense>
   );

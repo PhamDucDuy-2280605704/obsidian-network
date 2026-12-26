@@ -11,7 +11,7 @@ export default function TermsOfUsePage() {
   return (
     <>
       <SiteHeader />
-      <main className="document-page">
+      <main tabIndex={-1} id="main-content" className="document-page">
         <div className="container document-inner">
           <span className="eyebrow eyebrow--dark">THÔNG TIN / ĐIỀU KHOẢN</span>
           <h1>Điều khoản sử dụng</h1>

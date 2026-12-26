@@ -11,7 +11,7 @@ export default function PrivacyPolicyPage() {
   return (
     <>
       <SiteHeader />
-      <main className="document-page">
+      <main tabIndex={-1} id="main-content" className="document-page">
         <div className="container document-inner">
           <span className="eyebrow eyebrow--dark">THÔNG TIN / QUYỀN RIÊNG TƯ</span>
           <h1>Quyền riêng tư</h1>

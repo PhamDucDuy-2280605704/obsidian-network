@@ -16,7 +16,7 @@ export default async function DashboardPage() {
 
   if (!isSupabaseConfigured()) {
     return (
-      <main className="account-page">
+      <main tabIndex={-1} id="main-content" className="account-page">
         <div className="container account-card">
           <SupabaseSetupNotice />
         </div>
@@ -27,7 +27,7 @@ export default async function DashboardPage() {
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return (
-      <main className="account-page">
+      <main tabIndex={-1} id="main-content" className="account-page">
         <div className="container account-card">
           <SupabaseSetupNotice />
         </div>

@@ -77,7 +77,7 @@ export function AdminShell({ section, userId, email, title, description, childre
           </details>
         </header>
 
-        <main className={styles.content}>
+        <main tabIndex={-1} id="main-content" className={styles.content}>
           <header className={styles.pageHeading}>
             <div>
               <span className={styles.pageEyebrow}>OBSIDIAN ADMIN / {section.toUpperCase()}</span>

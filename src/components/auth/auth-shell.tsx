@@ -15,7 +15,7 @@ export function AuthShell({
   children?: ReactNode;
 }) {
   return (
-    <main className="auth-page">
+    <main tabIndex={-1} id="main-content" className="auth-page">
       <div className="auth-shell">
         <Link className="auth-brand" href="/" aria-label="OBSIDIAN NETWORK — Trang chủ">
           <BrandMark />

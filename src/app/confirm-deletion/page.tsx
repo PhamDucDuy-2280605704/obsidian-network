@@ -71,7 +71,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ token?: strin
 
 export default function Page({ searchParams }: { searchParams: Promise<{ token?: string; status?: string }> }) {
   return (
-    <main className="account-page">
+    <main tabIndex={-1} id="main-content" className="account-page">
       <div className="container account-card">
         <h1>Xác nhận yêu cầu</h1>
         <Suspense fallback={<p>Đang tải...</p>}><Content searchParams={searchParams} /></Suspense>

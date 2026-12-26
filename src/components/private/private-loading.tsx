@@ -10,7 +10,7 @@ export function PrivateLoading({ current, label }: PrivateLoadingProps) {
   return (
     <>
       <PrivateTopbarSkeleton current={current} />
-      <main className="account-page">
+      <main tabIndex={-1} id="main-content" className="account-page">
         <div className="container account-card" role="status" aria-live="polite">
           {label}
         </div>

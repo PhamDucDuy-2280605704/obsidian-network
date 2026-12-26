@@ -9,7 +9,7 @@ type ErrorPageProps = {
 
 export default function ErrorPage({ reset }: ErrorPageProps) {
   return (
-    <main className="info-page" role="alert">
+    <main tabIndex={-1} id="main-content" className="info-page" role="alert">
       <div className="container info-page-inner">
         <span className="eyebrow">LỖI / KHÔNG THỂ TẢI TRANG</span>
         <h1>Đã có sự cố khi hiển thị nội dung.</h1>

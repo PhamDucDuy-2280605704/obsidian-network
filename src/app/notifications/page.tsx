@@ -79,11 +79,11 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const validCursor = Boolean(cursorDate && cursorId && !Number.isNaN(Date.parse(cursorDate)) && /^[0-9a-f-]{36}$/i.test(cursorId));
 
   if (!isSupabaseConfigured()) {
-    return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+    return <main tabIndex={-1} id="main-content" className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
   }
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+    return <main tabIndex={-1} id="main-content" className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
   }
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login?next=%2Fnotifications");
@@ -122,7 +122,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
 
   return (
       <MainLayout current="notifications" userId={user.id} email={user.email ?? null}>
-      <main className={`account-page ${privateScale.scale}`}>
+      <main tabIndex={-1} id="main-content" className={`account-page ${privateScale.scale}`}>
       <div className={`container ${styles.container}`}>
         <header className={styles.header}>
           <div>

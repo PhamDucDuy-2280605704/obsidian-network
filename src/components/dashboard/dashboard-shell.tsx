@@ -32,7 +32,7 @@ export function DashboardShell({
 }: DashboardShellProps) {
   return (
       <MainLayout current="dashboard" userId={userId} email={email}>
-      <main className={styles.page}>
+      <main tabIndex={-1} id="main-content" className={styles.page}>
 
       <div className={styles.container}>
         <section className={styles.welcome} aria-labelledby="dashboard-title">

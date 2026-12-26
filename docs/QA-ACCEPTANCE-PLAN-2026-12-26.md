@@ -1,7 +1,7 @@
 # QA Acceptance Plan — OBSIDIAN NETWORK
 
-- **Phiên bản:** 26/12/2026
-- **Baseline source:** `d048a0dc49d15d10944eaf0110ef908f8fb32cc5`
+- **Phiên bản:** 26/12/2026 (cập nhật sau Production public-access verification)
+- **Repository source hiện tại:** `b1a56a7901dd57ae923579b1ac5adee2c2853260`
 - **Mục tiêu:** định nghĩa acceptance trước khi chạy các hành trình có mutation hoặc side effect.
 
 ## Quy tắc an toàn bắt buộc
@@ -50,7 +50,7 @@ Trạng thái bằng chứng hiện có: Browser Permission E2E 18/18 PASS do ng
 6. Kiểm tra role được cấp, Workspace scope, audit và membership chính xác.
 7. Kiểm tra failure/retry không tạo membership sai hoặc báo sent khi email thất bại.
 
-**Không chạy** khi chỉ có tài khoản/email production thông thường hoặc chưa được cho phép tạo dữ liệu Hosted.
+**Trạng thái:** NOT RUN. Không chạy khi chỉ có tài khoản/email production thông thường hoặc chưa được cho phép tạo dữ liệu Hosted.
 
 ## 4. System notifications
 
@@ -65,7 +65,7 @@ Trạng thái bằng chứng hiện có: Browser Permission E2E 18/18 PASS do ng
 7. Kiểm tra read marker cascade và audit event atomic.
 8. Kiểm tra invalid user ID, invalid content và non-admin attempt.
 
-Không gửi nội dung thử nghiệm tới toàn bộ người dùng thật. Không thử broadcast trên production Hosted nếu chưa được phê duyệt cụ thể.
+**Trạng thái:** NOT RUN. Không gửi nội dung thử nghiệm tới toàn bộ người dùng thật. Không thử broadcast trên Production Hosted nếu chưa có phê duyệt cụ thể.
 
 ## 5. Account deletion
 
@@ -82,14 +82,18 @@ Không gửi nội dung thử nghiệm tới toàn bộ người dùng thật. K
 9. Kiểm tra finalizer idempotent và reconciliation `ok-untracked`.
 10. Ghi nhận rằng không có Admin review/approve/reject queue trong source hiện tại.
 
-Không thực hiện bước xóa Auth user cho tới khi có phê duyệt rõ ràng đối với tài khoản test cụ thể.
+**Trạng thái:** NOT RUN. Không thực hiện bước xóa Auth user cho tới khi có phê duyệt rõ ràng đối với tài khoản test cụ thể.
 
 ## 6. Responsive và accessibility
 
 - Viewports tối thiểu: 320px, 375px, 768px, 1024px và desktop.
 - Kiểm tra User Portal, Admin Portal, Auth, Dashboard, Workspace, Notifications và form nhạy cảm.
 - Keyboard-only navigation, focus visible, accessible names, labels, error announcements và contrast.
+- Trên mỗi route có `<main>`, Tab đầu tiên phải hiện liên kết `Bỏ qua đến nội dung chính`; kích hoạt link phải đưa focus tới `main#main-content` (tabIndex=-1).
+- Kiểm tra CSP Report-Only trong DevTools trên trang chủ, login/register/recovery, User Portal, Admin Portal và các luồng Realtime/Storage đang dùng; phân loại vi phạm trước khi có CSP enforcement.
 - Kiểm tra text tiếng Việt dài, email/slug dài, tables, overflow ngang, loading/empty/error/unauthorized/404.
+
+**Trạng thái:** NOT RUN cho full-route responsive/accessibility acceptance.
 
 ## 7. Release evidence cần lưu
 
@@ -104,10 +108,19 @@ Mỗi run cần ghi:
 - Dữ liệu test tạo ra và cách cleanup đã được phê duyệt.
 - Không ghi nhận production acceptance nếu mới chạy localhost hoặc source tests.
 
-## Trạng thái tại checkpoint 26/12
+## 8. Trạng thái tại checkpoint 26/12
 
+- Guest public homepage trên Production: **USER-CONFIRMED PASS** ngày 26/12; người dùng mở `https://obsidian-network-two.vercel.app` trong cửa sổ ẩn danh, không cần đăng nhập Vercel. Đây chỉ là acceptance cho homepage và lớp Vercel protection, không phải toàn bộ route.
+- Vercel SSO: đã đọc lại cấu hình `deploymentType = preview`; Production aliases không bị lớp SSO bảo vệ.
+- Production smoke trong CI run `51954732358`: PASS; public/auth pages trả 200, các route User private chuyển về `/login`, route không tồn tại trả 404.
 - Session/permission read E2E: 18/18 PASS theo output người dùng ngày 25/12.
-- Invitation email flow: NOT RUN trong checkpoint hiện tại.
-- System notification mutation acceptance: NOT RUN trong checkpoint hiện tại.
-- Account deletion browser/email acceptance: NOT RUN trong checkpoint hiện tại.
-- Responsive/accessibility full-route acceptance: NOT RUN trong checkpoint hiện tại.
+- Invitation email flow: NOT RUN.
+- System notification mutation acceptance: NOT RUN.
+- Account deletion browser/email acceptance: NOT RUN.
+- Responsive/accessibility full-route acceptance: NOT RUN; local source candidate có Skip to content nhưng chưa được kiểm thử browser trên mọi viewport.
+- CSP Report-Only browser review: NOT RUN; policy chỉ quan sát, không enforce và chưa có endpoint báo cáo tập trung.
+- PostgreSQL/Supabase Local tests: 2 SKIP trong CI; không tính là PASS.
+
+## 9. Cổng an toàn để chạy các acceptance còn lại
+
+Chỉ chạy invitation/notification/account deletion sau khi có tài khoản thử nghiệm, inbox thử nghiệm và xác nhận target môi trường. Riêng account deletion cần xác nhận destructive riêng. Không dùng production broadcast hoặc dữ liệu khách hàng thật làm fixture.

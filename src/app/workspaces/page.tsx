@@ -63,7 +63,7 @@ async function WorkspacesPageContent({ searchParams }: PageProps) {
 
   if (!isSupabaseConfigured()) {
     return (
-      <main className="account-page">
+      <main tabIndex={-1} id="main-content" className="account-page">
         <div className="container account-card">
           <SupabaseSetupNotice />
         </div>
@@ -75,7 +75,7 @@ async function WorkspacesPageContent({ searchParams }: PageProps) {
 
   if (!supabase) {
     return (
-      <main className="account-page">
+      <main tabIndex={-1} id="main-content" className="account-page">
         <div className="container account-card">
           <SupabaseSetupNotice />
         </div>
@@ -148,7 +148,7 @@ async function WorkspacesPageContent({ searchParams }: PageProps) {
   return (
     <>
       <PrivateTopbar current="workspaces" userId={user.id} email={user.email ?? null} />
-      <main className={`account-page ${privateScale.scale}`}>
+      <main tabIndex={-1} id="main-content" className={`account-page ${privateScale.scale}`}>
         <div className="container account-container" style={{ maxWidth: 1180 }}>
           <header className="account-heading">
             <span className="eyebrow">OBSIDIAN NETWORK / WORKSPACE</span>

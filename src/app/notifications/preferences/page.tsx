@@ -22,11 +22,11 @@ export default async function NotificationPreferencesPage({ searchParams }: Page
   await connection();
   const query = await searchParams;
   if (!isSupabaseConfigured()) {
-    return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+    return <main tabIndex={-1} id="main-content" className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
   }
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    return <main className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
+    return <main tabIndex={-1} id="main-content" className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
   }
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login?next=%2Fnotifications%2Fpreferences");
@@ -42,7 +42,7 @@ export default async function NotificationPreferencesPage({ searchParams }: Page
   return (
     <>
       <PrivateTopbar current="notifications" userId={user.id} email={user.email ?? null} />
-      <main className={`account-page ${privateScale.scale}`}>
+      <main tabIndex={-1} id="main-content" className={`account-page ${privateScale.scale}`}>
       <div className={`container ${styles.container}`}>
         <header className={styles.header}>
           <div>

@@ -36,7 +36,7 @@ async function AcceptWorkspaceInvitationPageContent({
 
   if (!validToken) {
     return (
-      <main className="account-page">
+      <main tabIndex={-1} id="main-content" className="account-page">
         <div className="container account-container">
           <section className="account-card">
             <span className="eyebrow">WORKSPACE / INVITATION</span>
@@ -55,7 +55,7 @@ async function AcceptWorkspaceInvitationPageContent({
 
   if (!isSupabaseConfigured()) {
     return (
-      <main className="account-page">
+      <main tabIndex={-1} id="main-content" className="account-page">
         <div className="container account-card">
           <SupabaseSetupNotice />
         </div>
@@ -67,7 +67,7 @@ async function AcceptWorkspaceInvitationPageContent({
 
   if (!supabase) {
     return (
-      <main className="account-page">
+      <main tabIndex={-1} id="main-content" className="account-page">
         <div className="container account-card">
           <SupabaseSetupNotice />
         </div>
@@ -91,7 +91,7 @@ async function AcceptWorkspaceInvitationPageContent({
   return (
     <>
       <PrivateTopbar current="dashboard" userId={user.id} email={user.email ?? null} />
-      <main className={`account-page ${privateScale.scale}`}>
+      <main tabIndex={-1} id="main-content" className={`account-page ${privateScale.scale}`}>
       <div
         className="container account-container"
         style={{ maxWidth: 680 }}
