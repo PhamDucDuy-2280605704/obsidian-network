@@ -15,15 +15,15 @@ concurrency:
 
 jobs:
   quality:
-    name: Test and static analysis
+    name: Test, static analysis, build and smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -42,3 +42,9 @@ jobs:
 
       - name: Dependency vulnerability audit
         run: npm audit --audit-level=high
+
+      - name: Production build
+        run: npm run build
+
+      - name: Production smoke test
+        run: npm run test:smoke

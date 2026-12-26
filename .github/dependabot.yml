@@ -10,6 +10,17 @@ updates:
         dependency-type: production
       npm-development:
         dependency-type: development
+    ignore:
+      # Keep TypeScript on the currently validated v5 toolchain until
+      # eslint-config-next/typescript-eslint support a newer major.
+      - dependency-name: typescript
+        update-types:
+          - "version-update:semver-major"
+      # The project CI runtime is Node 24; review @types/node major updates
+      # separately instead of grouping an unreviewed major with other changes.
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: github-actions
     directory: "/"
