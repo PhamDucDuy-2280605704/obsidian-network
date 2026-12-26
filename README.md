@@ -6,19 +6,19 @@ OBSIDIAN NETWORK là nền tảng quản lý Workspace, thành viên, thông bá
 
 | Hạng mục | Trạng thái đã xác minh |
 |---|---|
-| GitHub `master` | `d048a0dc49d15d10944eaf0110ef908f8fb32cc5` |
+| GitHub `master` | `53344cba39ab5276b0c53fa976d401329b94570f` |
 | Repository | `PhamDucDuy-2280605704/obsidian-network` |
 | Next.js / React | `16.5.3` / `19.3.1` |
 | TypeScript range | `^5` trong `package.json`; lockfile được CI master cài thành công |
-| GitHub Actions trên master | PASS, run `51825709780` |
-| Node tests trên master CI | 167 PASS, 0 FAIL, 2 SKIP (169 total) |
+| GitHub Actions trên master | PASS, run `51952478331` |
+| Node tests trên master CI | 178 PASS, 0 FAIL, 2 SKIP (180 total) |
 | Typecheck / ESLint | PASS trên master CI |
 | `npm audit --audit-level=high` | PASS; 0 vulnerabilities tại run nêu trên |
-| Build / smoke trên CI | Chưa nằm trong workflow tại baseline; patch readiness bổ sung hai bước này |
+| Build / smoke trên CI | PASS trên run `51952478331` |
 | Supabase Hosted | `ACTIVE_HEALTHY`, PostgreSQL `17.12.0.002`, region `ap-southeast-2` |
 | Supabase migration history | 12/12 migration trong source; mới nhất `20261224124408` |
 | Public tables | 16/16 bật RLS |
-| Vercel production | Chưa xác minh; không tự deploy |
+| Vercel production | READY — deployment `dpl_2U1aTXwdTWCveqYHxBpFqcT7ACrt` |
 
 Các kết quả CI là bằng chứng cho commit được chạy. Chúng không xác nhận working tree local trên máy Windows, không thay thế browser acceptance, và không chứng minh mọi nghiệp vụ production đã được nghiệm thu.
 
@@ -107,7 +107,9 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 - Security checkpoint: `docs/SECURITY-REVIEW-2026-12-26.md`
 - Stability baseline: `docs/STABILITY-BASELINE-2026-12-26.md`
 - Handoff: `docs/HANDOFF-2026-12-26.md`
+- Release checkpoint mới nhất: `docs/RELEASE-CHECKPOINT-2026-12-26.md`
+- Chi tiết triển khai và Deployment Protection: `docs/DEPLOYMENT.md`
 
 ## Ranh giới phát hành
 
-Vercel deployment, production email, production domain, CSP/HSTS, backup/restore drill và full business-flow acceptance chưa được xác minh trong checkpoint này. Chỉ lập và thực hiện kế hoạch release khi được giao; không tự deploy.
+Vercel Production đã có deployment READY tại checkpoint 26/12/2026. Tuy nhiên, Vercel Authentication đang bật với scope Standard Protection (`all_except_custom_domains`) và danh sách domain hiện chỉ có các địa chỉ `vercel.app`; quyền truy cập công khai cho người dùng ngoài Vercel chưa được nghiệm thu. Production email, custom domain, CSP/HSTS, backup/restore drill và full business-flow acceptance vẫn cần nghiệm thu riêng.
