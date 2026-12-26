@@ -1,6 +1,6 @@
 # Phạm vi sản phẩm — OBSIDIAN NETWORK
 
-**Checkpoint source:** GitHub `master` — `d048a0dc49d15d10944eaf0110ef908f8fb32cc5` (26/12/2026).
+**Checkpoint source:** GitHub `master` — `97fd845ba0072b4a4dc256b906ed9c29673a4886` (26/12/2026).
 
 ## Mục tiêu
 
@@ -35,12 +35,12 @@ Không triển khai chat/DM, task management, Kanban, calendar, Gantt, goals, do
 
 - Sáu module có mặt trong source tree.
 - `package.json`: Next.js 16.5.3, React/React DOM 19.3.1; TypeScript range `^5`.
-- GitHub `master`: `d048a0dc49d15d10944eaf0110ef908f8fb32cc5`.
+- GitHub `master`: `97fd845ba0072b4a4dc256b906ed9c29673a4886`.
 - Supabase Hosted `bgmyndhwlkglqrvfunsx`: `ACTIVE_HEALTHY`, PostgreSQL 17.12, region `ap-southeast-2`.
 - 12/12 source migrations được ghi nhận trong Hosted migration history; latest `20261224124408`.
 - 16 public tables bật RLS.
-- GitHub Actions master baseline: 167 PASS, 0 FAIL, 2 SKIP; typecheck, lint và audit PASS. Build/smoke chưa nằm trong workflow ở baseline; readiness patch bổ sung kiểm tra.
+- GitHub Actions Quality run 11 (`51957807857`): 183 tổng, 181 PASS, 0 FAIL, 2 SKIP; typecheck, lint, audit, Production build và smoke PASS. Hai test PostgreSQL/Supabase Local vẫn SKIP.
 - Browser Permission E2E 18/18 PASS là kết quả người dùng cung cấp ngày 25/12, phạm vi session và quyền đọc; không phải nghiệm thu invitation/email/deletion.
-- Vercel production và toàn bộ production user journeys chưa được xác minh.
+- Vercel Production deployment `dpl_93xQgaaCPB8Ca9FbFKaxJDzZ56qa` ở trạng thái READY cho commit `97fd845`. Homepage được người dùng xác nhận truy cập công khai; CI smoke xác nhận public/auth pages và private-route redirect. Toàn bộ production user journeys (invitation email, system notification mutation, account deletion) vẫn chưa được nghiệm thu.
 
 Xem `docs/HANDOFF-2026-12-26.md`, `docs/QA-REPORT-2026-12-26.md` và `docs/SECURITY-REVIEW-2026-12-26.md` để biết bằng chứng và giới hạn.

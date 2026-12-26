@@ -1,7 +1,7 @@
 # QA Acceptance Plan — OBSIDIAN NETWORK
 
 - **Phiên bản:** 26/12/2026 (cập nhật sau Production public-access verification)
-- **Repository source hiện tại:** `b1a56a7901dd57ae923579b1ac5adee2c2853260`
+- **Repository source hiện tại:** `97fd845ba0072b4a4dc256b906ed9c29673a4886`
 - **Mục tiêu:** định nghĩa acceptance trước khi chạy các hành trình có mutation hoặc side effect.
 
 ## Quy tắc an toàn bắt buộc
@@ -112,13 +112,13 @@ Mỗi run cần ghi:
 
 - Guest public homepage trên Production: **USER-CONFIRMED PASS** ngày 26/12; người dùng mở `https://obsidian-network-two.vercel.app` trong cửa sổ ẩn danh, không cần đăng nhập Vercel. Đây chỉ là acceptance cho homepage và lớp Vercel protection, không phải toàn bộ route.
 - Vercel SSO: đã đọc lại cấu hình `deploymentType = preview`; Production aliases không bị lớp SSO bảo vệ.
-- Production smoke trong CI run `51954732358`: PASS; public/auth pages trả 200, các route User private chuyển về `/login`, route không tồn tại trả 404.
+- Production smoke trong CI run `51957807857` (run 11): PASS; public/auth pages trả 200, các route User private chuyển về `/login`, route không tồn tại trả 404.
 - Session/permission read E2E: 18/18 PASS theo output người dùng ngày 25/12.
 - Invitation email flow: NOT RUN.
 - System notification mutation acceptance: NOT RUN.
 - Account deletion browser/email acceptance: NOT RUN.
-- Responsive/accessibility full-route acceptance: NOT RUN; local source candidate có Skip to content nhưng chưa được kiểm thử browser trên mọi viewport.
-- CSP Report-Only browser review: NOT RUN; policy chỉ quan sát, không enforce và chưa có endpoint báo cáo tập trung.
+- Responsive/accessibility full-route: NOT RUN; Production release `97fd845` có Skip to content và focus target `main#main-content`. Source regression trong CI PASS; HTML Production của `/` và `/login` có link và target. Keyboard-only behavior và mọi viewport/route vẫn chưa được kiểm thử thủ công.
+- CSP Report-Only browser review: NOT RUN; policy đã nằm trong source của Production release `97fd845`, chỉ quan sát, không enforce và chưa có endpoint báo cáo tập trung. Cần rà soát violation trong DevTools.
 - PostgreSQL/Supabase Local tests: 2 SKIP trong CI; không tính là PASS.
 
 ## 9. Cổng an toàn để chạy các acceptance còn lại

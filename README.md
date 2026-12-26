@@ -6,22 +6,22 @@ OBSIDIAN NETWORK là nền tảng quản lý Workspace, thành viên, thông bá
 
 | Hạng mục | Trạng thái đã xác minh |
 |---|---|
-| GitHub `master` | `b1a56a7901dd57ae923579b1ac5adee2c2853260` |
-| Commit gần nhất | `Cập nhật tài liệu và trạng thái phát hành Obsidian Network` |
-| GitHub Actions Quality | **SUCCESS**, run `51954732358` (run 10) |
-| Node tests | 180 tổng, 178 PASS, 0 FAIL, 2 SKIP |
+| GitHub `master` | `97fd845ba0072b4a4dc256b906ed9c29673a4886` |
+| Commit gần nhất | `Hoàn thiện accessibility, CSP Report-Only và tài liệu phát hành` |
+| GitHub Actions Quality | **SUCCESS**, run `51957807857` (run 11) |
+| Node tests | 183 tổng, 181 PASS, 0 FAIL, 2 SKIP |
 | TypeScript / ESLint | PASS |
 | `npm audit --audit-level=high` | PASS, 0 vulnerabilities |
 | Production build / smoke | PASS |
-| Vercel Production | **READY**, deployment `dpl_4PZKczWeB2u6gUB5aVLERTUMKsRH` |
+| Vercel Production | **READY**, deployment `dpl_93xQgaaCPB8Ca9FbFKaxJDzZ56qa` |
 | Public homepage | Người dùng xác nhận mở được trong cửa sổ ẩn danh, không cần đăng nhập Vercel (26/12) |
 | Vercel SSO | Chỉ áp dụng Preview; Production không bị SSO bảo vệ |
 | Supabase Hosted | `ACTIVE_HEALTHY`, PostgreSQL `17.12.0.002`, region `ap-southeast-2` |
 | Supabase organization plan | Free |
 | Public tables | 16/16 bật RLS (checkpoint gần nhất) |
 
-CI evidence: <https://github.com/PhamDucDuy-2280605704/obsidian-network/actions/runs/51954732358>
-Commit: <https://github.com/PhamDucDuy-2280605704/obsidian-network/commit/b1a56a7901dd57ae923579b1ac5adee2c2853260>
+CI evidence: <https://github.com/PhamDucDuy-2280605704/obsidian-network/actions/runs/51957807857>
+Commit: <https://github.com/PhamDucDuy-2280605704/obsidian-network/commit/97fd845ba0072b4a4dc256b906ed9c29673a4886>
 Production: <https://obsidian-network-two.vercel.app>
 
 Các kết quả CI là bằng chứng cho commit được chạy. Chúng không xác nhận working tree local trên máy Windows, không thay thế acceptance toàn bộ user journeys và không chứng minh các luồng email/mutation production đã được nghiệm thu.
@@ -84,7 +84,7 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 
 ## Chất lượng và dependency
 
-- GitHub Actions Quality run 10: 178 PASS, 0 FAIL, 2 SKIP; TypeScript, ESLint, audit, build và smoke đều PASS.
+- GitHub Actions Quality run 11: 183 tổng, 181 PASS, 0 FAIL, 2 SKIP; TypeScript, ESLint, audit, build và smoke đều PASS. Hai test SKIP yêu cầu PostgreSQL/Supabase Local.
 - `npm ci` phát cảnh báo peer dependency do một số plugin ESLint khai báo peer range đến ESLint 9 trong khi project đang dùng ESLint 10. Lệnh cài đặt và ESLint hiện vẫn PASS; theo dõi tương thích toolchain, không tự động ép hoặc nâng dependency chỉ để xóa warning.
 - Dependabot được cấu hình kiểm tra npm và GitHub Actions hàng tuần.
 - TypeScript đang nằm trong range `^5`; không nhận major update sang TypeScript 7 trước khi Next.js ESLint toolchain hỗ trợ và CI được xác minh.
@@ -117,6 +117,6 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 
 Production homepage đã được người dùng xác nhận mở trong cửa sổ ẩn danh mà không cần tài khoản Vercel. Vercel SSO hiện chỉ bảo vệ Preview. Các route nội bộ như `/overview`, `/profile`, `/workspace` và `/notifications` vẫn yêu cầu đăng nhập tài khoản Obsidian; không tắt xác thực ứng dụng để làm trang chủ công khai.
 
-Local release candidate bổ sung Skip to content cho bàn phím và CSP Report-Only baseline. Installer chạy targeted Node regression và git diff --check; full validation local và GitHub Actions vẫn cần chạy trước khi push. CSP vẫn ở chế độ Report-Only, không chặn tài nguyên và chưa có endpoint thu thập báo cáo tập trung.
+Production release commit `97fd845` đã đưa Skip to content và CSP Report-Only baseline lên Production. CI source regression kiểm tra link bỏ qua và main landmark; HTML Production của trang chủ và trang đăng nhập cũng đã được kiểm tra thấy link cùng đích `main#main-content`. Đây chưa phải nghiệm thu bàn phím trên mọi route/viewport. CSP vẫn chỉ ở chế độ Report-Only, không chặn tài nguyên và chưa có endpoint thu thập báo cáo tập trung; việc rà soát vi phạm trong DevTools vẫn cần thực hiện.
 
 Các luồng invitation email thật, system notification mutation, account deletion destructive, responsive/accessibility toàn bộ route, CSP enforcement/report collection, backup/restore drill và incident response vẫn cần acceptance riêng. Xem `docs/QA-ACCEPTANCE-PLAN-2026-12-26.md` và `docs/RELEASE-CHECKPOINT-2026-12-26.md`.

@@ -3,8 +3,8 @@
 ## 1. Trạng thái Production hiện tại — 26/12/2026
 
 - Vercel project: `obsidian-network` (`phamducduy`).
-- Production deployment: `dpl_4PZKczWeB2u6gUB5aVLERTUMKsRH` — **READY**.
-- Source: `master` / commit `b1a56a7901dd57ae923579b1ac5adee2c2853260`.
+- Production deployment: `dpl_93xQgaaCPB8Ca9FbFKaxJDzZ56qa` — **READY**.
+- Source: `master` / commit `97fd845ba0072b4a4dc256b906ed9c29673a4886`.
 - Production aliases: `https://obsidian-network-two.vercel.app` và `https://obsidian-network-git-master-phamducduy.vercel.app`.
 - `ssoProtection.enabled = true`, `deploymentType = preview`.
 - `passwordProtection.enabled = false`; `trustedIps.enabled = false`.
@@ -51,22 +51,22 @@ Tài liệu: <https://supabase.com/docs/guides/auth/password-security>
 
 Đã có trong `next.config.ts`: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, quy tắc riêng cho trang invitation và tắt `X-Powered-By`. Production response đã được đọc thấy header HSTS do Vercel edge gửi (`max-age=63072000; includeSubDomains; preload`).
 
-**Trong local release candidate:** đã thêm `Content-Security-Policy-Report-Only` (không enforce) với `default-src 'self'`, không cho object/plugin, giới hạn base/form/frame, cho phép inline script/style cần cho Next.js hiện tại và chỉ khai báo Supabase project origin cho kết nối API/WebSocket. `img-src` tạm cho HTTPS để không làm hỏng avatar/storage khi chưa có inventory đầy đủ. Header Report-Only không chặn tài nguyên. Chưa cấu hình `report-to`/`report-uri`; do đó chưa có nơi tập trung lưu báo cáo.
+**Trong source của Production release `97fd845`:** đã thêm `Content-Security-Policy-Report-Only` (không enforce) với `default-src 'self'`, không cho object/plugin, giới hạn base/form/frame, cho phép inline script/style cần cho Next.js hiện tại và chỉ khai báo Supabase project origin cho kết nối API/WebSocket. `img-src` tạm cho HTTPS để không làm hỏng avatar/storage khi chưa có inventory đầy đủ. Header Report-Only không chặn tài nguyên. Chưa cấu hình `report-to`/`report-uri`; do đó chưa có nơi tập trung lưu báo cáo.
 
-Sau khi cài, cần chạy full validation và xem CSP violations trong DevTools trên trang chủ, Auth, User Portal và Admin Portal; rà soát thêm Realtime/Storage nếu được dùng. Không chuyển sang `Content-Security-Policy` enforcement cho đến khi các vi phạm hợp lệ được xử lý và có thay đổi riêng được review.
+Full validation và CI của commit Production `97fd845` đã PASS. Việc xem CSP violations trong DevTools trên trang chủ, Auth, User Portal và Admin Portal; rà soát thêm Realtime/Storage nếu được dùng vẫn chưa thực hiện. Không chuyển sang `Content-Security-Policy` enforcement cho đến khi các vi phạm hợp lệ được xử lý và có thay đổi riêng được review.
 
 **Vẫn cần xác minh riêng:** cookie flags, redirect URLs, email sender, backup/restore, rate limits, observability và incident response. HSTS hiện do Vercel edge trả về; không thêm HSTS mới trong source patch này.
 
 ## 5. CI / release evidence
 
-- GitHub `master`: commit `b1a56a7901dd57ae923579b1ac5adee2c2853260`.
-- GitHub Actions Quality run `51954732358`: **SUCCESS**.
-- Node tests: 180 tổng, 178 PASS, 0 FAIL, 2 SKIP (các test cần PostgreSQL/Supabase Local).
+- GitHub `master`: commit `97fd845ba0072b4a4dc256b906ed9c29673a4886`.
+- GitHub Actions Quality run `51957807857` (run 11): **SUCCESS**.
+- Node tests: 183 tổng, 181 PASS, 0 FAIL, 2 SKIP (các test cần PostgreSQL/Supabase Local).
 - TypeScript typecheck, ESLint, `npm audit --audit-level=high`, production build và smoke test: PASS.
 - `npm audit`: 0 vulnerabilities tại run trên.
 - `npm ci` có peer dependency warnings do một số ESLint plugins khai báo hỗ trợ peer đến ESLint 9 trong khi project dùng ESLint 10; cài đặt và ESLint vẫn PASS. Theo dõi tương thích, không ép dependency tự động.
 
-CI: <https://github.com/PhamDucDuy-2280605704/obsidian-network/actions/runs/51954732358>
+CI: <https://github.com/PhamDucDuy-2280605704/obsidian-network/actions/runs/51957807857>
 
 ## 6. Release checklist — các mục còn lại
 

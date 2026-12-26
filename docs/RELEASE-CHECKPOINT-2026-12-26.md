@@ -4,9 +4,9 @@
 
 - Repository: `PhamDucDuy-2280605704/obsidian-network`.
 - Branch: `master`.
-- Latest commit: `b1a56a7901dd57ae923579b1ac5adee2c2853260` — `Cập nhật tài liệu và trạng thái phát hành Obsidian Network`.
-- GitHub Actions Quality run `51954732358` (run 10): **SUCCESS**.
-- Node tests: **180 tổng**, **178 PASS**, **0 FAIL**, **2 SKIP**. Hai test SKIP yêu cầu PostgreSQL/Supabase Local; không tính là PASS.
+- Latest commit: `97fd845ba0072b4a4dc256b906ed9c29673a4886` — `Hoàn thiện accessibility, CSP Report-Only và tài liệu phát hành`.
+- GitHub Actions Quality run `51957807857` (run 11): **SUCCESS**.
+- Node tests: **183 tổng**, **181 PASS**, **0 FAIL**, **2 SKIP**. Hai test SKIP yêu cầu PostgreSQL/Supabase Local; không tính là PASS.
 - TypeScript typecheck: PASS.
 - ESLint: PASS.
 - `npm audit --audit-level=high`: PASS, 0 vulnerabilities tại run trên.
@@ -14,15 +14,15 @@
 - Production smoke test: PASS. Homepage, login/register/recovery/verify/legal pages trả 200; route cần session chuyển về `/login`; route không tồn tại trả 404.
 - `npm ci` có peer dependency warnings vì một số ESLint plugins khai báo peer range đến ESLint 9 trong khi project dùng ESLint 10. Lệnh cài và lint vẫn PASS; đây là tech debt không chặn run này.
 
-CI job: <https://github.com/PhamDucDuy-2280605704/obsidian-network/actions/runs/51954732358>
-Commit: <https://github.com/PhamDucDuy-2280605704/obsidian-network/commit/b1a56a7901dd57ae923579b1ac5adee2c2853260>
+CI job: <https://github.com/PhamDucDuy-2280605704/obsidian-network/actions/runs/51957807857>
+Commit: <https://github.com/PhamDucDuy-2280605704/obsidian-network/commit/97fd845ba0072b4a4dc256b906ed9c29673a4886>
 
 ## Vercel Production — public homepage confirmed
 
 - Project: `obsidian-network`.
-- Deployment: `dpl_4PZKczWeB2u6gUB5aVLERTUMKsRH`.
+- Deployment: `dpl_93xQgaaCPB8Ca9FbFKaxJDzZ56qa`.
 - State: **READY**; target `production`.
-- Source: `master` / commit `b1a56a7901dd57ae923579b1ac5adee2c2853260`.
+- Source: `master` / commit `97fd845ba0072b4a4dc256b906ed9c29673a4886`.
 - Production aliases: `https://obsidian-network-two.vercel.app` và `https://obsidian-network-git-master-phamducduy.vercel.app`.
 - `ssoProtection.enabled = true`, `deploymentType = preview`.
 - `passwordProtection.enabled = false`; `trustedIps.enabled = false`.
@@ -30,7 +30,7 @@ Commit: <https://github.com/PhamDucDuy-2280605704/obsidian-network/commit/b1a56a
 
 **Kết luận:** Production homepage có thể truy cập công khai theo cấu hình Vercel đã đọc lại và browser check do người dùng xác nhận. Preview vẫn giữ SSO. Các route nội bộ Obsidian vẫn giữ login/authentication riêng; không gỡ lớp xác thực ứng dụng.
 
-Deployment detail: <https://vercel.com/phamducduy/obsidian-network/4PZKczWeB2u6gUB5aVLERTUMKsRH>
+Deployment detail: <https://vercel.com/phamducduy/obsidian-network/93xQgaaCPB8Ca9FbFKaxJDzZ56qa>
 
 ## Supabase Hosted — read-only security checkpoint
 
@@ -53,8 +53,8 @@ Không có Supabase migration, DDL, DML, ACL, RLS hoặc Auth setting write tron
 | Hạng mục | Trạng thái |
 |---|---|
 | Vercel Production homepage không yêu cầu login Vercel | USER-CONFIRMED PASS (26/12) |
-| Production deployment đúng commit `b1a56a7` | PASS / READY |
-| CI test/typecheck/lint/audit/build/smoke | PASS; 2 PostgreSQL Local tests SKIP |
+| Production deployment đúng commit `97fd845` | PASS / READY |
+| CI test/typecheck/lint/audit/build/smoke | PASS; 181 Node tests PASS, 0 FAIL, 2 PostgreSQL Local tests SKIP |
 | User/Admin browser permission E2E | 18/18 PASS theo output người dùng ngày 25/12 |
 | Invitation email thật và accept invitation | NOT RUN |
 | System notification mutation acceptance | NOT RUN |
@@ -73,13 +73,13 @@ Không dùng khách hàng thật làm test fixture. Không broadcast, gửi emai
 5. Theo dõi ESLint 10 peer dependency warnings; không ép nâng/hạ dependency nếu chưa có CI xác nhận.
 
 
-## Candidate hardening bundle — local install verified, full validation pending
+## Accessibility và CSP Report-Only baseline — Production release đã triển khai
 
-Bundle hardening đã được cài trên local HEAD `b1a56a7901dd57ae923579b1ac5adee2c2853260`, đồng thời giữ lại đúng 5 tài liệu đang có thay đổi từ docs V2:
+Commit `97fd845ba0072b4a4dc256b906ed9c29673a4886` đã được GitHub Actions Quality xác minh **SUCCESS** (run `51957807857`) và Vercel triển khai Production ở trạng thái **READY** (`dpl_93xQgaaCPB8Ca9FbFKaxJDzZ56qa`).
 
-- Thêm Skip to content và focusable `main#main-content` cho các route có main landmark.
-- Thêm CSP Report-Only baseline; không enforce và chưa có endpoint report tập trung.
-- Thêm Node source regression test cho skip link và CSP Report-Only.
-- Đồng bộ 5 tài liệu release/QA/security để mô tả đúng trạng thái candidate và các giới hạn evidence.
+- Skip to content và focusable `main#main-content` đã được đưa vào source của Production release. Hai source regression tương ứng PASS trong CI; HTML Production của trang chủ và `/login` đã được kiểm tra thấy liên kết và đích focus.
+- Kiểm thử keyboard-only, focus movement thực tế và responsive/accessibility toàn bộ route/viewports vẫn **NOT RUN**.
+- `Content-Security-Policy-Report-Only` đã được khai báo trong `next.config.ts` của commit Production; đây không phải enforcement và hiện chưa có `report-to`/`report-uri` để thu thập báo cáo tập trung.
+- Browser DevTools CSP violation review, backup/restore drill và incident-response exercise vẫn **NOT RUN**.
 
-**Trạng thái:** installer targeted Node regression **3/3 PASS** và `git diff --check` **PASS**; full `scripts/RUN-VALIDATION.ps1` và GitHub Actions của source candidate vẫn PENDING. Chỉ ghi nhận candidate là hoàn tất sau khi hai bước này PASS. Bundle không thay đổi Supabase Hosted, Vercel settings, environment variables, Auth users, email hoặc dữ liệu ứng dụng.
+Hai test yêu cầu PostgreSQL/Supabase Local tiếp tục **SKIP**, không tính là PASS. Bundle hardening không thay đổi Supabase Hosted, Vercel settings, environment variables, Auth users, email hoặc dữ liệu ứng dụng.

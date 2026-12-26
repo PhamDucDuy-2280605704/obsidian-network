@@ -2,7 +2,7 @@
 
 - **Review date:** 26/12/2026 (cập nhật read-only sau release docs sync)
 - **Repository baseline gốc:** `d048a0dc49d15d10944eaf0110ef908f8fb32cc5`
-- **Repository checkpoint hiện tại:** `b1a56a7901dd57ae923579b1ac5adee2c2853260`
+- **Repository checkpoint hiện tại:** `97fd845ba0072b4a4dc256b906ed9c29673a4886`
 - **Supabase project:** `bgmyndhwlkglqrvfunsx` / PostgreSQL 17.12 / region `ap-southeast-2`
 - **Organization plan:** Free
 - **Method:** GitHub source inspection và Supabase Hosted catalog/issue checks chỉ đọc. Không có DB write hoặc Auth setting change.
@@ -92,8 +92,8 @@ Static source review không thay dynamic authorization test cho mọi nhánh.
 
 ## 7. CI evidence hiện tại
 
-- GitHub Actions Quality run `51954732358` trên commit `b1a56a7901dd57ae923579b1ac5adee2c2853260`: SUCCESS.
-- Node tests: 180 tổng, 178 PASS, 0 FAIL, 2 SKIP (PostgreSQL/Supabase Local chưa được cấu hình trong workflow).
+- GitHub Actions Quality run `51957807857` trên commit `97fd845ba0072b4a4dc256b906ed9c29673a4886`: SUCCESS.
+- Node tests: 183 tổng, 181 PASS, 0 FAIL, 2 SKIP (PostgreSQL/Supabase Local chưa được cấu hình trong workflow).
 - TypeScript, ESLint, `npm audit --audit-level=high`, production build và smoke test: PASS.
 - Dependency audit: 0 vulnerabilities tại run trên.
 - `npm ci` có peer dependency warnings ở ESLint plugins so với ESLint 10; không làm fail workflow, nhưng nên theo dõi tương thích toolchain.
@@ -106,7 +106,7 @@ Static source review không thay dynamic authorization test cho mọi nhánh.
 - Browser Permission E2E 18/18 PASS là user-reported evidence 25/12.
 - Production homepage mở trong cửa sổ ẩn danh là user-confirmed 26/12; không thay thế full business-flow acceptance.
 - Invitation/email, account deletion và notification mutation browser journeys chưa nghiệm thu.
-- Vercel Production latest deployment READY; public homepage đã được người dùng xác nhận. CSP/HSTS, SMTP sender, backup/restore và observability vẫn chưa xác minh đầy đủ.
+- Vercel Production deployment `dpl_93xQgaaCPB8Ca9FbFKaxJDzZ56qa` ở trạng thái READY từ commit `97fd845`; public homepage đã được người dùng xác nhận. Skip link có mặt trong HTML Production của `/` và `/login`, nhưng keyboard/accessibility toàn route chưa được nghiệm thu. CSP Report-Only đã nằm trong source release; DevTools review, SMTP sender, backup/restore và observability vẫn chưa xác minh đầy đủ.
 
 ## 9. Follow-up
 
@@ -119,9 +119,9 @@ Static source review không thay dynamic authorization test cho mọi nhánh.
 7. Không áp dụng thay đổi Hosted nếu chưa có phê duyệt rõ ràng.
 
 
-## 10. Accessibility và CSP source candidate
+## 10. Accessibility và CSP Report-Only baseline trong Production
 
-Local source candidate trong bundle hiện tại bao gồm các thay đổi sau; targeted Node regression đã chạy trong installer, nhưng full validation và CI của candidate vẫn đang chờ:
+Các thay đổi sau đã được triển khai trong commit Production `97fd845ba0072b4a4dc256b906ed9c29673a4886`. GitHub Actions run `51957807857` đã PASS toàn bộ job; source regression kiểm tra skip link/target cũng PASS. Đây chưa thay thế nghiệm thu bàn phím và browser CSP DevTools trên tất cả route:
 
 - Thêm liên kết `Bỏ qua đến nội dung chính` hiển thị khi nhận focus bàn phím.
 - Gắn `id="main-content"` và `tabIndex={-1}` cho mọi phần tử `<main>` trong `src/app` và `src/components`, để skip link có đích focus thống nhất.
@@ -129,4 +129,4 @@ Local source candidate trong bundle hiện tại bao gồm các thay đổi sau;
 - Không có `report-to`/`report-uri`; CSP violations chỉ có thể quan sát trong browser DevTools, chưa được thu thập tập trung.
 - Có Node source regression test kiểm tra skip link, target focus và directive Report-Only.
 
-Các thay đổi chỉ được coi là đã xác minh sau khi người dùng cài bundle, chạy validation local và GitHub Actions trên commit mới. Không có Supabase Hosted, Vercel settings, environment variables hoặc deployment mutation trong bundle.
+Các thay đổi source đã được validation local, GitHub Actions và Production deployment xác minh. Chưa có Supabase Hosted, Vercel settings, environment variables, Auth users, email hoặc dữ liệu ứng dụng nào bị thay đổi trong bundle hardening.
