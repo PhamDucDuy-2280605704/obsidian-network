@@ -62,6 +62,27 @@ export function auditInvitationPrivacyHeaders(headers) {
   return problems;
 }
 
+
+export function canonicalProtectedTarget(pathname) {
+  if (pathname === "/workspaces") return "/workspace";
+  if (pathname.startsWith("/workspaces/")) {
+    return `/workspace/${pathname.slice("/workspaces/".length)}`;
+  }
+  return null;
+}
+
+export function safeSameOriginLocation(location, base) {
+  if (!location) return null;
+  try {
+    const baseURL = base instanceof URL ? base : new URL(base);
+    const target = new URL(location, baseURL);
+    if (target.origin !== baseURL.origin) return null;
+    return target;
+  } catch {
+    return null;
+  }
+}
+
 export function redirectMatches(status, location, baseUrl, expectedPath, allowedStatuses = [307, 308]) {
   if (!allowedStatuses.includes(status) || !location) return false;
   try {

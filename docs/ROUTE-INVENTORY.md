@@ -1,62 +1,85 @@
-# Route inventory — User Portal và Admin Portal
+# Route Inventory — User Portal và Admin Portal
 
-Nguồn chính: `src/app`, `src/proxy.ts`, `src/lib/supabase` và `docs/USER-ADMIN-SEPARATION.md`.
+Nguồn đối chiếu: `src/app`, `src/proxy.ts`, `src/lib/supabase` và server actions. Đây là route inventory theo source hiện có, không phải danh sách ý tưởng tương lai.
 
-## Nguyên tắc điều hướng
+## Nguyên tắc
 
-- **Public:** `/` là landing page; click logo luôn về `/`. Không thêm mục "Trang chủ" vào menu nghiệp vụ.
-- **User Portal:** `/login` xác thực User. Sau đăng nhập, menu nghiệp vụ chỉ có `/overview` và `/workspace`. Chuông thông báo dẫn `/notifications`; dropdown tài khoản chứa `/profile` và Đăng xuất.
-- **Admin Portal:** `/admin/login` xác thực riêng. Sidebar Admin chứa Tổng quan, Người dùng, Workspace, Thông báo, Cấu hình và Nhật ký. Topbar có nhận diện Admin, thông báo hệ thống, hồ sơ Admin và Đăng xuất Admin.
-- Hai portal dùng cookie/session names khác nhau (`obsidian-user-auth-token`, `obsidian-admin-auth-token`); đăng xuất dùng `scope: "local"` để không thu hồi phiên ở portal còn lại.
-- `src/proxy.ts` bảo vệ route trước khi render: Admin route chỉ đọc Admin cookie; User-private route chỉ đọc User cookie. Cả hai xác minh `current_user_is_platform_admin()` và fail closed khi không thể xác minh.
-- Server Actions và API route tiếp tục kiểm tra session và role; RLS/RPC vẫn là ranh giới bảo mật cuối cùng ở PostgreSQL.
+- `/` là landing page công khai; logo quay về `/`.
+- User Portal và Admin Portal có login/session độc lập.
+- Proxy bảo vệ route trước khi render; Server Components và Server Actions tiếp tục xác minh identity/role.
+- RLS/RPC là lớp bảo vệ cuối cùng tại PostgreSQL.
+- Legacy aliases chuẩn hóa bằng HTTP 308, sau đó route đích vẫn áp dụng guard.
 
-## Route User Portal
+## Public và Auth
 
-| Route | Truy cập | Chưa đăng nhập | Role Admin |
-|---|---|---|---|
-| `/` | công khai | landing page | landing page |
-| `/login`, `/register` | xác thực User | hiển thị | `/login` từ chối tài khoản Platform Admin |
-| `/overview` | User | chuyển `/login?next=...` | chuyển `/admin/login` |
-| `/workspace`, `/workspace/[workspaceId]` | User | chuyển `/login?next=...` | chuyển `/admin/login` |
-| `/profile` | User | chuyển `/login?next=...` | chuyển `/admin/login` |
-| `/notifications`, `/notifications/preferences` | User | chuyển `/login?next=...` | chuyển `/admin/login` |
-| `/workspace-invitations/accept` | User + token hợp lệ | chuyển `/login?next=...` | chuyển `/admin/login` |
+| Route | Mục đích | Trạng thái truy cập |
+|---|---|---|
+| `/` | Public Home | Public |
+| `/login`, `/register` | User Auth | Public; Platform Admin không được dùng User login |
+| `/forgot-password`, `/reset-password`, `/verify-email` | Recovery/verification | Public routes; thao tác yêu cầu Auth state phù hợp |
+| `/auth/callback` | PKCE exchange | Callback, redirect nội bộ allowlist |
+| `/privacy-policy`, `/terms-of-use` | Legal pages | Public |
+| `/not-found`, `error.tsx` | Error states | Framework route boundaries |
 
-Route cũ `/dashboard`, `/workspaces`, `/workspaces/[id]`, `/account/profile` được chuyển hướng về `/overview`, `/workspace`, `/workspace/[id]`, `/profile`.
+## User Portal
 
-## Route Admin Portal
+| Route | Mục đích | Chưa đăng nhập |
+|---|---|---|
+| `/overview` | Dashboard | `/login?next=...` |
+| `/profile` | Profile cá nhân | `/login?next=...` |
+| `/account/deletion-request` | Tạo/xem request xóa tài khoản của chính user | `/login?next=...` |
+| `/workspace` | Danh sách/tạo/chuyển Workspace | `/login?next=...` |
+| `/workspace/[workspaceId]` | Workspace detail, members, settings, invitations | `/login?next=...`; membership sai scope bị fail-closed/404 |
+| `/workspace-invitations/accept` | Xem và accept lời mời sau Auth | `/login?next=...`; token cần đúng định dạng và email xác minh trùng |
+| `/notifications` | Inbox cá nhân | `/login?next=...` |
+| `/notifications/preferences` | Preferences cá nhân | `/login?next=...` |
 
-| Route | Truy cập | Chưa đăng nhập | User thường |
-|---|---|---|---|
-| `/admin/login` | công khai, xác minh sau đăng nhập | hiển thị | đăng nhập bị từ chối |
-| `/admin` | Platform Admin | chuyển `/admin/login?next=...` | chuyển `/admin/login` hoặc 404 từ guard |
-| `/admin/users` | Platform Admin | chuyển `/admin/login` | bị chặn |
-| `/admin/workspaces`, `/admin/workspaces/[id]` | Platform Admin | chuyển `/admin/login` | bị chặn |
-| `/admin/notifications` | Platform Admin | chuyển `/admin/login` | bị chặn |
-| `/admin/settings` | Platform Admin | chuyển `/admin/login` | bị chặn |
-| `/admin/logs`, `/admin/audit`, `/admin/access-log` | Platform Admin | chuyển `/admin/login` | bị chặn |
-| `/admin/profile` | Platform Admin | chuyển `/admin/login` | bị chặn |
+### Legacy redirects
+
+| Legacy route | Canonical route | HTTP |
+|---|---|---:|
+| `/dashboard` | `/overview` | 308 |
+| `/account/profile` | `/profile` | 308 |
+| `/workspaces` | `/workspace` | 308 |
+| `/workspaces/[workspaceId]` | `/workspace/[workspaceId]` | 308 |
+
+Redirect không bỏ qua authentication: route đích tiếp tục được bảo vệ.
+
+## Admin Portal
+
+| Route | Mục đích | Chưa đăng nhập |
+|---|---|---|
+| `/admin/login` | Admin login riêng | Public; role được kiểm tra sau sign-in |
+| `/admin` | Admin overview | `/admin/login` |
+| `/admin/users` | User management | `/admin/login` |
+| `/admin/workspaces`, `/admin/workspaces/[id]` | Workspace operations | `/admin/login` |
+| `/admin/notifications` | System Notifications | `/admin/login` |
+| `/admin/settings` | System settings | `/admin/login` |
+| `/admin/logs` | Admin logs | `/admin/login` |
+| `/admin/audit` | Audit events | `/admin/login` |
+| `/admin/access-log` | Access log | `/admin/login` |
+| `/admin/profile` | Admin profile | `/admin/login` |
+
+User thường không được cấp Platform Admin bằng metadata hoặc client form. Platform Admin và Workspace roles là hai miền quyền độc lập.
 
 ## Auth API
 
 | Method + route | Mục đích | Session |
 |---|---|---|
-| `POST /api/auth/login` | User đăng nhập; từ chối Platform Admin | User cookie |
-| `POST /api/auth/logout` | User đăng xuất cục bộ | User cookie |
-| `GET /api/auth/me` | User session hiện tại | User cookie |
-| `POST /api/admin/auth/login` | Admin đăng nhập; role phải thuộc `platform_admins` | Admin cookie |
-| `POST /api/admin/auth/logout` | Admin đăng xuất cục bộ | Admin cookie |
-| `GET /api/admin/auth/me` | Admin session hiện tại | Admin cookie |
+| `POST /api/auth/login` | User sign-in | User cookie |
+| `POST /api/auth/logout` | User local sign-out | User cookie |
+| `GET /api/auth/me` | User session | User cookie |
+| `POST /api/admin/auth/login` | Admin sign-in + platform role check | Admin cookie |
+| `POST /api/admin/auth/logout` | Admin local sign-out | Admin cookie |
+| `GET /api/admin/auth/me` | Admin session | Admin cookie |
 
-## Admin permissions
+## Screen states
 
-- Đọc toàn bộ Workspace thông qua các RPC `admin_*` hiện có; danh sách invitation hiển thị email đã che.
-- Quản lý Auth users: khóa/mở khóa, cấp/thu hồi Platform Admin, reset mật khẩu và xóa tài khoản khi không bị FK/invariant bảo vệ.
-- Archive/restore Workspace qua RPC Admin có kiểm tra role và ghi Workspace audit event; các thao tác Owner/Member vẫn do Workspace RPC hiện hữu điều khiển.
-- Phát system notification, quản lý system settings và xem Admin action/access/audit logs.
-- Service-role key chỉ được dùng trong Server Actions/Server Components phía máy chủ, không bao giờ đưa vào browser.
+Mỗi page có dữ liệu riêng phải xử lý loading, empty, error, unauthorized và responsive state. Screen chính:
+- Public: home, auth, legal, not-found/error.
+- Account: profile, recovery, deletion request.
+- Workspace: list/create/switch, detail/settings, members, invitation, ownership transfer, archive/restore.
+- Notifications: inbox, unread/read, filter, pagination, preferences.
+- Admin: overview, users, Workspace detail/operations, System Notifications, settings, audit/access logs và Admin profile.
 
-## Trạng thái kiểm thử
-
-Kiểm thử Node (`npm test`) bao gồm route links, portal cookie separation, Auth API contracts, Server Action guards và static SQL assertions. pgTAP/SQL test yêu cầu Supabase Local/Postgres thật. Việc có migration trong source không chứng minh migration đã được apply trên project Hosted.
+Không đưa các route cũ `/account/security`, `/admin/account-deletion-requests`, `/admin/platform-admins` hoặc `/admin/security-events` vào route thực tế nếu chúng không tồn tại trong `src/app`.

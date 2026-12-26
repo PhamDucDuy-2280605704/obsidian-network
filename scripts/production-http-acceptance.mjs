@@ -1,29 +1,13 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  canonicalProtectedTarget,
+  safeSameOriginLocation,
+} from "./lib/production-readiness.mjs";
 
 const DEFAULT_BASE_URL = "https://obsidian-network-two.vercel.app";
 const baseUrl = new URL(process.env.OBSIDIAN_BASE_URL ?? DEFAULT_BASE_URL);
-
-export function canonicalProtectedTarget(pathname) {
-  if (pathname === "/workspaces") return "/workspace";
-  if (pathname.startsWith("/workspaces/")) {
-    return `/workspace/${pathname.slice("/workspaces/".length)}`;
-  }
-  return null;
-}
-
-export function safeSameOriginLocation(location, base) {
-  if (!location) return null;
-  try {
-    const baseURL = base instanceof URL ? base : new URL(base);
-    const target = new URL(location, baseURL);
-    if (target.origin !== baseURL.origin) return null;
-    return target;
-  } catch {
-    return null;
-  }
-}
 
 function logPass(message) {
   process.stdout.write(`PASS ${message}\n`);

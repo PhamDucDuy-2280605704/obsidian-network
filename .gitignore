@@ -22,5 +22,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# E2E temporary test script
+# Legacy local-only harness; maintained permission E2E lives in permission-matrix-e2e.mjs
 scripts/auth-isolation-e2e.cjs
+/supabase/.temp/
+/supabase/.branches/

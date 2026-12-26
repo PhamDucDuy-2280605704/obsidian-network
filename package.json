@@ -8,9 +8,11 @@
     "start": "next start --hostname localhost",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test",
+    "test": "node --test kiem-thu/chay-toan-bo.test.mjs",
     "test:smoke": "node scripts/smoke-check.mjs",
-    "db:reset:local": "node scripts/reset-local-database.mjs --confirm"
+    "test:production:http": "node scripts/production-http-acceptance.mjs",
+    "test:production:browser": "node scripts/browser-release-acceptance.mjs",
+    "test:production": "npm run test:production:http && npm run test:production:browser"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

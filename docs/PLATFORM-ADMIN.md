@@ -27,7 +27,7 @@ Các RPC `admin_*` để xem Workspace vẫn read-only. Các thao tác ghi mới
 
 ## Cấp Platform Admin đầu tiên
 
-Trong Supabase Local, seed đã tạo `admin@obsidian.net`. Với môi trường khác, chủ database có thể cấp quyền cho một tài khoản đã đăng ký bằng SQL Editor:
+Seed Admin là fixture dành cho môi trường test/local; không dùng credential seed trong Production. Với môi trường khác, chủ database có thể cấp quyền cho một tài khoản đã đăng ký bằng SQL Editor:
 
 ```sql
 insert into public.platform_admins (user_id)
@@ -68,7 +68,7 @@ Trigger hiện hữu ngăn xóa Platform Admin cuối cùng. Không xóa hoặc 
 
 ## Kiểm thử
 
-`supabase/tests/platform_admin_rls.sql` và `supabase/checks/platform_admin_production_readonly_checks.sql` kiểm tra baseline RLS/read-only RPC. Các chức năng Admin mới cần chạy thêm `npm test` và kiểm thử trên Supabase Local sau khi apply migration `20261223120000_separate_admin_portal.sql`.
+`supabase/tests/platform_admin_rls.sql` và `supabase/checks/platform_admin_production_readonly_checks.sql` kiểm tra baseline RLS/read-only RPC. Source regression tests hiện có trong `kiem-thu/bao-ve-cong-quan-tri.test.mjs`, `kiem-thu/quan-tri-nen-tang.test.mjs`, `kiem-thu/bao-ve-nhat-ky-quan-tri.test.mjs` và `kiem-thu/quan-tri-nen-tang-postgres-local.test.mjs` và `supabase/tests/`. Hosted migration history đã được đối chiếu 12/12; các mutation browser acceptance vẫn phải dùng test account riêng.
 
 Không coi source migration là bằng chứng migration đã được apply trên Hosted.
 ## Kiểm soát thao tác nhạy cảm trong Admin Portal
@@ -78,3 +78,17 @@ Không coi source migration là bằng chứng migration đã được apply tr�
 - Password reset từ danh sách Users chỉ nhận `target_user_id`; server lấy email đích trực tiếp từ Supabase Auth và ghi audit gắn với user ID, không tin email gửi từ browser.
 - Admin error messages dùng alert semantics; successful status dùng status semantics.
 - Các thao tác trên vẫn ghi audit trước/sau theo quy tắc hiện hành. Không thay đổi RPC, migration, grants hoặc RLS trong đợt hardening UI/Server Actions này.
+
+## Workspace archive / restore
+
+- Archive yêu cầu Admin nhập chính xác `LUU_TRU`; Server Action kiểm tra lại code trước khi ghi audit hoặc gọi database.
+- `admin_archive_workspace` khóa Workspace, revoke pending invitations, ghi audit cho từng revoke, archive Workspace và ghi Workspace audit trong cùng transaction.
+- Restore yêu cầu code `KHOI_PHUC`; RPC chỉ chuyển Workspace `archived` về `active` và ghi audit.
+- Invitation bị revoke khi archive vẫn ở trạng thái revoked sau restore; restore không gửi lại hoặc mở lại invitation.
+- Request audit được ghi trước thao tác; nếu request-audit write thất bại thì dừng.
+- Revalidate Admin list/detail, Workspace detail và overview sau khi thao tác thành công.
+
+Các thao tác này là quyền Admin riêng, không làm Platform Admin trở thành Workspace Owner.
+
+
+Status kiểm thử mới nhất và các thao tác chưa chạy được ghi tập trung trong `QUALITY-AND-ACCEPTANCE.md`.

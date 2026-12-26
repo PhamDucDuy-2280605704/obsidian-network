@@ -1,9 +1,10 @@
--- LOCAL-ONLY sample data. Run only with `npx supabase db reset` against Supabase Local.
--- Login credentials (change them before any non-local use):
--- admin@obsidian.net            / Admin@123456
--- pduy14102004@gmail.com        / User@123456
--- thao@obsidian.net             / User@123456
--- minh@obsidian.net             / User@123456
+-- LOCAL-ONLY fixtures for isolated development/test databases; never load into Supabase Hosted.
+-- All identities use reserved example.test addresses and a shared local-only password.
+-- These credentials are public test fixtures and must never be used for real accounts:
+-- platform-admin@example.test            / LocalOnly-ChangeMe-2026!
+-- workspace-owner@example.test        / LocalOnly-ChangeMe-2026!
+-- workspace-member@example.test             / LocalOnly-ChangeMe-2026!
+-- workspace-viewer@example.test             / LocalOnly-ChangeMe-2026!
 
 -- 1) Auth accounts. A Platform Admin is identified by membership in platform_admins;
 -- ordinary users deliberately have no platform_admins row.
@@ -13,31 +14,31 @@ INSERT INTO auth.users (
 ) VALUES
 (
   '00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000001',
-  'authenticated', 'authenticated', 'admin@obsidian.net',
-  extensions.crypt('Admin@123456', extensions.gen_salt('bf')), pg_catalog.now(),
+  'authenticated', 'authenticated', 'platform-admin@example.test',
+  extensions.crypt('LocalOnly-ChangeMe-2026!', extensions.gen_salt('bf')), pg_catalog.now(),
   '{"provider":"email","providers":["email"]}'::jsonb,
-  '{"display_name":"Obsidian Administrator"}'::jsonb, pg_catalog.now(), pg_catalog.now(), false, false
+  '{"display_name":"Platform Admin"}'::jsonb, pg_catalog.now(), pg_catalog.now(), false, false
 ),
 (
   '00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000002',
-  'authenticated', 'authenticated', 'pduy14102004@gmail.com',
-  extensions.crypt('User@123456', extensions.gen_salt('bf')), pg_catalog.now(),
+  'authenticated', 'authenticated', 'workspace-owner@example.test',
+  extensions.crypt('LocalOnly-ChangeMe-2026!', extensions.gen_salt('bf')), pg_catalog.now(),
   '{"provider":"email","providers":["email"]}'::jsonb,
-  '{"display_name":"Duy"}'::jsonb, pg_catalog.now(), pg_catalog.now(), false, false
+  '{"display_name":"Workspace Owner"}'::jsonb, pg_catalog.now(), pg_catalog.now(), false, false
 ),
 (
   '00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000003',
-  'authenticated', 'authenticated', 'thao@obsidian.net',
-  extensions.crypt('User@123456', extensions.gen_salt('bf')), pg_catalog.now(),
+  'authenticated', 'authenticated', 'workspace-member@example.test',
+  extensions.crypt('LocalOnly-ChangeMe-2026!', extensions.gen_salt('bf')), pg_catalog.now(),
   '{"provider":"email","providers":["email"]}'::jsonb,
-  '{"display_name":"Thảo"}'::jsonb, pg_catalog.now(), pg_catalog.now(), false, false
+  '{"display_name":"Workspace Member"}'::jsonb, pg_catalog.now(), pg_catalog.now(), false, false
 ),
 (
   '00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000004',
-  'authenticated', 'authenticated', 'minh@obsidian.net',
-  extensions.crypt('User@123456', extensions.gen_salt('bf')), pg_catalog.now(),
+  'authenticated', 'authenticated', 'workspace-viewer@example.test',
+  extensions.crypt('LocalOnly-ChangeMe-2026!', extensions.gen_salt('bf')), pg_catalog.now(),
   '{"provider":"email","providers":["email"]}'::jsonb,
-  '{"display_name":"Minh"}'::jsonb, pg_catalog.now(), pg_catalog.now(), false, false
+  '{"display_name":"Workspace Viewer"}'::jsonb, pg_catalog.now(), pg_catalog.now(), false, false
 )
 ON CONFLICT (id) DO UPDATE SET
   email = EXCLUDED.email,

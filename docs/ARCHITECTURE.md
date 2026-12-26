@@ -1,75 +1,84 @@
-# Kiến trúc hiện tại và định hướng
+# Kiến trúc hiện tại — OBSIDIAN NETWORK
 
-## Hiện trạng Module 1
+## Stack và cấu trúc
 
-- Next.js App Router, React Server Components mặc định.
-- TypeScript strict mode.
-- Tailwind CSS 4 cùng CSS custom properties cho design tokens.
-- Không có dependency mới cho UI.
-- Không có client component, API route, database hoặc environment variable cần thiết ở giai đoạn này.
-- Các liên kết điều hướng công khai dùng `next/link`; liên kết tới section dùng anchor.
-- Không tải font hoặc ảnh từ dịch vụ bên ngoài.
-
-## Route map hiện có
-
-| Route | Mục đích | Trạng thái |
-|---|---|---|
-| `/` | Public Home | Giao diện đã tạo |
-| `/login` | Trạng thái đăng nhập | Thông báo; chưa có auth |
-| `/register` | Trạng thái đăng ký | Thông báo; chưa có auth |
-| `/privacy-policy` | Dự thảo quyền riêng tư | Nội dung dự thảo |
-| `/terms-of-use` | Dự thảo điều khoản | Nội dung dự thảo |
-| `not-found` | Trang 404 | Đã tạo |
-| `error.tsx` | Error boundary cho lỗi runtime ở route | Đã tạo; nút thử lại gọi `reset()` |
-| `/robots.txt` | Hướng dẫn crawler | Tạo từ `robots.ts` |
-
-## Định hướng kiến trúc các module sau
+- Next.js App Router 16.5.3, React 19.3.1, TypeScript strict.
+- Server Components là mặc định; Client Components chỉ dành cho tương tác thực sự cần state phía browser.
+- Tailwind CSS 4 qua `@tailwindcss/postcss`, CSS Modules và CSS custom properties.
+- Supabase SSR clients cho browser/server; PostgreSQL RLS và RPC là ranh giới dữ liệu.
+- Node.js 24 là runtime CI.
 
 ```text
 src/
-  app/
-  components/
-  features/
-  lib/
-    auth/
-    security/
-    supabase/
-    validation/
-  types/
+  app/          # Next.js routes, layouts, Server Actions, Route Handlers
+  components/   # UI components theo module
+  lib/          # Auth, Supabase clients, validation và domain helpers
+  proxy.ts      # Session refresh, canonical routes và protected-route guards
 supabase/
-  migrations/
-  seed.sql
-tests/
-docs/
+  migrations/   # Nguồn migration duy nhất, theo thứ tự timestamp
+  checks/       # SQL read-only checks
+  tests/        # PostgreSQL/pgTAP integration tests
+  seed.sql      # Fixture cho môi trường test/local
+scripts/        # Validation, smoke, acceptance và E2E utilities
+kiem-thu/          # Node.js source/regression tests
+docs/           # Tài liệu chuẩn
 ```
 
-Các thư mục này sẽ được thêm khi module cần dùng, không tạo sẵn dependency hoặc API cho tính năng ngoài phạm vi.
+Không tạo trước các thư mục `features/`, `types/`, API, dependency hoặc service chỉ để lấp cấu trúc. Chỉ thêm khi một use case trong sáu module được duyệt yêu cầu.
 
-## Ranh giới và quyết định nghiệp vụ
+## Luồng tin cậy
 
-- Server-side authorization là nguồn quyết định quyền; RLS bảo vệ dữ liệu ở database.
-- Không dùng role gửi từ client để cấp quyền.
-- Không đưa service role key ra client.
-- Supabase Local được ưu tiên cho phát triển; không thử nghiệm trên Production.
-- Mỗi Workspace có một Owner; transfer phải atomic.
-- Workspace archive giữ dữ liệu, không tự động physical-delete trong release hiện tại.
-- Invitation mặc định hết hạn sau 7 ngày.
-- Account deletion được xử lý theo request và quy trình review/fulfil; submit không xóa ngay.
-- Phải hoàn thiện Auth/RBAC và migration/RLS trước các trang nghiệp vụ phụ thuộc.
+```text
+Browser
+  -> Next.js Proxy / Server Component / Server Action
+  -> xác thực session đúng portal
+  -> kiểm tra actor, role và resource scope ở server
+  -> Supabase user-scoped client / RPC được cấp quyền
+  -> PostgreSQL RLS, constraints, triggers và transaction
+```
 
-Chi tiết schema, flow, role và security nằm trong `TARGET-ARCHITECTURE.md`, `ERD.md`, `BUSINESS-FLOWS.md`, `RBAC-MATRIX.md` và `THREAT-MODEL.md`.
+- Client không phải nguồn sự thật cho `user_id`, role, membership hoặc quyền.
+- Mọi mutation dùng identity từ session phía server; không tin ID/role do form gửi lên.
+- RLS là lớp bảo vệ bắt buộc cho bảng exposed; RPC có quyền cao phải xác minh actor/resource scope trong database.
+- Service-role key chỉ ở server-only code, không xuất hiện trong browser bundle, `NEXT_PUBLIC_*`, logs hoặc tài liệu.
+- Không cache private data dùng chung giữa users hoặc Workspaces.
+- Chỉ bật Realtime khi có use case đã duyệt và có policy/filter kiểm soát.
+- Audit cho thao tác nhạy cảm phải ghi từ trusted server/database path; không lưu password, token, cookie hoặc secret.
 
-<!-- OBSIDIAN MODULE 2 ARCHITECTURE START -->
+## User Portal và Admin Portal
 
-## Module 2 — Authentication đã được triển khai trong source
+- Hai portal dùng cookie/session khác nhau: User Portal và Admin Portal không đọc/refresh cookie của nhau.
+- User routes chỉ xác minh User session; Admin routes chỉ xác minh Admin session và `platform_admins`.
+- Platform Admin không phải Workspace role. Platform Admin có quyền đọc private Workspace theo policy nền tảng, nhưng quyền đọc không tự động cấp quyền mutation Owner.
+- Các thao tác Admin mutation phải được cấp riêng, xác nhận ở server, và audit.
+- Logout một portal không được đăng xuất nhầm portal còn lại.
 
-- `src/lib/supabase/client.ts`: browser client qua `@supabase/ssr`.
-- `src/lib/supabase/server.ts`: server client dùng async `cookies()`.
-- `src/proxy.ts`: refresh phiên theo request bằng `auth.getClaims()`; không dùng `getSession()` làm ranh giới bảo mật.
-- `src/app/auth/callback/route.ts`: đổi PKCE code và chỉ redirect tới route nội bộ được allowlist.
-- `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`: các luồng Supabase Auth thực.
-- `/account/profile`, `/account/deletion-request`: Server Components kiểm tra `auth.getUser()` trước khi đọc dữ liệu cá nhân.
-- Mọi thay đổi profile/request đi qua RLS; không dùng `service_role` trong ứng dụng.
+Chi tiết Auth/session: `AUTHENTICATION.md`; quyền: `RBAC-MATRIX.md`; route: `ROUTE-INVENTORY.md`.
 
-Migration Auth được tạo trong `supabase/migrations/` nhưng không tự apply. Chỉ đánh dấu Module 2 hoàn tất sau khi áp dụng và test trên Supabase Local.
-<!-- OBSIDIAN MODULE 2 ARCHITECTURE END -->
+## Workspace isolation
+
+- Workspace membership luôn được kiểm tra theo cả `workspace_id` và `user_id`.
+- Owner của Workspace A không được dùng quyền của A để đọc/sửa/gỡ member ở Workspace B.
+- Gỡ member chỉ xóa membership join row trong đúng Workspace; không xóa Auth user/profile hoặc membership của Workspace khác.
+- Mỗi Workspace có đúng một Owner; transfer phải atomic.
+- Archive giữ dữ liệu, revoke pending invitations theo transaction và chặn ordinary writes/invitations; restore phải có quyền và audit.
+- Invitation acceptance chỉ tạo membership sau khi token, trạng thái, hạn dùng và email đã xác minh khớp được kiểm tra.
+
+## Database ownership
+
+- `supabase/migrations/` là nơi duy nhất chứa migration được quản lý.
+- Không duy trì bản sao migration trong thư mục template/snippet.
+- `supabase/checks/` chỉ chứa truy vấn kiểm tra chỉ đọc.
+- `supabase/tests/` chứa SQL/pgTAP fixtures; test SQL không mặc định được chạy trên Hosted.
+- Generated Supabase state (`.temp`, `.branches`) và build/cache không phải source.
+
+Chi tiết schema và migration: `ERD.md`, `DATABASE-MIGRATIONS.md`.
+
+## Performance và rendering
+
+- Ưu tiên Server Components và truy vấn đúng cột.
+- Paginate dữ liệu có thể lớn như users, members, invitations và logs.
+- Tránh N+1; ghép các truy vấn độc lập khi phù hợp.
+- Dùng loading boundary riêng cho route con có uncached/request-time data.
+- Không đưa mock data vào production UI.
+- Performance targets chỉ là mục tiêu cho tới khi có đo đạc bằng browser/profiler; xem `PERFORMANCE.md`.

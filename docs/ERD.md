@@ -1,6 +1,6 @@
 # ERD — OBSIDIAN NETWORK
 
-**Snapshot:** 26/12/2026. Nội dung dưới đây được đối chiếu với Supabase Hosted `bgmyndhwlkglqrvfunsx` bằng truy vấn catalog chỉ đọc và danh sách bảng verbose.
+**Snapshot:** 27/12/2026. Nội dung dưới đây được đối chiếu read-only với Supabase Hosted `bgmyndhwlkglqrvfunsx` bằng truy vấn catalog chỉ đọc và danh sách bảng verbose.
 
 ## Inventory hiện tại
 
@@ -106,3 +106,6 @@ erDiagram
 ## Giới hạn snapshot
 
 ERD là inventory quan hệ, không phải bản sao đầy đủ mọi column/index/constraint. Catalog có thể thay đổi sau checkpoint; trước khi viết migration phải kiểm tra lại Hosted và source. Không dùng tài liệu này làm căn cứ tự động sửa database.
+
+
+Trạng thái 16/16 tables RLS và 12/12 migrations matching được ghi nhận trong lần rà soát read-only ngày 27/12; kiểm tra mới nhất luôn ưu tiên catalog/Hosted thay vì snapshot tài liệu.

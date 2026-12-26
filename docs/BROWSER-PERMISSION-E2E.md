@@ -99,3 +99,6 @@ Script chỉ đọc trang và DOM; không bấm form, không gửi mutation. Cá
 - Khi có horizontal overflow, script in tối đa 8 phần tử vượt biên cùng tọa độ để định vị lỗi, thay vì chỉ báo scrollWidth tổng.
 
 Đây vẫn là responsive/structural accessibility smoke tự động, không phải chứng nhận WCAG.
+
+
+Trạng thái QA tổng hợp, các route acceptance và gate chưa chạy nằm trong `QUALITY-AND-ACCEPTANCE.md`.

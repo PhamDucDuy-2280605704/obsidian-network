@@ -1,58 +1,45 @@
-# Module 2 — Tài khoản và Xác thực
+# Authentication & Account Lifecycle — OBSIDIAN NETWORK
 
-## Phạm vi triển khai
+## Phạm vi
 
-- Đăng ký bằng email và mật khẩu; yêu cầu xác minh email trước khi tài khoản được dùng như một phiên đã xác thực.
-- Đăng nhập và đăng xuất bằng Supabase Auth.
-- Gửi email khôi phục và đặt mật khẩu mới qua PKCE callback.
-- Phiên SSR lưu bằng cookie qua `@supabase/ssr`; `src/proxy.ts` làm mới cookie bằng `getClaims()`, còn các trang riêng tư xác minh người dùng ở server bằng `auth.getUser()`.
-- Hồ sơ cá nhân tối thiểu: `display_name`.
-- Gửi và theo dõi yêu cầu xóa tài khoản. Gửi request không xóa Auth user, profile hoặc Workspace; xử lý review/fulfil thuộc quy trình quản trị sau này.
+Source hiện triển khai Supabase email/password Auth, email confirmation, recovery/reset, profile, session refresh và self-service account deletion có xác nhận qua email. Không có GitHub OAuth, magic-link passwordless, phone auth hoặc MFA trong phạm vi hiện tại.
 
-## Luồng xác thực
+## Luồng Auth
 
-1. Register gọi `auth.signUp()` và chỉ ghi `display_name` vào user metadata để hiển thị; metadata không được dùng làm nguồn phân quyền.
-2. Supabase gửi email xác minh. Link trả về `/auth/callback`, server đổi PKCE code bằng `exchangeCodeForSession()` và chỉ redirect tới các đường dẫn nội bộ đã cho phép.
-3. Login gọi `signInWithPassword()`; lỗi hiển thị thông báo chung, không phân biệt email không tồn tại và mật khẩu sai.
-4. Forgot password gọi `resetPasswordForEmail()` với redirect tới callback; reset gọi `updateUser({ password })` sau khi callback đã thiết lập session recovery.
-5. Logout chạy Server Action, gọi Supabase Auth `signOut()` và quay về public home.
-6. Trang `/account/*` không trả dữ liệu nếu `auth.getUser()` không xác thực được người dùng.
+1. User đăng ký bằng email/password; email verification theo Supabase Auth configuration.
+2. `/auth/callback` xử lý PKCE code exchange và chỉ redirect tới đường dẫn nội bộ an toàn.
+3. `/login` đăng nhập User Portal; Platform Admin không được dùng User Portal.
+4. `/forgot-password` gửi recovery email; `/reset-password` yêu cầu recovery session hợp lệ khi submit.
+5. `/verify-email` hiển thị trạng thái/hướng dẫn xác minh.
+6. Server Components lấy user qua `auth.getUser()`; Proxy dùng `auth.getClaims()` để refresh/kiểm tra session sớm. Không dùng `getSession()` làm ranh giới authorization.
+7. Profile chỉ được đọc/cập nhật cho `auth.uid()` hiện tại; Server Action kiểm tra lại identity trước khi mutate.
 
-## Cấu hình Local
+## User Portal và Admin Portal
 
-`.env.local` ở thư mục gốc cần hai biến public:
+- User cookie: `obsidian-user-auth-token`.
+- Admin cookie: `obsidian-admin-auth-token`.
+- Hai portal dùng cookie/session tách biệt; Proxy chỉ xử lý đúng cookie theo route.
+- User thường không vào `/admin`; Platform Admin bị từ chối ở User Portal và dùng `/admin/login`.
+- Logout là local scope, không làm mất session portal còn lại.
+- Server Actions và API re-check session + role; RLS/RPC là lớp bảo vệ database.
 
-```dotenv
-NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_LOCAL_KEY
-```
+## Account deletion
 
-Lấy URL và publishable key từ Supabase Local status output. Chỉ dùng publishable key; không đưa secret/service_role key vào `NEXT_PUBLIC_` hoặc trình duyệt. Không commit `.env.local`.
+- User tạo request gắn với `auth.uid()`; không thể submit cho user khác.
+- Confirmation token chỉ lưu SHA-256 hash, dùng một lần, expiry 30 phút; resend cooldown 2 phút.
+- GET confirmation chỉ render form; chỉ POST có explicit consent mới consume token và gọi Supabase Auth Admin delete.
+- Nếu Auth deletion thành công, server gọi `complete_account_deletion_request(uuid)` qua server-only service-role client để finalize retained request.
+- Finalizer idempotent; nếu finalization chưa được xác nhận, UI không báo sai rằng Auth deletion thất bại.
+- Auth user deletion có thể bị FK/invariant chặn khi user còn Workspace membership hoặc là Platform Admin cuối cùng.
+- Source hiện không có Admin approval/reject queue cho account deletion.
 
-Supabase Local config yêu cầu email confirmation, mật khẩu ít nhất 10 ký tự với chữ thường/chữ hoa/chữ số, và redirect allowlist cho `localhost:3000` cùng `localhost:3000`. Email Local được giữ trong Mailpit tại `http://localhost:54324`.
+## Environment và security
 
-Sau khi thay `supabase/config.toml`, cần restart Supabase Local để nạp cấu hình mới. Hai migration Module 2 đã được người dùng xác nhận apply trên Supabase Local. Với migration mới trong tương lai, phải xác nhận đúng Local target và đọc `npx supabase migration list` trước khi apply; không để script kiểm thử tự reset/apply database.
+- Public client chỉ sử dụng Supabase URL + publishable key.
+- Service-role key chỉ ở server-only environment; không dùng `NEXT_PUBLIC_*`.
+- Environment variable inventory và SMTP configuration nằm trong `DEPLOYMENT.md`.
+- Không commit `.env*` ngoại trừ `.env.example`; không in token, cookies, password hoặc email confirmation URL ra logs.
 
-## Database và RLS
+## Test boundaries
 
-Migration `profiles_and_account_deletion_requests` tạo:
-
-- `public.profiles`: một hàng cho mỗi Auth user, tự tạo bởi trigger; user chỉ SELECT/UPDATE hồ sơ của chính mình; `updated_at` được cập nhật tự động.
-- `public.account_deletion_requests`: user chỉ INSERT request của mình và SELECT request của mình; không có quyền UPDATE/DELETE từ client. Một request mở cho mỗi user.
-- RLS bật cho cả hai bảng. Không cấp quyền quản trị hoặc service role cho client.
-
-`supabase/tests/auth_rls.test.sql` là bộ kiểm tra pgTAP cho profile và request isolation; chỉ chạy sau khi migration đã được áp dụng trên Supabase Local.
-
-## Giới hạn hiện tại
-
-- Không có OAuth, GitHub login, magic-link passwordless, phone auth hoặc MFA trong Module 2.
-- Chưa có giao diện Admin review/fulfil account deletion request.
-- Request deletion chỉ được ghi nhận, không thực hiện xóa tài khoản.
-- Chưa có production SMTP, production redirect URLs hoặc production Auth configuration.
-- Đây là bước triển khai Auth đầu tiên; không coi toàn bộ hệ thống là production-ready cho tới khi Local Auth, RLS tests và security review hoàn tất.
-
-## Trạng thái kiểm thử Module 2 — 23/11/2026
-
-Theo kết quả người dùng cung cấp: hai migration Auth đã apply trên Supabase Local; Node unit tests 29/29 PASS, Supabase pgTAP/DB tests 55/55 PASS ở lượt trước, backfill SQL tests 6/6 PASS, Auth Isolation E2E 3/3 PASS và cleanup PASS. ESLint, TypeScript và production build cũng đã PASS. Lượt quality runner ngày 23/11 có `Changed files: 0`, vì vậy DB tests và Auth E2E được skip ở chính lượt đó; không diễn giải chúng là vừa chạy lại.
-
-Supabase Hosted Project chưa được tạo/cấu hình; Production SMTP, redirect URLs, schema và deployment chưa thực hiện. Module 2 hoàn tất trong phạm vi source và Local, không được gọi là Production-ready.
+Node source tests bao phủ auth callbacks, return paths, cookie separation, profile/deletion guards. SQL/pgTAP tests là integration tests; chỉ chạy khi có PostgreSQL test target đã duyệt. Account deletion end-to-end chưa được đánh dấu PASS khi chưa dùng disposable test account.

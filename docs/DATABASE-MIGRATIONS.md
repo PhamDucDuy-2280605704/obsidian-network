@@ -1,76 +1,65 @@
 # Database migrations — OBSIDIAN NETWORK
 
-- **Checkpoint:** 26/12/2026
-- **Supabase project:** `bgmyndhwlkglqrvfunsx`
-- **Region:** `ap-southeast-2`
-- **Database:** PostgreSQL `17.12.0.002`
-- **Project status:** `ACTIVE_HEALTHY`
+**Checkpoint read-only:** 27/12/2026  
+**Supabase project:** `bgmyndhwlkglqrvfunsx` · **Region:** `ap-southeast-2` · **PostgreSQL:** `17.12.0.002` · **Status:** `ACTIVE_HEALTHY`
 
-## Trạng thái migration hiện tại
+## 1. Trạng thái hiện tại
 
-Đã đối chiếu trực tiếp:
+Đối chiếu trực tiếp source archive với Supabase Hosted migration history:
 
-- Source `master`: `d048a0dc49d15d10944eaf0110ef908f8fb32cc5`.
-- Source có 12 migration.
-- Supabase Hosted migration history có đủ 12 version tương ứng.
+- `supabase/migrations/` có **12 migration**.
+- Hosted migration history có đủ **12/12 version** tương ứng; 12/12 source migrations khớp Hosted history.
 - Version mới nhất: `20261224124408_account_deletion_finalization`.
-- Không apply migration, thay schema/grants, thay Auth settings hoặc ghi dữ liệu trong lượt kiểm tra 26/12.
+- Không có migration đang chờ apply trong archive được rà soát.
+- Lượt kiểm tra 27/12 chỉ đọc migration history/catalog/Advisor; không apply migration, DDL, DML, grants, RLS, Auth settings hoặc thay dữ liệu Hosted.
 
-Migration history equality chứng minh version đã được ghi nhận; không tự chứng minh toàn bộ runtime/browser flows đã được nghiệm thu.
+Migration history equality không thay thế kiểm tra schema, function body, constraints hoặc runtime acceptance. Chi tiết security catalog duy trì duy nhất trong `docs/SECURITY.md`.
 
-## Danh sách migration trong source và Hosted history
+## 2. Migration inventory
 
-| Version | Migration | Mục đích |
+| Version | Migration | Phạm vi |
 |---|---|---|
-| `20261122131621` | `profiles_and_account_deletion_requests` | Profile và request xóa tài khoản |
-| `20261122155346` | `backfill_existing_user_profiles` | Backfill profile cho Auth users cũ |
+| `20261122131621` | `profiles_and_account_deletion_requests` | Profile và yêu cầu xóa tài khoản |
+| `20261122155346` | `backfill_existing_user_profiles` | Backfill profile cho Auth users hiện có |
 | `20261123163755` | `workspace_core` | Workspace, membership, Owner invariant, audit và RPC cốt lõi |
 | `20261124162332` | `workspace_invitations` | Invitation, token hash, expiry, accept/revoke/resend và delivery tracking |
-| `20261125130000` | `in_app_notifications` | Personal notifications, preferences, Workspace events và RLS/RPC |
+| `20261125130000` | `in_app_notifications` | Personal notifications, preferences, Workspace events, RLS/RPC |
 | `20261212120000` | `platform_admin_readonly_console` | Platform Admin registry, read-only Workspace console và access projection |
-| `20261223120000` | `separate_admin_portal` | Admin Portal/session riêng, settings, system notifications và Admin actions |
-| `20261223130000` | `deletion_email_confirmation` | Email-confirmed self-service account deletion |
-| `20261224102827` | `admin_system_notification_audit_atomic` | Atomic create/delete system notification và audit RPC |
+| `20261223120000` | `separate_admin_portal` | Admin Portal/session riêng, settings, System Notifications và Admin actions |
+| `20261223130000` | `deletion_email_confirmation` | Email-confirmed self-service Account Deletion |
+| `20261224102827` | `admin_system_notification_audit_atomic` | Atomic create/delete System Notification và audit RPC |
 | `20261224114431` | `admin_profiles_service_role_read` | Admin profile lookup server-side qua `service_role` |
 | `20261224124352` | `foreign_key_supporting_indexes` | 17 B-tree indexes hỗ trợ FK |
 | `20261224124408` | `account_deletion_finalization` | Service-role-only finalizer cho retained deletion request |
 
-## Hosted catalog snapshot 26/12
+## 3. Schema source và Hosted
 
-- 16/16 bảng `public` bật RLS.
-- 36 hàm `SECURITY DEFINER`; cả 36 pin `search_path` rỗng.
-- `anon` EXECUTE: 0; `PUBLIC` EXECUTE: 0.
-- 31 hàm callable bởi `authenticated`; phải review theo từng hàm, không REVOKE hàng loạt.
-- Bốn RPC server-only đã kiểm tra ACL: `admin_create_system_notification`, `admin_delete_system_notification`, `complete_account_deletion_request`, `record_workspace_invitation_delivery`. Cả bốn không cho `anon`/`authenticated`/`PUBLIC`; `service_role` có EXECUTE.
-- Sáu bảng RLS-enabled/no-policy không có quyền CRUD trực tiếp cho `anon`/`authenticated`; chúng được quản lý qua server/RPC path.
-- Advisor snapshot: Leaked Password Protection disabled; 31 authenticated SECURITY DEFINER notices; 6 RLS no-policy findings; 6 unused-index notices.
+- 16 public tables; 16/16 bật RLS trong catalog checkpoint.
+- ERD và quan hệ dữ liệu: `docs/ERD.md`.
+- Security Definer, grants, policies, Advisor findings: `docs/SECURITY.md`.
+- Workspace/Invitation constraints và RPC: `docs/WORKSPACES.md`.
+- Personal/System Notifications: `docs/NOTIFICATIONS.md`.
+- Account lifecycle/finalizer: `docs/AUTHENTICATION.md`.
 
-## V4 — foreign-key supporting indexes
+Các finding về unused indexes là snapshot workload; không drop index chỉ dựa vào một lần thống kê. Không bulk-revoke authenticated-callable RPC; review caller, guard và ACL theo từng function.
 
-- Migration `20261224124352_foreign_key_supporting_indexes.sql` tạo 17 B-tree indexes cho các FK child columns.
-- Handoff 24/12 ghi nhận 17/17 index được xác minh hợp lệ tại thời điểm đó.
-- Snapshot Advisor 26/12 vẫn liệt kê 6 unused-index notices; đây là snapshot usage, không phải bằng chứng index sai.
-- Không drop index chỉ từ một lần thống kê ít traffic. Cần xem query plans/workload trong thời gian đủ dài và review FK/query impact.
+## 4. Migrations là nguồn chuẩn duy nhất
 
-## V5 — account deletion finalization
+- `supabase/migrations/` là migration source duy nhất; đây cũng là nguồn SQL migration duy nhất.
+- Không tạo `supabase/migration-templates/` hoặc bản SQL template trùng với migration chính thức.
+- Không sửa migration đã áp dụng lên Hosted; thay đổi mới phải dùng migration timestamp mới.
+- `supabase/checks/` chỉ chứa truy vấn kiểm tra read-only.
+- `supabase/tests/` chứa SQL/pgTAP integration tests.
+- Không thêm fixture/dữ liệu cá nhân, query snippet tạm hoặc credentials vào repository.
 
-RPC: `public.complete_account_deletion_request(uuid)`.
+## 5. Quy trình thay đổi database
 
-- `SECURITY DEFINER`, `search_path = ''`.
-- EXECUTE chỉ cho `service_role`, không cho `PUBLIC`, `anon` hoặc `authenticated`.
-- Chỉ finalize sau khi Auth user đã detach, confirmation token đã được xác nhận và trạng thái request thỏa điều kiện.
-- Chuyển request sang `fulfilled`, dọn token hash/expiry, idempotent.
-- Nếu Auth deletion thành công nhưng finalization không xác nhận được, UI báo trạng thái reconciliation `ok-untracked`; không báo sai Auth deletion thất bại.
-- Đây là bookkeeping cuối luồng self-service; không phải Admin approval/review workflow.
+1. Xác định đúng project ID và target.
+2. Đọc Hosted migration history và đối chiếu với `supabase/migrations/`.
+3. Kiểm tra schema, PK/FK, indexes, function body, trigger, RLS, grants và policies liên quan.
+4. Đánh giá actor/resource scope, backwards compatibility, locking, data impact và rollback.
+5. Viết migration mới cùng SQL regression tests; kiểm tra trên PostgreSQL test target riêng đã duyệt.
+6. Xin phê duyệt rõ ràng trước mọi thao tác DDL, migration apply, ACL/grant, RLS/Auth config hoặc data write trên Hosted.
+7. Sau thao tác được duyệt, xác minh lại migration history và catalog.
 
-## Quy trình thay đổi database về sau
-
-1. Xác định đúng Hosted project ID.
-2. Đọc migration history, schema, PK/FK, indexes, functions, triggers, RLS, grants và policies.
-3. Đánh giá actor/scope, compatibility ngược, data impact và rollback.
-4. Tách thao tác read-only, DDL/schema, ACL/grants và data writes.
-5. Thiết kế migration và SQL regression tests; kiểm tra version theo Supabase CLI hiện hành.
-6. Xin phê duyệt rõ ràng trước khi apply migration hoặc thay đổi Hosted.
-7. Sau khi được duyệt, xác minh migration history và catalog trước/sau.
-
-Không dùng Docker, không chạy `supabase start`, không dựng Supabase Local và không tự chạy `db reset`, `db push`, migration apply, truncate hoặc SQL write.
+Không chạy trên Supabase Hosted các lệnh `db push`, migration apply, reset, truncate hoặc SQL write nếu chưa được phê duyệt cụ thể. Không dùng Docker/Supabase Local làm workflow mặc định của dự án; ba pgTAP runners hiện `SKIP` cho đến khi có PostgreSQL test target riêng. `SKIP` không được tính là PASS. Repository không cung cấp shortcut reset database.
