@@ -107,7 +107,7 @@ test("PostgreSQL integration test covers role isolation, atomic create/delete an
 
 // SYSTEM_NOTIFICATION_READ_MARKER_HARDENING
 test("System notification read markers are writable only through the recipient-scoped RPC", async () => {
-  const migration = await read("supabase/migrations/20261227130000_system_notification_read_markers_server_managed.sql");
+  const migration = await read("supabase/migrations/20261227063319_system_notification_read_markers_server_managed.sql");
   const integration = await read("supabase/tests/admin_system_notification_audit_atomic.test.sql");
   const actions = await read("src/app/actions/notifications.ts");
   assert.match(migration, /REVOKE INSERT, UPDATE ON TABLE public\.system_notification_reads[\s\S]*FROM PUBLIC, anon, authenticated/);

@@ -77,6 +77,9 @@ Migration `20261125130000_in_app_notifications.sql` tạo:
 - Admin có thể tạo thông báo broadcast (`target_user_id IS NULL`) hoặc target một Auth user cụ thể.
 - Danh sách của User chỉ trả broadcast và thông báo target đúng `auth.uid()`.
 - Read state nằm trong `system_notification_reads`, được scope cho user đang đăng nhập.
+- Trên Supabase Hosted, authenticated chỉ được SELECT read-marker của chính mình; không có quyền INSERT/UPDATE/DELETE trực tiếp và write policies cũ đã bị gỡ.
+- Ghi trạng thái đã đọc chỉ qua `mark_my_system_notification_read(uuid)`, RPC kiểm tra notification broadcast hoặc target đúng người dùng hiện tại; `service_role` giữ quyền ghi phía server.
+- Hosted migration đã áp dụng: `20261227063319_system_notification_read_markers_server_managed.sql`; source filename được căn chỉnh về cùng version.
 - Create/delete dùng atomic service-role RPC; RPC kiểm tra actor là Platform Admin, validate title/content và ghi audit event trong cùng transaction.
 - Xóa notification cascade read markers theo FK. Không gọi RPC service-only từ browser.
 - UI Admin tại `/admin/notifications`; user view được cung cấp bởi system notification RPC/inbox integration hiện có.

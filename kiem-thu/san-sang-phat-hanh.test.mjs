@@ -26,33 +26,24 @@ test("README points to the canonical project documents only", async () => {
   }
 });
 
-test("Quality document distinguishes user-confirmed Production acceptance from manual gates", async () => {
+test("Quality document distinguishes current user-confirmed Production acceptance from manual gates", async () => {
   const quality = await read("docs/QUALITY-AND-ACCEPTANCE.md");
   assertContainsAll(quality, [
-    "HEAD `f5a8e984ef35c9dfaedf83f8677bde8c5e3e9f5e`",
-    "Quality run #17 (`52009217634`): **SUCCESS**",
-    "dpl_DNYdjcaj9bF5sPsnTVJVkgpLQSwX",
+    "HEAD `0d163e2e8396e39e7b19e0ef8be38a726f2564bc`",
+    "Quality #19 (`52067695337`): **SUCCESS**",
+    "dpl_HVXFwHbaowgXfdsNzZNjaBfgcQxn",
+    "217 tổng / 214 PASS / 0 FAIL / 3 SKIP",
+    "13/13",
     "PRODUCTION HTTP ACCEPTANCE PASSED",
     "BROWSER ACCEPTANCE PASSED for public pages and tested viewports",
     "24/24 PASS",
-    "CSP Report-Only browser events: 0",
-    "212 tổng / 209 PASS / 0 FAIL / 3 SKIP",
-  ]);
-  assert.doesNotMatch(quality, /Cleanup hiện là thay đổi local chưa commit|Post-push Production acceptance: \*\*NOT RUN\*\*/);
-  assert.match(quality, /không phải toàn bộ Workspace\/Admin authenticated screens/i);
-  assertContainsAll(quality, [
-    "ALL VALIDATION STEPS PASSED",
-    "PRODUCTION HTTP ACCEPTANCE PASSED",
-    "BROWSER ACCEPTANCE PASSED",
-    "CSP Report-Only browser events: 0",
-    "System Notifications",
-    "Account Deletion",
+    "CSP Report-Only browser events:",
+    "authenticated Workspace/Admin",
     "NOT RUN",
     "SKIP không được tính là PASS",
-    "Backup/restore drill",
   ], "Quality and acceptance");
-  assert.match(quality, /public Production acceptance/);
   assert.match(quality, /không phải toàn bộ Workspace\/Admin authenticated screens/i);
+  assert.match(quality, /Backup\/restore drill/);
 });
 
 test("Product scope contains the six approved modules and explicitly excludes out-of-scope features", async () => {
@@ -101,10 +92,13 @@ test("Development standard prohibits unapproved Hosted mutations and destructive
   assert.match(standard, /Không commit\/push thay người dùng/);
 });
 
-test("Database documentation uses one migration source and keeps Local SQL tests opt-in", async () => {
+test("Database documentation matches the verified Hosted migration history and keeps Local SQL tests opt-in", async () => {
   const db = await read("docs/DATABASE-MIGRATIONS.md");
+  assert.match(db, /13\/13 source migrations khớp Hosted history/);
+  assert.match(db, /20261227063319_system_notification_read_markers_server_managed/);
+  assert.match(db, /Không có migration đang chờ apply/);
+  assert.doesNotMatch(db, /12\/13 source migrations|PENDING \/ NOT APPLIED/);
   assert.match(db, /`supabase\/migrations\/` là migration source duy nhất/);
-  assert.match(db, /12\/12 source migrations khớp Hosted history/);
   assert.match(db, /Không chạy trên Supabase Hosted/);
   const gitignore = await read(".gitignore");
   assert.match(gitignore, /node_modules/);
@@ -125,4 +119,21 @@ test("Historical patch and checkpoint files are not the future project instructi
   assert.match(standard, /Thứ tự nguồn sự thật/);
   assert.match(standard, /Không tái sử dụng dated handoff/);
   assert.match(standard, /Quy ước test — một nơi cho mỗi trách nhiệm/);
+});
+
+test("Security document records current Hosted grants and read-marker isolation", async () => {
+  const security = await read("docs/SECURITY.md");
+  assert.match(security, /13\/13/);
+  assert.match(security, /36 public SECURITY DEFINER functions/);
+  assert.match(security, /36\/36/);
+  assert.match(security, /EXECUTE cho `anon`[\s\S]*?0/);
+  assert.match(security, /authenticated chỉ có SELECT/);
+  assert.match(security, /6 RLS-enabled tables without policies/);
+  assert.match(security, /0 bảng có browser INSERT\/UPDATE\/DELETE/);
+  assert.match(security, /Leaked Password Protection disabled/);
+  assert.match(security, /negative authorization tests/);
+  const notificationDocs = await read("docs/NOTIFICATIONS.md");
+  assert.match(notificationDocs, /20261227063319_system_notification_read_markers_server_managed/);
+  const db = await read("docs/DATABASE-MIGRATIONS.md");
+  assert.match(db, /13\/13 source migrations khớp Hosted history/);
 });

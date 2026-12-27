@@ -49,7 +49,7 @@ test("SYSTEM_NOTIFICATION_TABLE_ACL_REGRESSION_V1: browser roles have recipient-
   assert.ok(sql.includes("has_table_privilege('authenticated', 'public.system_notification_reads', 'UPDATE')"));
   assert.ok(sql.includes("has_table_privilege('service_role', 'public.system_notification_reads', 'DELETE')"));
   const migration = readFileSync(new URL("../supabase/migrations/20261223120000_separate_admin_portal.sql", import.meta.url), "utf8");
-  const hardening = readFileSync(new URL("../supabase/migrations/20261227130000_system_notification_read_markers_server_managed.sql", import.meta.url), "utf8");
+  const hardening = readFileSync(new URL("../supabase/migrations/20261227063319_system_notification_read_markers_server_managed.sql", import.meta.url), "utf8");
   assert.ok(migration.includes("GRANT SELECT ON TABLE public.system_notifications TO authenticated"));
   assert.ok(migration.includes("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.system_notification_reads TO service_role"));
   assert.ok(hardening.includes("REVOKE INSERT, UPDATE ON TABLE public.system_notification_reads"));

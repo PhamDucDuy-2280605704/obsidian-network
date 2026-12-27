@@ -5,15 +5,17 @@
 
 ## 1. Trạng thái hiện tại
 
-Đối chiếu trực tiếp source archive với Supabase Hosted migration history:
+Đối chiếu read-only source migration filenames với Supabase Hosted migration history:
 
-- `supabase/migrations/` có **12 migration**.
-- Hosted migration history có đủ **12/12 version** tương ứng; 12/12 source migrations khớp Hosted history.
-- Version mới nhất: `20261224124408_account_deletion_finalization`.
-- Không có migration đang chờ apply trong archive được rà soát.
-- Lượt kiểm tra 27/12 chỉ đọc migration history/catalog/Advisor; không apply migration, DDL, DML, grants, RLS, Auth settings hoặc thay dữ liệu Hosted.
+- `supabase/migrations/` có **13 migration**.
+- Supabase Hosted migration history có đủ **13/13 version** tương ứng; **13/13 source migrations khớp Hosted history**.
+- Version mới nhất: `20261227063319_system_notification_read_markers_server_managed`.
+- Không có migration đang chờ apply tại thời điểm closeout.
+- Hosted history/catalog/ACL chỉ được đọc để xác minh; closeout không apply migration, DDL, DML, grants, RLS, Auth settings hoặc thay dữ liệu Hosted.
 
 Migration history equality không thay thế kiểm tra schema, function body, constraints hoặc runtime acceptance. Chi tiết security catalog duy trì duy nhất trong `docs/SECURITY.md`.
+
+
 
 ## 2. Migration inventory
 
@@ -31,6 +33,7 @@ Migration history equality không thay thế kiểm tra schema, function body, c
 | `20261224114431` | `admin_profiles_service_role_read` | Admin profile lookup server-side qua `service_role` |
 | `20261224124352` | `foreign_key_supporting_indexes` | 17 B-tree indexes hỗ trợ FK |
 | `20261224124408` | `account_deletion_finalization` | Service-role-only finalizer cho retained deletion request |
+| `20261227063319` | `system_notification_read_markers_server_managed` | Browser chỉ SELECT read markers; mọi ghi đi qua recipient-scoped RPC |
 
 ## 3. Schema source và Hosted
 

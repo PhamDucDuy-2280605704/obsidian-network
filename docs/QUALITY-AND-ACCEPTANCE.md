@@ -1,7 +1,7 @@
 # Quality & Acceptance — OBSIDIAN NETWORK
 
 **Cập nhật:** 27/12/2026  
-**Repository baseline:** branch `master`, HEAD `f5a8e984ef35c9dfaedf83f8677bde8c5e3e9f5e`. Cleanup repository và bộ kiểm thử tiếng Việt đã được commit/push. GitHub Actions Quality #17, Vercel Production deployment và nghiệm thu HTTP/browser public đều đã PASS/READY trên alias của commit này; giới hạn acceptance được ghi rõ bên dưới.
+**Repository baseline:** branch `master`, HEAD `0d163e2e8396e39e7b19e0ef8be38a726f2564bc`. Permission E2E và System Notification hardening đã được commit/push. GitHub Actions Quality #19 (`52067695337`) **SUCCESS**; Vercel Production deployment `dpl_HVXFwHbaowgXfdsNzZNjaBfgcQxn` **READY** trên cùng commit.
 
 ## 1. Bộ lệnh chuẩn
 
@@ -37,64 +37,51 @@ npm run test:production:browser
 
 ### Local validation trên Windows — người dùng xác nhận sau khi cập nhật bộ kiểm thử
 
-- `npm test`: **212 tổng / 209 PASS / 0 FAIL / 3 SKIP**; chạy duy nhất `kiem-thu/chay-toan-bo.test.mjs` và nạp đủ 45 mô-đun Node.js.
+- `npm test`: **217 tổng / 214 PASS / 0 FAIL / 3 SKIP**; chạy duy nhất `kiem-thu/chay-toan-bo.test.mjs` và nạp đủ 45 mô-đun Node.js.
 - `scripts/RUN-VALIDATION.ps1`: người dùng xác nhận **`ALL VALIDATION STEPS PASSED`** sau khi bộ kiểm thử tiếng Việt được cài đặt.
 - TypeScript: **PASS**; ESLint: **PASS**; `npm audit --audit-level=high`: **0 vulnerabilities**; production build: **PASS**; local production smoke: **PASS**.
 - Ba SKIP là PostgreSQL/Supabase Local integration suites cần isolated PostgreSQL target và opt-in. **SKIP không được tính là PASS**; project không dùng Supabase Local/Docker làm workflow mặc định.
-- Backup bộ kiểm thử tiếng Việt do installer tạo tại `D:\Dowloads\obsidian-network-test-suite-backup-2026-12-26T21-08-45-185Z`.
 
-### GitHub Actions và Vercel Production — commit cleanup hiện tại
 
-- GitHub `master` HEAD: `f5a8e984ef35c9dfaedf83f8677bde8c5e3e9f5e`.
-- Quality run #17 (`52009217634`): **SUCCESS**; job duy nhất hoàn tất cả 10 bước kiểm tra chính: dependency install, Node tests, TypeScript, ESLint, dependency audit, production build và smoke.
-- Vercel Production deployment: `dpl_DNYdjcaj9bF5sPsnTVJVkgpLQSwX` — **READY**, source commit `f5a8e984ef35c9dfaedf83f8677bde8c5e3e9f5e`.
-- Alias Production: `https://obsidian-network-two.vercel.app`; deployment mới đã gắn alias thành công, không có alias error.
-- Production HTTP acceptance: **PASS** trên alias của deployment mới; kết quả do người dùng chạy và xác nhận sau push.
-- Public browser acceptance: **PASS** trên cùng alias; 24/24 lượt kiểm tra public/auth ở ba viewport, không tràn ngang; keyboard skip-link PASS; CSP Report-Only browser events: 0.
-- public Production acceptance (HTTP + browser public scope): **PASS**; authenticated Workspace/Admin acceptance vẫn là **NOT RUN**.
-- Phạm vi trên chỉ xác nhận public/auth pages, security headers, guest redirects và browser layout/keyboard. Không phải toàn bộ Workspace/Admin authenticated screens hoặc mutation nghiệp vụ.
+### GitHub Actions và Vercel Production — commit hardening hiện tại
 
-### Supabase Hosted — trạng thái read-only gần nhất
+- GitHub `master` HEAD: `0d163e2e8396e39e7b19e0ef8be38a726f2564bc`.
+- GitHub Actions Quality #19 (`52067695337`): **SUCCESS**; CI xác nhận 10 bước build/test/audit trên commit hiện tại.
+- Vercel Production deployment: `dpl_HVXFwHbaowgXfdsNzZNjaBfgcQxn` — **READY**, source commit `0d163e2e8396e39e7b19e0ef8be38a726f2564bc`, alias `https://obsidian-network-two.vercel.app`.
+- Local `npm test` sau closeout: **217 tổng / 214 PASS / 0 FAIL / 3 SKIP**; ba SKIP là PostgreSQL integration suites cần isolated target và opt-in, không được tính là PASS.
+- `scripts/RUN-VALIDATION.ps1`: **PASS** trong lượt closeout này; TypeScript, ESLint, npm audit, production build và local production smoke đều hoàn tất.
+- Vercel Runtime Errors: không có runtime error trong cửa sổ 24 giờ đã truy vấn.
+- Production smoke là built-app smoke; HTTP/browser acceptance được ghi riêng tại mục 3–4. authenticated Workspace/Admin acceptance và mutation workflows vẫn là **NOT RUN**.
+
+### Supabase Hosted — verified read-only status 27/12/2026
 
 - Project `bgmyndhwlkglqrvfunsx`: `ACTIVE_HEALTHY`, PostgreSQL 17.12, region `ap-southeast-2`.
-- Source migrations và Hosted migration history khớp **12/12**; latest `20261224124408`.
-- 16/16 public tables bật RLS.
-- Chi tiết SECURITY DEFINER, grants và Advisor findings chỉ có tại `docs/SECURITY.md`; migration details chỉ có tại `docs/DATABASE-MIGRATIONS.md`.
-- Không apply migration, DDL, DML, grants, RLS, Auth settings hoặc thay đổi dữ liệu Hosted trong lần rà soát này.
+- Source migration filenames và Hosted migration history khớp **13/13**; version mới nhất `20261227063319_system_notification_read_markers_server_managed`.
+- 16/16 public tables bật RLS; 6 server-managed RLS tables không có policies (Advisor INFO); 0 bảng có browser INSERT/UPDATE/DELETE grants.
+- Read-marker ACL đã được xác minh: authenticated chỉ SELECT marker của chính mình; service_role giữ CRUD; browser write policies đã được gỡ.
+- 36/36 public SECURITY DEFINER functions có empty search_path; 31 callable by authenticated, 0 callable by anon. Advisor WARN còn cần negative tests RPC theo từng function.
+- Leaked Password Protection đang disabled; không tự thay Auth settings. Chi tiết tại `docs/SECURITY.md` và `docs/DATABASE-MIGRATIONS.md`.
+- Không có migration đang chờ apply; closeout chỉ căn chỉnh tên file local với version đã có trong Hosted history, không apply migration.
 
-## 3. Production HTTP acceptance — deployment f5a8e98 (người dùng xác nhận sau push)
-
-**Target:** `https://obsidian-network-two.vercel.app`  
-**Deployment:** `dpl_DNYdjcaj9bF5sPsnTVJVkgpLQSwX`  
-**Source commit:** `f5a8e984ef35c9dfaedf83f8677bde8c5e3e9f5e`
-
-Kết quả người dùng cung cấp sau deployment mới:
-
-- Trang chủ, login, register, recovery, reset password, verify email, privacy policy và terms of use trả HTTP 200 HTML.
-- Skip link và main-content target có mặt; global security headers và CSP Report-Only directives PASS.
-- Canonical redirects: `/dashboard` → `/overview`; `/account/profile` → `/profile`; `/workspaces` → `/workspace`.
-- Guest được chuyển về login đúng cách tại `/overview`, `/profile`, `/workspace`, `/workspaces`, `/notifications`, `/account/deletion-request` và invitation accept với token không hợp lệ.
-- `/admin/notifications` chuyển guest về `/admin/login`.
-- Invitation accept route có privacy/cache/index headers; unknown route trả 404.
-
-Kết quả: **`PRODUCTION HTTP ACCEPTANCE PASSED`**.
-
-Runner chỉ thực hiện GET/read-only; không đăng nhập, submit form, gửi email hoặc ghi dữ liệu ứng dụng.
-
-## 4. Public browser acceptance — deployment f5a8e98 (người dùng xác nhận sau push)
+## 3. Production HTTP acceptance — deployment 0d163e2 (người dùng xác nhận trong closeout)
 
 **Target:** `https://obsidian-network-two.vercel.app`  
-**Deployment:** `dpl_DNYdjcaj9bF5sPsnTVJVkgpLQSwX`  
-**Source commit:** `f5a8e984ef35c9dfaedf83f8677bde8c5e3e9f5e`
+**Deployment:** `dpl_HVXFwHbaowgXfdsNzZNjaBfgcQxn`  
+**Source commit:** `0d163e2e8396e39e7b19e0ef8be38a726f2564bc`
 
-- 8 public/auth pages tại 390px, 768px và 1440px: **24/24 PASS**, không horizontal overflow.
-- Keyboard: skip link nhận focus và chuyển focus tới main content.
-- CSP Report-Only browser events: 0 trong phiên kiểm thử; đây là diagnostic output, không phải CSP enforcement.
-- Không đăng nhập và không thay đổi dữ liệu.
+- **PRODUCTION HTTP ACCEPTANCE PASSED.** Runner read-only xác nhận public HTML responses, canonical redirects, guest redirects tới User/Admin login, security/privacy headers và unknown-route 404.
+- Chỉ thực hiện GET/read-only; không đăng nhập, submit form, gửi email hoặc ghi dữ liệu ứng dụng.
 
-Kết quả: **`BROWSER ACCEPTANCE PASSED for public pages and tested viewports`**.
+## 4. Public browser acceptance — deployment 0d163e2 (người dùng xác nhận trong closeout)
 
-**Giới hạn:** chỉ phủ 8 public/auth pages; không phải toàn bộ Workspace/Admin authenticated screens và không xác nhận mutation nghiệp vụ. CSP events bằng 0 không có nghĩa CSP enforcement đã bật hoặc mọi route đều không có violation.
+**Target:** `https://obsidian-network-two.vercel.app`  
+**Deployment:** `dpl_HVXFwHbaowgXfdsNzZNjaBfgcQxn`  
+**Source commit:** `0d163e2e8396e39e7b19e0ef8be38a726f2564bc`
+
+- **BROWSER ACCEPTANCE PASSED for public pages and tested viewports.** 8 public/auth pages tại 390px, 768px và 1440px: **24/24 PASS**, không horizontal overflow.
+- Keyboard skip link nhận focus và chuyển focus tới main content.
+- CSP Report-Only browser events: **0**; đây là diagnostic output, không phải CSP enforcement. Không bật enforcement chỉ dựa trên một phiên kiểm thử.
+- Phạm vi public/auth acceptance không phải toàn bộ Workspace/Admin authenticated screens; authenticated screens, negative authorization, realtime/storage và business mutations vẫn là **NOT RUN**.
 
 ## 5. Các luồng đã xác nhận ngoài source tests
 

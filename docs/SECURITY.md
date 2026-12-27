@@ -34,37 +34,46 @@
 
 Rate limiting, retention/anonymization, backup erasure và legal hold cần quyết định hạ tầng/chính sách riêng; không giả định đã có.
 
-## Supabase Hosted — read-only review 27/12/2026
+## Supabase Hosted — verified review 27/12/2026 (read-only catalog and Advisor)
 
 Project `bgmyndhwlkglqrvfunsx`, PostgreSQL 17.12, region `ap-southeast-2`, status `ACTIVE_HEALTHY`.
 
-| Kiểm tra | Kết quả đọc được |
+| Kiểm tra | Kết quả đã xác minh |
 |---|---:|
-| Source migrations khớp Hosted migration history | 12/12 |
-| Public tables | 16 |
-| Tables có RLS | 16/16 |
+| Source migrations khớp Hosted migration history | 13/13 |
+| Public tables / tables có RLS | 16 / 16 |
+| RLS-enabled tables without policies | 6 (Advisor INFO; server-managed) |
+| Tables with browser INSERT/UPDATE/DELETE grants | 0 |
 | Public SECURITY DEFINER functions | 36 |
 | SECURITY DEFINER có `search_path = ''` | 36/36 |
 | EXECUTE cho `anon` | 0 |
 | EXECUTE cho `authenticated` | 31 |
 | EXECUTE cho `service_role` | 4 |
-| Tables RLS-enabled không policy và vẫn cấp CRUD trực tiếp cho anon/authenticated | 0 |
-| Health Advisor findings | 0 |
 
-31 SECURITY DEFINER functions cho `authenticated` là RPC entry points; truy vấn định nghĩa cho thấy các entry points này có kiểm tra identity/role/scope. Không bulk-revoke các hàm này: một số là đường truy cập nghiệp vụ của Workspace/Notifications. Năm hàm khác nhau không có actor-check marker vì chúng là server-only/service-role hoặc trigger path; quyền EXECUTE được giới hạn tương ứng.
+Catalog hiện có **36 public SECURITY DEFINER functions**; mọi function đều ghim empty search_path.
 
-Security Advisor vẫn cảnh báo:
-- 31 authenticated-callable SECURITY DEFINER functions: cần giữ kiểm tra từng caller/guard, không xem số lượng warning là bằng chứng đủ về exploitability.
-- 6 bảng RLS không có policy: catalog kiểm tra không có direct CRUD grants cho `anon` hoặc `authenticated`.
-- Leaked Password Protection hiện đang disabled.
-- Performance Advisor đánh dấu 6 indexes chưa được sử dụng; không drop chỉ dựa trên một snapshot.
+### System Notification read-marker ACL — verified on Hosted
 
-Đây là kiểm tra catalog/Advisor chỉ đọc tại thời điểm nêu trên, không phải pentest hoặc pgTAP toàn diện. Không có DDL, DML, grants, RLS, Auth settings hay dữ liệu Hosted nào được thay đổi trong lần review này.
+- `system_notification_reads` vẫn bật RLS; authenticated chỉ có SELECT và policy giới hạn `user_id = auth.uid()`.
+- Browser roles không có INSERT, UPDATE hoặc DELETE trực tiếp; không còn policy INSERT/UPDATE cũ.
+- `service_role` giữ SELECT/INSERT/UPDATE/DELETE phục vụ trusted server path.
+- `mark_my_system_notification_read(uuid)` tồn tại và là luồng ghi read-marker phía ứng dụng; function kiểm tra notification broadcast hoặc target đúng người dùng hiện tại.
+- Hosted migration history có version `20261227063319` với tên `system_notification_read_markers_server_managed`; source filename local được căn chỉnh về cùng version trong closeout.
+
+### Advisor findings và phạm vi
+
+- **31 authenticated-callable SECURITY DEFINER functions** vẫn được Security Advisor đánh dấu WARN. Static catalog check xác nhận 31 function có EXECUTE cho authenticated, 0 cho anon và 36/36 pinned empty search_path. Đây không chứng minh ngữ nghĩa authorization; cần negative authorization tests cho từng RPC trước khi đóng cảnh báo.
+- **6 RLS-enabled tables without policies** là Advisor INFO; catalog kiểm tra cho thấy 0 bảng có browser INSERT/UPDATE/DELETE trực tiếp. Các bảng server-managed này không được mở quyền tùy tiện.
+- **Leaked Password Protection disabled** là Advisor WARN; ghi nhận cần quyết định riêng. Không thay đổi Supabase Auth settings trong closeout.
+- Performance Advisor có 6 unused-index informational findings; không drop index chỉ dựa trên một snapshot. Health Advisor: 0 findings.
+- Vercel runtime error query: không có runtime errors trong cửa sổ 24 giờ được kiểm tra.
+
+Đây là read-only catalog/Advisor/runtime review có phạm vi; không phải pentest, negative RPC suite, pgTAP hoặc authenticated acceptance toàn diện. Không có DDL, DML, grants, RLS, Auth settings hoặc dữ liệu Hosted nào được thay đổi trong closeout này; không thay đổi secrets hay deployment.
 
 ## Quy tắc xử lý security findings
 
 1. Đọc function/policy/grant và caller trước khi sửa.
-2. Phân biệt RPC client-callable có auth guard với server-only RPC; không thu hồi quyền hàng loạt.
+2. Phân biệt RPC client-callable có auth guard với server-only RPC; Không bulk-revoke (không thu hồi quyền hàng loạt) EXECUTE grants khi chưa rà soát từng function và caller.
 3. Với RLS no-policy tables, xác nhận direct grants trước khi tạo policy.
 4. Không drop index chỉ vì Advisor nói unused; phải xem workload/query plan.
 5. Chỉ chuyển CSP Report-Only sang enforcing sau khi review đầy đủ các violation trên Auth, User, Admin, Supabase Realtime/Storage và có rollback plan.
