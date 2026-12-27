@@ -29,6 +29,18 @@ test("README points to the canonical project documents only", async () => {
 test("Quality document distinguishes user-confirmed Production acceptance from manual gates", async () => {
   const quality = await read("docs/QUALITY-AND-ACCEPTANCE.md");
   assertContainsAll(quality, [
+    "HEAD `f5a8e984ef35c9dfaedf83f8677bde8c5e3e9f5e`",
+    "Quality run #17 (`52009217634`): **SUCCESS**",
+    "dpl_DNYdjcaj9bF5sPsnTVJVkgpLQSwX",
+    "PRODUCTION HTTP ACCEPTANCE PASSED",
+    "BROWSER ACCEPTANCE PASSED for public pages and tested viewports",
+    "24/24 PASS",
+    "CSP Report-Only browser events: 0",
+    "212 tổng / 209 PASS / 0 FAIL / 3 SKIP",
+  ]);
+  assert.doesNotMatch(quality, /Cleanup hiện là thay đổi local chưa commit|Post-push Production acceptance: \*\*NOT RUN\*\*/);
+  assert.match(quality, /không phải toàn bộ Workspace\/Admin authenticated screens/i);
+  assertContainsAll(quality, [
     "ALL VALIDATION STEPS PASSED",
     "PRODUCTION HTTP ACCEPTANCE PASSED",
     "BROWSER ACCEPTANCE PASSED",

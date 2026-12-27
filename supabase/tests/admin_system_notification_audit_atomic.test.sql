@@ -2,6 +2,16 @@
 BEGIN;
 SELECT no_plan();
 
+-- Browser users must use the recipient-scoped mark_my_system_notification_read RPC.
+SELECT ok(
+  NOT pg_catalog.has_table_privilege('anon', 'public.system_notification_reads', 'INSERT')
+  AND NOT pg_catalog.has_table_privilege('anon', 'public.system_notification_reads', 'UPDATE')
+  AND NOT pg_catalog.has_table_privilege('authenticated', 'public.system_notification_reads', 'INSERT')
+  AND NOT pg_catalog.has_table_privilege('authenticated', 'public.system_notification_reads', 'UPDATE'),
+  'Browser roles cannot directly create or alter system notification read markers'
+);
+
+
 INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 VALUES
   ('61000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'admin-notification-atomic@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),

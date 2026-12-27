@@ -17,6 +17,17 @@ test("Permission E2E uses existing Playwright dependency and refuses non-local a
   assert.match(runner, /PROJECT_REF = "bgmyndhwlkglqrvfunsx"/);
 });
 
+test("Permission E2E confirmation flags default to NO and require explicit opt-in", async () => {
+  const example = await read("E2E-PERMISSION-CONFIG.example");
+  assert.match(example, /^E2E_CONFIRM_DEDICATED_TEST_ACCOUNTS=NO$/m);
+  assert.match(example, /^E2E_CONFIRM_HOSTED_AUTH_SIGNIN=NO$/m);
+  assert.doesNotMatch(example, /^E2E_CONFIRM_(?:DEDICATED_TEST_ACCOUNTS|HOSTED_AUTH_SIGNIN)=YES$/m);
+
+  const runner = await read("scripts/permission-matrix-e2e.mjs");
+  assert.match(runner, /required\(config, "E2E_CONFIRM_DEDICATED_TEST_ACCOUNTS"\) !== "YES"/);
+  assert.match(runner, /required\(config, "E2E_CONFIRM_HOSTED_AUTH_SIGNIN"\) !== "YES"/);
+});
+
 test("Permission E2E requires dedicated test accounts and never prints credentials", async () => {
   const runner = await read("scripts/permission-matrix-e2e.mjs");
   for (const key of ["E2E_CONFIRM_DEDICATED_TEST_ACCOUNTS", "E2E_CONFIRM_HOSTED_AUTH_SIGNIN", "E2E_OWNER_PASSWORD", "E2E_MEMBER_PASSWORD", "E2E_VIEWER_PASSWORD", "E2E_ADMIN_PASSWORD"]) {
@@ -50,4 +61,28 @@ test("Runbook explains Hosted Auth side effects and does not call Admin workspac
   assert.match(docs, /không mở `\/admin\/workspaces\/\[workspaceId\]`/i);
   assert.match(docs, /Không tạo, xóa, archive, restore hoặc sửa Workspace/);
   assert.match(docs, /không phải pgTAP/);
+});
+
+test("Permission E2E checks structural accessibility at every responsive viewport", async () => {
+  const runner = (await read("scripts/permission-matrix-e2e.mjs")).replace(/\r\n/g, "\n");
+  const auditStart = runner.indexOf("async function auditResponsiveAccessibility");
+  const auditEnd = runner.indexOf("\nconst uiAudits", auditStart);
+  assert.ok(auditStart >= 0 && auditEnd > auditStart, "responsive accessibility audit function must exist");
+
+  const audit = runner.slice(auditStart, auditEnd);
+  const loopStart = audit.indexOf("for (const width of UI_VIEWPORTS)");
+  const loopEnd = audit.indexOf("\n    }\n\n    uiAudits.push", loopStart);
+  const resize = audit.indexOf("await page.setViewportSize({ width", loopStart);
+  const semantics = audit.indexOf("const semantics = await page.evaluate", loopStart);
+  const mainAssertion = audit.indexOf("assert.equal(semantics.mainCount, 1", semantics);
+  const headingAssertion = audit.indexOf("assert.equal(semantics.h1Count, 1", semantics);
+  const namesAssertion = audit.indexOf("assert.deepEqual(semantics.missingNames, []", semantics);
+  const imageAssertion = audit.indexOf("assert.equal(semantics.imagesWithoutAlt, 0", semantics);
+
+  assert.ok(loopStart >= 0 && loopEnd > loopStart, "viewport loop must exist");
+  assert.ok(resize > loopStart, "each iteration must set its viewport");
+  assert.ok(semantics > resize && semantics < loopEnd, "semantic scan must run inside each viewport iteration");
+  for (const assertion of [mainAssertion, headingAssertion, namesAssertion, imageAssertion]) {
+    assert.ok(assertion > semantics && assertion < loopEnd, "all structural accessibility assertions must run inside each viewport iteration");
+  }
 });

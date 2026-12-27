@@ -132,6 +132,60 @@ SELECT ok(
   'System notification read-state RPCs are scoped to the current recipient'
 );
 
+-- SYSTEM_NOTIFICATION_TABLE_ACL_REGRESSION_V1: browser roles can read only through recipient-scoped RLS; all writes stay server-side.
+SELECT ok(
+  pg_catalog.has_table_privilege('authenticated', 'public.system_notifications', 'SELECT')
+  AND pg_catalog.has_table_privilege('authenticated', 'public.system_notification_reads', 'SELECT')
+  AND NOT pg_catalog.has_table_privilege('authenticated', 'public.system_notifications', 'INSERT')
+  AND NOT pg_catalog.has_table_privilege('authenticated', 'public.system_notifications', 'UPDATE')
+  AND NOT pg_catalog.has_table_privilege('authenticated', 'public.system_notifications', 'DELETE')
+  AND NOT pg_catalog.has_table_privilege('authenticated', 'public.system_notification_reads', 'INSERT')
+  AND NOT pg_catalog.has_table_privilege('authenticated', 'public.system_notification_reads', 'UPDATE')
+  AND NOT pg_catalog.has_table_privilege('authenticated', 'public.system_notification_reads', 'DELETE')
+  AND NOT pg_catalog.has_table_privilege('anon', 'public.system_notifications', 'SELECT')
+  AND NOT pg_catalog.has_table_privilege('anon', 'public.system_notification_reads', 'SELECT')
+  AND NOT pg_catalog.has_table_privilege('anon', 'public.system_notifications', 'INSERT')
+  AND NOT pg_catalog.has_table_privilege('anon', 'public.system_notifications', 'UPDATE')
+  AND NOT pg_catalog.has_table_privilege('anon', 'public.system_notifications', 'DELETE')
+  AND NOT pg_catalog.has_table_privilege('anon', 'public.system_notification_reads', 'INSERT')
+  AND NOT pg_catalog.has_table_privilege('anon', 'public.system_notification_reads', 'UPDATE')
+  AND NOT pg_catalog.has_table_privilege('anon', 'public.system_notification_reads', 'DELETE')
+  AND pg_catalog.has_table_privilege('service_role', 'public.system_notifications', 'SELECT')
+  AND pg_catalog.has_table_privilege('service_role', 'public.system_notifications', 'INSERT')
+  AND pg_catalog.has_table_privilege('service_role', 'public.system_notifications', 'UPDATE')
+  AND pg_catalog.has_table_privilege('service_role', 'public.system_notifications', 'DELETE')
+  AND pg_catalog.has_table_privilege('service_role', 'public.system_notification_reads', 'SELECT')
+  AND pg_catalog.has_table_privilege('service_role', 'public.system_notification_reads', 'INSERT')
+  AND pg_catalog.has_table_privilege('service_role', 'public.system_notification_reads', 'UPDATE')
+  AND pg_catalog.has_table_privilege('service_role', 'public.system_notification_reads', 'DELETE'),
+  'System notification tables are recipient-readable by authenticated and writable only by service_role'
+);
+
+SELECT ok(
+  (SELECT pg_catalog.count(*) = 2
+   FROM pg_catalog.pg_class AS c
+   JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public'
+     AND c.relname IN ('system_notifications', 'system_notification_reads')
+     AND c.relrowsecurity)
+  AND EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policies
+    WHERE schemaname = 'public' AND tablename = 'system_notifications'
+      AND policyname = 'system_notifications_read_recipient' AND cmd = 'SELECT'
+  )
+  AND EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policies
+    WHERE schemaname = 'public' AND tablename = 'system_notification_reads'
+      AND policyname = 'system_notification_reads_select_own' AND cmd = 'SELECT'
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policies
+    WHERE schemaname = 'public' AND tablename = 'system_notification_reads'
+      AND cmd IN ('INSERT', 'UPDATE', 'DELETE', 'ALL')
+  ),
+  'System notification tables keep RLS and expose only recipient-scoped SELECT policies to browser roles'
+);
+
 -- These tables are intentionally server-managed. RLS is enabled and browser roles have no direct ACL.
 SELECT ok(
   NOT EXISTS (

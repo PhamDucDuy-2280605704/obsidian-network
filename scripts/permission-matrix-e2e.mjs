@@ -168,60 +168,60 @@ async function auditResponsiveAccessibility(page, label, keyboardFocus = false) 
       assert.ok(focusState?.visible, `${label}: phần tử nhận focus bằng bàn phím không có focus indicator nhìn thấy được.`);
     }
 
-    const semantics = await page.evaluate(() => {
-      const isVisible = (element) => {
-        const rect = element.getBoundingClientRect();
-        const style = getComputedStyle(element);
-        return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden" && !element.closest('[hidden], [inert], [aria-hidden="true"]');
-      };
-      const visibleElements = (selector) => [...document.querySelectorAll(selector)].filter(isVisible);
-      const controls = visibleElements('a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="tab"]');
-      const missingNames = controls.filter((element) => {
-        const ariaName = element.getAttribute("aria-label") || element.getAttribute("aria-labelledby") || element.getAttribute("title");
-        if (ariaName && ariaName.trim()) return false;
-        if (["INPUT", "SELECT", "TEXTAREA"].includes(element.tagName)) {
-          return !(element.labels && element.labels.length > 0);
-        }
-        return !(element.innerText || element.textContent || "").trim();
-      }).map((element) => `${element.tagName.toLowerCase()}${element.getAttribute("type") ? `[type=${element.getAttribute("type")}]` : ""}`);
-      const overflowingElements = [...document.body.querySelectorAll("*")]
-        .filter((element) => {
-          const rect = element.getBoundingClientRect();
-          const style = getComputedStyle(element);
-          return rect.width > 0 && (rect.right > window.innerWidth + 1 || rect.left < -1) && style.position !== "fixed";
-        })
-        .map((element) => {
-          const rect = element.getBoundingClientRect();
-          const classes = typeof element.className === "string" ? element.className.trim().split(/\s+/).filter(Boolean).slice(0, 3) : [];
-          return {
-            element: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}${classes.length ? `.${classes.join(".")}` : ""}`,
-            left: Math.round(rect.left),
-            right: Math.round(rect.right),
-            width: Math.round(rect.width),
-            scrollWidth: element.scrollWidth,
-            clientWidth: element.clientWidth,
-            overflowX: getComputedStyle(element).overflowX,
-          };
-        })
-        .sort((a, b) => b.right - a.right)
-        .slice(0, 8);
-      return {
-        mainCount: visibleElements("main, [role=main]").length,
-        h1Count: visibleElements("h1").length,
-        missingNames,
-        imagesWithoutAlt: visibleElements("img:not([alt])").length,
-        overflowingElements,
-      };
-    });
-
-    assert.equal(semantics.mainCount, 1, `${label}: cần đúng một main landmark đang hiển thị, tìm thấy ${semantics.mainCount}.`);
-    assert.equal(semantics.h1Count, 1, `${label}: cần đúng một heading H1 đang hiển thị, tìm thấy ${semantics.h1Count}.`);
-    assert.deepEqual(semantics.missingNames, [], `${label}: có control/link không có accessible name: ${semantics.missingNames.join(", ")}.`);
-    assert.equal(semantics.imagesWithoutAlt, 0, `${label}: có ảnh đang hiển thị thiếu thuộc tính alt.`);
-
     for (const width of UI_VIEWPORTS) {
       await page.setViewportSize({ width, height: originalViewport.height });
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const semantics = await page.evaluate(() => {
+        const isVisible = (element) => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden" && !element.closest('[hidden], [inert], [aria-hidden="true"]');
+        };
+        const visibleElements = (selector) => [...document.querySelectorAll(selector)].filter(isVisible);
+        const controls = visibleElements('a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="tab"]');
+        const missingNames = controls.filter((element) => {
+          const ariaName = element.getAttribute("aria-label") || element.getAttribute("aria-labelledby") || element.getAttribute("title");
+          if (ariaName && ariaName.trim()) return false;
+          if (["INPUT", "SELECT", "TEXTAREA"].includes(element.tagName)) {
+            return !(element.labels && element.labels.length > 0);
+          }
+          return !(element.innerText || element.textContent || "").trim();
+        }).map((element) => `${element.tagName.toLowerCase()}${element.getAttribute("type") ? `[type=${element.getAttribute("type")}]` : ""}`);
+        const overflowingElements = [...document.body.querySelectorAll("*")]
+          .filter((element) => {
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return rect.width > 0 && (rect.right > window.innerWidth + 1 || rect.left < -1) && style.position !== "fixed";
+          })
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            const classes = typeof element.className === "string" ? element.className.trim().split(/\s+/).filter(Boolean).slice(0, 3) : [];
+            return {
+              element: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}${classes.length ? `.${classes.join(".")}` : ""}`,
+              left: Math.round(rect.left),
+              right: Math.round(rect.right),
+              width: Math.round(rect.width),
+              scrollWidth: element.scrollWidth,
+              clientWidth: element.clientWidth,
+              overflowX: getComputedStyle(element).overflowX,
+            };
+          })
+          .sort((a, b) => b.right - a.right)
+          .slice(0, 8);
+        return {
+          mainCount: visibleElements("main, [role=main]").length,
+          h1Count: visibleElements("h1").length,
+          missingNames,
+          imagesWithoutAlt: visibleElements("img:not([alt])").length,
+          overflowingElements,
+        };
+      });
+  
+      assert.equal(semantics.mainCount, 1, `${label}: cần đúng một main landmark đang hiển thị, tìm thấy ${semantics.mainCount}.`);
+      assert.equal(semantics.h1Count, 1, `${label}: cần đúng một heading H1 đang hiển thị, tìm thấy ${semantics.h1Count}.`);
+      assert.deepEqual(semantics.missingNames, [], `${label}: có control/link không có accessible name: ${semantics.missingNames.join(", ")}.`);
+      assert.equal(semantics.imagesWithoutAlt, 0, `${label}: có ảnh đang hiển thị thiếu thuộc tính alt.`);
+
       const dimensions = await page.evaluate(() => {
         const offenders = [...document.body.querySelectorAll("*")]
           .filter((element) => {

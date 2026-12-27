@@ -39,3 +39,20 @@ test("database tests assert recipient-scoped inbox RPCs and server-managed RLS t
   assert.match(sql, /Browser roles have no direct table privileges/);
   assert.match(sql, /relrowsecurity/);
 });
+
+test("SYSTEM_NOTIFICATION_TABLE_ACL_REGRESSION_V1: browser roles have recipient-scoped SELECT only on system notification tables", () => {
+  assert.ok(sql.includes("System notification tables are recipient-readable by authenticated and writable only by service_role"));
+  assert.ok(sql.includes("System notification tables keep RLS and expose only recipient-scoped SELECT policies to browser roles"));
+  assert.ok(sql.includes("system_notifications_read_recipient"));
+  assert.ok(sql.includes("system_notification_reads_select_own"));
+  assert.ok(sql.includes("has_table_privilege('authenticated', 'public.system_notifications', 'INSERT')"));
+  assert.ok(sql.includes("has_table_privilege('authenticated', 'public.system_notification_reads', 'UPDATE')"));
+  assert.ok(sql.includes("has_table_privilege('service_role', 'public.system_notification_reads', 'DELETE')"));
+  const migration = readFileSync(new URL("../supabase/migrations/20261223120000_separate_admin_portal.sql", import.meta.url), "utf8");
+  const hardening = readFileSync(new URL("../supabase/migrations/20261227130000_system_notification_read_markers_server_managed.sql", import.meta.url), "utf8");
+  assert.ok(migration.includes("GRANT SELECT ON TABLE public.system_notifications TO authenticated"));
+  assert.ok(migration.includes("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.system_notification_reads TO service_role"));
+  assert.ok(hardening.includes("REVOKE INSERT, UPDATE ON TABLE public.system_notification_reads"));
+  assert.ok(hardening.includes("DROP POLICY IF EXISTS system_notification_reads_insert_own"));
+  assert.ok(hardening.includes("DROP POLICY IF EXISTS system_notification_reads_update_own"));
+});

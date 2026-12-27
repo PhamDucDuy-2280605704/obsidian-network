@@ -2,9 +2,11 @@
 # .env.e2e.local is ignored by the repository's .gitignore (.env*).
 # Use FOUR dedicated, email-verified test accounts. Do not use personal accounts.
 # Do not commit this file after filling it in. Never paste passwords into chat.
+# Both confirmations intentionally default to NO. Change them to YES manually
+# only after reviewing the Hosted Auth side effect in docs/BROWSER-PERMISSION-E2E.md.
 
-E2E_CONFIRM_DEDICATED_TEST_ACCOUNTS=YES
-E2E_CONFIRM_HOSTED_AUTH_SIGNIN=YES
+E2E_CONFIRM_DEDICATED_TEST_ACCOUNTS=NO
+E2E_CONFIRM_HOSTED_AUTH_SIGNIN=NO
 E2E_BASE_URL=http://localhost:3000
 
 E2E_OWNER_EMAIL=
