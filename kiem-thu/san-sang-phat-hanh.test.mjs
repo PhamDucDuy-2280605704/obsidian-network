@@ -123,7 +123,7 @@ test("Historical patch and checkpoint files are not the future project instructi
 
 test("Security document records current Hosted grants and read-marker isolation", async () => {
   const security = await read("docs/SECURITY.md");
-  assert.match(security, /13\/13/);
+  assert.match(security, /14\/14/);
   assert.match(security, /40 public SECURITY DEFINER functions/);
   assert.match(security, /40\/40/);
   assert.match(security, /EXECUTE cho `anon`[\s\S]*?0/);

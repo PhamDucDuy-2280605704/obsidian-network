@@ -52,7 +52,7 @@ test("release documentation and closeout record current Hosted counts and the ve
   assert.match(quality, /313 PASS \/ 0 FAIL \/ 3 SKIP/);
   assert.match(runbook, /18 PASS \/ 0 FAIL/);
   assert.match(runbook, /Backup\/restore drill \| NOT RUN/);
-  assert.match(hostedReview, /Do not bulk-revoke/);
+  assert.match(hostedReview, /do not bulk-revoke/i);
 });
 
 test("the repository RPC inventory has no client, dynamic, unmatched, or caller-less authenticated RPCs", async () => {

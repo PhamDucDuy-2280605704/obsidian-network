@@ -44,12 +44,14 @@ test("Server Action rejects a missing or incorrect confirmation before writing a
   const expectedIndex = body.indexOf('operation === "archive" ? "LUU_TRU" : "KHOI_PHUC"');
   const rejectIndex = body.indexOf("confirmation !== expectedConfirmation");
   const auditIndex = body.indexOf("writeAdminLog(service, user.id, requestedAction");
-  const rpcIndex = body.indexOf("supabase.rpc(operation === \"archive\"");
+  const archiveRpcIndex = body.indexOf('supabase.rpc("admin_archive_workspace"');
+  const restoreRpcIndex = body.indexOf('supabase.rpc("admin_restore_workspace"');
   assert.ok(requireIndex >= 0, "Server Action phải xác minh phiên Admin");
   assert.ok(expectedIndex > requireIndex, "mã xác nhận phải được chọn theo thao tác hợp lệ");
   assert.ok(rejectIndex > expectedIndex, "Server Action phải so sánh mã xác nhận");
   assert.ok(auditIndex > rejectIndex, "không được ghi audit hoặc bắt đầu thao tác khi chưa xác nhận");
-  assert.ok(rpcIndex > auditIndex, "RPC phải chạy sau audit yêu cầu");
+  assert.ok(archiveRpcIndex > auditIndex, "Archive RPC phải chạy sau audit yêu cầu");
+  assert.ok(restoreRpcIndex > auditIndex, "Restore RPC phải chạy sau audit yêu cầu");
   assert.match(body, /status=\$\{operation\}-confirm-required/);
   assert.match(body, /const confirmation = String\(formData\.get\("confirmation"\) \?\? ""\);/);
   assert.doesNotMatch(body, /formData\.get\("confirmation"\)[^;]*\.trim\(\)/);
