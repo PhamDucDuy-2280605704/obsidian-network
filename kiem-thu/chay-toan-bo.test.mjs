@@ -57,6 +57,7 @@ import "./xac-thuc-co-ban.test.mjs";
 
 import "./bao-cao-rpc-security-audit.test.mjs";
 import "./rpc-callsite-audit.test.mjs";
+import "./final-closeout-ops.test.mjs";
 import "./security-entrypoint-audit.test.mjs";
 const importedSuiteFiles = [
   "bao-ve-cong-quan-tri.test.mjs",
@@ -109,6 +110,7 @@ const importedSuiteFiles = [
   "xac-thuc-co-ban.test.mjs",
   "bao-cao-rpc-security-audit.test.mjs",
   "rpc-callsite-audit.test.mjs",
+  "final-closeout-ops.test.mjs",
   "security-entrypoint-audit.test.mjs",
 ];
 

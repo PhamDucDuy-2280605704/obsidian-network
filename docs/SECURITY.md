@@ -34,23 +34,23 @@
 
 Rate limiting, retention/anonymization, backup erasure và legal hold cần quyết định hạ tầng/chính sách riêng; không giả định đã có.
 
-## Supabase Hosted — verified review 27/12/2026 (read-only catalog and Advisor)
+## Supabase Hosted — verified review 28/12/2026 (read-only catalog and Advisor)
 
 Project `bgmyndhwlkglqrvfunsx`, PostgreSQL 17.12, region `ap-southeast-2`, status `ACTIVE_HEALTHY`.
 
 | Kiểm tra | Kết quả đã xác minh |
 |---|---:|
-| Source migrations khớp Hosted migration history | 13/13 |
+| Source migrations khớp Hosted migration history | 14/14 |
 | Public tables / tables có RLS | 16 / 16 |
 | RLS-enabled tables without policies | 6 (Advisor INFO; server-managed) |
 | Tables with browser INSERT/UPDATE/DELETE grants | 0 |
-| Public SECURITY DEFINER functions | 36 |
-| SECURITY DEFINER có `search_path = ''` | 36/36 |
+| Public SECURITY DEFINER functions | 40 |
+| SECURITY DEFINER có `search_path = ''` | 40/40 |
 | EXECUTE cho `anon` | 0 |
 | EXECUTE cho `authenticated` | 31 |
-| EXECUTE cho `service_role` | 4 |
+| EXECUTE cho `service_role` | 8 |
 
-Catalog hiện có **36 public SECURITY DEFINER functions**; mọi function đều ghim empty search_path.
+Catalog hiện có **40 public SECURITY DEFINER functions**; mọi function đều ghim empty search_path.
 
 ### System Notification read-marker ACL — verified on Hosted
 
@@ -62,13 +62,22 @@ Catalog hiện có **36 public SECURITY DEFINER functions**; mọi function đ�
 
 ### Advisor findings và phạm vi
 
-- **31 authenticated-callable SECURITY DEFINER functions** vẫn được Security Advisor đánh dấu WARN. Static catalog check xác nhận 31 function có EXECUTE cho authenticated, 0 cho anon và 36/36 pinned empty search_path. Đây không chứng minh ngữ nghĩa authorization; cần negative authorization tests cho từng RPC trước khi đóng cảnh báo.
+- **31 authenticated-callable SECURITY DEFINER functions** vẫn được Security Advisor đánh dấu WARN. Static catalog check xác nhận 31 function có EXECUTE cho authenticated, 0 cho anon và 40/40 pinned empty search_path. Một truy vấn guard-hint read-only trên cả 31 function không tìm thấy function thiếu dấu hiệu `auth.uid()` hoặc helper kiểm tra actor/tenant; đây vẫn chỉ là tín hiệu cấu trúc, không thay thế negative authorization tests. Đây không chứng minh ngữ nghĩa authorization; cần negative authorization tests cho từng RPC trước khi đóng cảnh báo.
 - **6 RLS-enabled tables without policies** là Advisor INFO; catalog kiểm tra cho thấy 0 bảng có browser INSERT/UPDATE/DELETE trực tiếp. Các bảng server-managed này không được mở quyền tùy tiện.
 - **Leaked Password Protection disabled** là Advisor WARN; ghi nhận cần quyết định riêng. Không thay đổi Supabase Auth settings trong closeout.
 - Performance Advisor có 6 unused-index informational findings; không drop index chỉ dựa trên một snapshot. Health Advisor: 0 findings.
-- Vercel runtime error query: không có runtime errors trong cửa sổ 24 giờ được kiểm tra.
+- Vercel runtime error query: không có runtime errors trong cửa sổ 24 giờ được kiểm tra. Web Analytics hiện disabled; chưa thu thập field LCP/INP/CLS. Supabase Free không hỗ trợ Leaked Password Protection.
 
 Đây là read-only catalog/Advisor/runtime review có phạm vi; không phải pentest, negative RPC suite, pgTAP hoặc authenticated acceptance toàn diện. Không có DDL, DML, grants, RLS, Auth settings hoặc dữ liệu Hosted nào được thay đổi trong closeout này; không thay đổi secrets hay deployment.
+
+
+
+### RPC caller review — code-level remediation on handover branch
+
+- The first source scan found one browser-side RPC: the User Portal login form called `current_user_is_platform_admin` after password authentication. The role decision is now moved to the existing server-side `POST /api/auth/login` endpoint; the browser receives only safe result codes and no longer calls the role RPC directly.
+- The first scan found one dynamic RPC in the Admin archive/restore action. The operation is already allow-listed; the call is now expressed as two explicit literal RPC names so static inventory can map both callers.
+- Regression coverage scans the whole repository and asserts zero client, dynamic, unmatched, or authenticated-callable/no-source-caller findings. These code changes are on the handover branch and must pass branch CI before being called verified.
+- Live catalog check confirms all 31 public authenticated-callable functions have at least one auth/tenant guard hint, zero anon execute, and 40/40 public search paths are empty. This does not prove all business invariants or every negative case. Do not bulk-revoke grants.
 
 ## CSP Report-Only collection
 

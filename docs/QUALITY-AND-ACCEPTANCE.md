@@ -1,5 +1,19 @@
 # Quality & Acceptance — OBSIDIAN NETWORK
 
+## Final closeout — verified 28/12/2026
+
+**Local Windows result — user-confirmed:** FIX7 completed the consolidated local validation and public Production acceptance. `ALL VALIDATION STEPS PASSED` was emitted. The run reported **316 tests / 313 PASS / 0 FAIL / 3 SKIP**; TypeScript, ESLint, dependency audit (0 vulnerabilities), Production build, local Production smoke and public Production HTTP/browser acceptance all passed. The three SKIP results are PostgreSQL suites that require Supabase Local; they remain intentionally skipped because this project uses Supabase Hosted.
+
+**Authenticated permission matrix — user-confirmed:** **18 PASS / 0 FAIL** with four dedicated Owner/Member/Viewer/Platform Admin test identities. The temporary local Next.js Production server used `http://localhost:63156` and was stopped cleanly. This matrix is read-oriented; it did not send invitations, create/delete notifications, change workspace roles, or delete accounts. Auth sign-in did create temporary Hosted Auth sessions for the dedicated test identities.
+
+**Static inventories — user-confirmed:** 33 Server Actions, 9 Route Handlers, no unclassified entrypoints under the current scanner rules. Initial RPC scan reported 61 callsites, including one client-side and one dynamic RPC call, and two authenticated-callable RPCs with no literal source caller. The handover branch moves the User Portal login role check to the existing server login API and makes Admin archive/restore RPC names explicit; a regression test now checks the whole repository scan for zero client/dynamic/unmatched/unreferenced findings. These branch changes require CI verification before being marked PASS.
+
+**Live Supabase Hosted — read-only, 28/12/2026:** project `bgmyndhwlkglqrvfunsx` is `ACTIVE_HEALTHY`; Hosted history contains 14 versions through `20261228064651`. Catalog checks: 16/16 public tables have RLS; 40/40 public SECURITY DEFINER functions have empty `search_path`; 31 are executable by `authenticated`, 0 by `anon`, and 8 by `service_role`. A read-only guard-hint scan found no authenticated-callable public function without an auth/tenant helper or `auth.uid()` guard hint. This is structural evidence, not a substitute for negative authorization tests for every RPC. Advisor still lists 31 authenticated-callable SECURITY DEFINER warnings, six server-managed RLS tables without policies (INFO), and six unused-index notices (INFO). No Hosted migration, grants, RLS, Auth setting or application data were changed.
+
+**Vercel:** Production deployment on master commit `33bedeecab966847be2c81333d756ff1ad420415` was `READY`; the queried 24-hour runtime-error window had no errors. Web Analytics remains disabled and field LCP/INP/CLS have not been measured.
+
+**Operational gates still open:** Account Deletion destructive E2E; targeted System Notification isolation with a test send; invitation negative cases; full authenticated CSP review including Realtime/Storage; backup/restore drill into a separate recovery target; incident-response exercise; and field Web Vitals. The optional CLI logical export excludes managed Auth and Storage, so it is not a complete Supabase platform backup. Leaked Password Protection remains disabled and is unavailable on the current Supabase Free plan.
+
 **Cập nhật:** 27/12/2026  
 **Repository baseline:** branch `master`, HEAD `0d163e2e8396e39e7b19e0ef8be38a726f2564bc`. Permission E2E và System Notification hardening đã được commit/push. GitHub Actions Quality #19 (`52067695337`) **SUCCESS**; Vercel Production deployment `dpl_HVXFwHbaowgXfdsNzZNjaBfgcQxn` **READY** trên cùng commit.
 

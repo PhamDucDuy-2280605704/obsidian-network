@@ -7,12 +7,18 @@ import path from "node:path";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relativePath) => readFile(path.join(root, relativePath), "utf8");
 
-test("login distinguishes an unconfirmed email from invalid credentials", async () => {
+test("User login delegates role verification to the server API and preserves unconfirmed-email feedback", async () => {
   const source = await read("src/components/auth/auth-form.tsx");
-  assert.match(source, /function isEmailNotConfirmed\(/);
-  assert.match(source, /if \(isEmailNotConfirmed\(error\)\)/);
+  const route = await read("src/app/api/auth/login/route.ts");
+  assert.match(source, /fetch\("\/api\/auth\/login"/);
+  assert.match(source, /credentials: "same-origin"/);
+  assert.match(source, /isEmailNotConfirmed\(\{ code: loginResult\?\.code \}\)/);
   assert.match(source, /Mật khẩu chính xác nhưng email chưa được xác minh/);
   assert.match(source, /actionHref: "\/verify-email"/);
+  assert.doesNotMatch(source, /supabase\.rpc\(/);
+  assert.match(route, /error\.code === "email_not_confirmed"/);
+  assert.match(route, /code: "platform_admin_portal_required"/);
+  assert.match(route, /current_user_is_platform_admin/);
 });
 
 test("registration reconciles Auth email delivery errors before reporting failure", async () => {

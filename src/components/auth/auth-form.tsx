@@ -155,21 +155,22 @@ export function AuthForm({
       return;
     }
 
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) {
-      setFeedback({ kind: "error", text: "Không thể khởi tạo kết nối Supabase. Hãy kiểm tra .env.local." });
-      return;
-    }
-
     const localMail = isLocalSupabase();
     setPending(true);
 
     try {
       if (mode === "login") {
         clearRecoveryMarker();
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) {
-          if (isEmailNotConfirmed(error)) {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const loginResult = await response.json().catch(() => null) as { code?: string | null } | null;
+
+        if (!response.ok) {
+          if (isEmailNotConfirmed({ code: loginResult?.code })) {
             setFeedback({
               kind: "info",
               text: "Mật khẩu chính xác nhưng email chưa được xác minh. Hãy xác minh email trước khi đăng nhập.",
@@ -178,23 +179,32 @@ export function AuthForm({
             });
             return;
           }
-          setFeedback({ kind: "error", text: "Email hoặc mật khẩu không đúng. Hãy kiểm tra lại thông tin đăng nhập." });
+          if (loginResult?.code === "platform_admin_portal_required") {
+            setFeedback({
+              kind: "error",
+              text: "Đây là tài khoản quản trị. Vui lòng đăng nhập tại /admin/login.",
+              actionHref: "/admin/login",
+              actionLabel: "Đăng nhập Admin",
+            });
+            return;
+          }
+          setFeedback({
+            kind: "error",
+            text: response.status >= 500
+              ? "Dịch vụ xác thực tạm thời không phản hồi. Vui lòng thử lại."
+              : "Email hoặc mật khẩu không đúng. Hãy kiểm tra lại thông tin đăng nhập.",
+          });
           return;
         }
 
-        const { data: platformAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
-        if (roleError) {
-          await supabase.auth.signOut({ scope: "local" });
-          setFeedback({ kind: "error", text: "Không thể xác minh vai trò tài khoản. Vui lòng thử lại." });
-          return;
-        }
-        if (platformAdmin === true) {
-          await supabase.auth.signOut({ scope: "local" });
-          setFeedback({ kind: "error", text: "Đây là tài khoản quản trị. Vui lòng đăng nhập tại /admin/login." });
-          return;
-        }
         router.replace(returnTo);
         router.refresh();
+        return;
+      }
+
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
+        setFeedback({ kind: "error", text: "Không thể khởi tạo kết nối Supabase. Hãy kiểm tra .env.local." });
         return;
       }
 

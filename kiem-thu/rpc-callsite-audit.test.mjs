@@ -1,9 +1,12 @@
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildRpcCallsiteReport,
   classifyRpcSource,
   parseRpcCallSites,
+  scanRpcCallsites,
 } from "../scripts/rpc-callsite-audit.mjs";
 
 const functions = [
@@ -63,3 +66,12 @@ test("RPC report keeps missing source caller as review-needed, not an unused-fun
   assert.match(report.markdown, /public.update_profile\(uuid, text\)/);
 });
 
+
+test("project RPC audit has no client, dynamic, or statically uncalled authenticated RPCs", async () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const report = await scanRpcCallsites(root);
+  assert.equal(report.summary.clientCallsites, 0);
+  assert.equal(report.summary.dynamicCallsites, 0);
+  assert.equal(report.summary.callableWithoutSourceCaller, 0);
+  assert.equal(report.summary.unmatchedCallsites, 0);
+});

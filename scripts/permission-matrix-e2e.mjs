@@ -63,7 +63,7 @@ async function loadConfiguration() {
     throw new Error(`Sai Supabase target. Script chỉ cho phép Hosted project ${PROJECT_REF} (${expectedHost}); không chạy Local hoặc project khác.`);
   }
 
-  const baseUrl = new URL(config.E2E_BASE_URL?.trim() || "http://localhost:3000");
+  const baseUrl = new URL(process.env.E2E_BASE_URL?.trim() || config.E2E_BASE_URL?.trim() || "http://localhost:3000");
   if (baseUrl.protocol !== "http:" || baseUrl.hostname !== "localhost" || baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash) {
     throw new Error("E2E_BASE_URL phải là origin localhost dạng http://localhost:3000, không dùng domain Production.");
   }

@@ -17,7 +17,12 @@ export async function POST(request: Request) {
   await supabase.auth.signOut({ scope: "local" });
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return json({ error: "Email or password is incorrect." }, 401);
+  if (error) {
+    if (error.code === "email_not_confirmed") {
+      return json({ error: "Email confirmation is required.", code: "email_not_confirmed" }, 401);
+    }
+    return json({ error: "Email or password is incorrect.", code: "invalid_credentials" }, 401);
+  }
 
   const { data: isAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
   if (roleError) {
@@ -26,7 +31,10 @@ export async function POST(request: Request) {
   }
   if (isAdmin === true) {
     await supabase.auth.signOut({ scope: "local" });
-    return json({ error: "Platform Admin accounts must sign in at /admin/login." }, 403);
+    return json({
+      error: "Platform Admin accounts must sign in at /admin/login.",
+      code: "platform_admin_portal_required",
+    }, 403);
   }
   const { data: { user } } = await supabase.auth.getUser();
   return json({ user: user ? { id: user.id, email: user.email } : null, portal: "user" }, 200);
