@@ -1,5 +1,19 @@
 # Quality & Acceptance — OBSIDIAN NETWORK
 
+## Final closeout — verified 28/12/2026
+
+- Current GitHub `master` commit: `33bedeecab966847be2c81333d756ff1ad420415`; GitHub Actions Quality run `52241295461`: **SUCCESS**.
+- Vercel Production deployment `dpl_3pTQdc1mp2P7toLZSWT36GLEf6p9`: **READY**, source commit `33bedeecab966847be2c81333d756ff1ad420415`; runtime error scan (24h): no errors.
+- User confirmed local Windows `RUN-VALIDATION.ps1`: **ALL VALIDATION STEPS PASSED** after Batch 13 v1.0.4 FIX4.
+- Supabase Hosted: `ACTIVE_HEALTHY`, Free plan, PostgreSQL 17.12, 14 migration versions through `20261228064651_account_deletion_atomic_claim` (verified in Hosted history). Source migration filename is aligned by this closeout installer.
+- Catalog read-only snapshot: 16/16 public tables have RLS; 40 public `SECURITY DEFINER` functions have empty `search_path`; 31 are executable by `authenticated`, 0 by `anon`, 8 by `service_role`. Two Admin read RPCs without a direct auth-token pattern call `private.require_platform_admin()`, which checks `auth.uid()` against the Platform Admin registry. These are evidence points, not a substitute for negative tests.
+- Supabase Security Advisor: 31 authenticated-callable functions still show WARN; six no-policy RLS tables and six unused indexes are informational. No grants/RLS/functions were changed. Leaked Password Protection cannot be enabled on the current Free plan.
+- Vercel Web Analytics is disabled; field LCP/INP/CLS are **NOT MEASURED**. No analytics collection was enabled.
+- Free plan has no automatic daily Supabase backups. The manual CLI logical export script is prepared but not executed; its three files cover supported application schemas/data only and exclude managed Auth users/sessions/MFA and Storage metadata/object binaries. No full-platform backup or restore has been verified; managed Auth/Storage protection and a separate-target restore drill remain **NOT RUN**.
+- Account Deletion, targeted System Notifications, negative Invitation cases, authenticated Owner/Member/Viewer/Admin browser tests and authenticated CSP review remain **NOT RUN** because dedicated test identities/inboxes and explicit destructive/test scope were not available to this closeout.
+- Sections below dated 27/12/2026 are retained as historical evidence for the earlier commit; use this addendum and `docs/FINAL-CLOSEOUT-RUNBOOK.md` as the current status.
+
+
 **Cập nhật:** 27/12/2026  
 **Repository baseline:** branch `master`, HEAD `0d163e2e8396e39e7b19e0ef8be38a726f2564bc`. Permission E2E và System Notification hardening đã được commit/push. GitHub Actions Quality #19 (`52067695337`) **SUCCESS**; Vercel Production deployment `dpl_HVXFwHbaowgXfdsNzZNjaBfgcQxn` **READY** trên cùng commit.
 

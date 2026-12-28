@@ -122,7 +122,7 @@ test("account deletion confirmation is a single-use expiring token action, not a
   assert.match(actions[0].body, /retry_account_deletion_claim/);
   assert.match(actions[0].body, /auth\.admin\.deleteUser\(/);
   assert.match(actions[0].body, /complete_account_deletion_request/);
-  const atomicClaimMigration = await read("supabase/migrations/20261227161500_account_deletion_atomic_claim.sql");
+  const atomicClaimMigration = await read("supabase/migrations/20261228064651_account_deletion_atomic_claim.sql");
   assert.match(atomicClaimMigration, /AND c\.confirmed_at IS NULL/);
   assert.match(atomicClaimMigration, /v_expires_at <= v_now/);
   assert.match(atomicClaimMigration, /AND r\.status = 'requested'/);

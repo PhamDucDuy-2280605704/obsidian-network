@@ -5,7 +5,7 @@ import { test } from "node:test";
 const action = readFileSync(new URL("../src/app/actions/account.ts", import.meta.url), "utf8");
 const email = readFileSync(new URL("../src/lib/account/deletion-email.ts", import.meta.url), "utf8");
 const confirmation = readFileSync(new URL("../src/app/confirm-deletion/page.tsx", import.meta.url), "utf8");
-const atomicClaimMigration = readFileSync(new URL("../supabase/migrations/20261227161500_account_deletion_atomic_claim.sql", import.meta.url), "utf8");
+const atomicClaimMigration = readFileSync(new URL("../supabase/migrations/20261228064651_account_deletion_atomic_claim.sql", import.meta.url), "utf8");
 const atomicClaimSqlTest = readFileSync(new URL("../supabase/tests/account_deletion_atomic_claim.test.sql", import.meta.url), "utf8");
 const finalizationSqlTest = readFileSync(new URL("../supabase/tests/account_deletion_finalization.test.sql", import.meta.url), "utf8");
 const deletionRequestPage = readFileSync(new URL("../src/app/account/deletion-request/page.tsx", import.meta.url), "utf8");

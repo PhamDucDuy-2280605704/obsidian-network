@@ -16,6 +16,7 @@ import "./dang-nhap-quan-tri-va-trinh-duyet.test.mjs";
 import "./dieu-khien-tai-khoan-rieng.test.mjs";
 import "./duong-dan-quay-lai.test.mjs";
 import "./email-moi-workspace.test.mjs";
+import "./final-closeout-ops.test.mjs";
 import "./giao-dien-design-system.test.mjs";
 import "./giao-dien-quyen-owner.test.mjs";
 import "./goi-y-email.test.mjs";
@@ -69,6 +70,7 @@ const importedSuiteFiles = [
   "dieu-khien-tai-khoan-rieng.test.mjs",
   "duong-dan-quay-lai.test.mjs",
   "email-moi-workspace.test.mjs",
+  "final-closeout-ops.test.mjs",
   "giao-dien-design-system.test.mjs",
   "giao-dien-quyen-owner.test.mjs",
   "goi-y-email.test.mjs",

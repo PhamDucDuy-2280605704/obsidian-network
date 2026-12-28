@@ -94,8 +94,8 @@ test("Development standard prohibits unapproved Hosted mutations and destructive
 
 test("Database documentation matches the verified Hosted migration history and keeps Local SQL tests opt-in", async () => {
   const db = await read("docs/DATABASE-MIGRATIONS.md");
-  assert.match(db, /13\/13 source migrations khớp Hosted history/);
-  assert.match(db, /20261227063319_system_notification_read_markers_server_managed/);
+  assert.match(db, /14\/14 source migrations khớp Hosted history/);
+  assert.match(db, /\|\s*`20261227063319`\s*\|\s*`system_notification_read_markers_server_managed`\s*\|/);
   assert.match(db, /Không có migration đang chờ apply/);
   assert.doesNotMatch(db, /12\/13 source migrations|PENDING \/ NOT APPLIED/);
   assert.match(db, /`supabase\/migrations\/` là migration source duy nhất/);
@@ -108,7 +108,7 @@ test("Database documentation matches the verified Hosted migration history and k
 
 test("Security document records least-privilege findings without recommending bulk revoke", async () => {
   const security = await read("docs/SECURITY.md");
-  assert.match(security, /36\/36/);
+  assert.match(security, /40\/40/);
   assert.match(security, /EXECUTE cho `anon`[\s\S]*?0/);
   assert.match(security, /Không bulk-revoke/);
   assert.match(security, /Không có DDL, DML/);
@@ -123,9 +123,9 @@ test("Historical patch and checkpoint files are not the future project instructi
 
 test("Security document records current Hosted grants and read-marker isolation", async () => {
   const security = await read("docs/SECURITY.md");
-  assert.match(security, /13\/13/);
-  assert.match(security, /36 public SECURITY DEFINER functions/);
-  assert.match(security, /36\/36/);
+  assert.match(security, /14\/14/);
+  assert.match(security, /40 public SECURITY DEFINER functions/);
+  assert.match(security, /40\/40/);
   assert.match(security, /EXECUTE cho `anon`[\s\S]*?0/);
   assert.match(security, /authenticated chỉ có SELECT/);
   assert.match(security, /6 RLS-enabled tables without policies/);
@@ -135,5 +135,5 @@ test("Security document records current Hosted grants and read-marker isolation"
   const notificationDocs = await read("docs/NOTIFICATIONS.md");
   assert.match(notificationDocs, /20261227063319_system_notification_read_markers_server_managed/);
   const db = await read("docs/DATABASE-MIGRATIONS.md");
-  assert.match(db, /13\/13 source migrations khớp Hosted history/);
+  assert.match(db, /14\/14 source migrations khớp Hosted history/);
 });

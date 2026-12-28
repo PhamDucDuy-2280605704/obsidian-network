@@ -1,15 +1,15 @@
 # Database migrations — OBSIDIAN NETWORK
 
-**Checkpoint read-only:** 27/12/2026  
+**Checkpoint read-only:** 28/12/2026  
 **Supabase project:** `bgmyndhwlkglqrvfunsx` · **Region:** `ap-southeast-2` · **PostgreSQL:** `17.12.0.002` · **Status:** `ACTIVE_HEALTHY`
 
 ## 1. Trạng thái hiện tại
 
 Đối chiếu read-only source migration filenames với Supabase Hosted migration history:
 
-- `supabase/migrations/` có **13 migration**.
-- Supabase Hosted migration history có đủ **13/13 version** tương ứng; **13/13 source migrations khớp Hosted history**.
-- Version mới nhất: `20261227063319_system_notification_read_markers_server_managed`.
+- `supabase/migrations/` có **14 migration**.
+- Supabase Hosted migration history có đủ **14/14 version** tương ứng; **14/14 source migrations khớp Hosted history** sau khi căn chỉnh timestamp của atomic-claim migration.
+- Version mới nhất: `20261228064651_account_deletion_atomic_claim`.
 - Không có migration đang chờ apply tại thời điểm closeout.
 - Hosted history/catalog/ACL chỉ được đọc để xác minh; closeout không apply migration, DDL, DML, grants, RLS, Auth settings hoặc thay dữ liệu Hosted.
 
@@ -34,6 +34,7 @@ Migration history equality không thay thế kiểm tra schema, function body, c
 | `20261224124352` | `foreign_key_supporting_indexes` | 17 B-tree indexes hỗ trợ FK |
 | `20261224124408` | `account_deletion_finalization` | Service-role-only finalizer cho retained deletion request |
 | `20261227063319` | `system_notification_read_markers_server_managed` | Browser chỉ SELECT read markers; mọi ghi đi qua recipient-scoped RPC |
+| `20261228064651` | `account_deletion_atomic_claim` | Atomic claim/retry/renew/release trước Auth deletion; recovery lease và finalizer service-role-only |
 
 ## 3. Schema source và Hosted
 
