@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { createConnection } from "node:net";
 import { createInterface } from "node:readline";
 import nodemailer from "nodemailer";
+import { escapeEmailHtml } from "@/lib/email/html";
 
 function encodeBase64Lines(value: string): string {
   const encoded = Buffer.from(value, "utf8").toString("base64");
@@ -212,9 +213,6 @@ async function sendResend(input: {
   if (!response.ok) throw new Error("provider_unavailable");
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "\'": "&#39;" })[character] ?? character);
-}
 
 export async function sendWorkspaceInvitationEmail(input: {
   to: string;
@@ -232,9 +230,9 @@ export async function sendWorkspaceInvitationEmail(input: {
     "Liên kết hết hạn sau 7 ngày và chỉ người dùng đã xác minh đúng email nhận lời mời mới có thể chấp nhận.",
     "Nếu bạn không mong đợi lời mời này, hãy bỏ qua email.",
   ].join("\n");
-  const safeName = escapeHtml(input.workspaceName);
-  const safeInviter = escapeHtml(input.inviterEmail);
-  const safeUrl = escapeHtml(input.acceptUrl);
+  const safeName = escapeEmailHtml(input.workspaceName);
+  const safeInviter = escapeEmailHtml(input.inviterEmail);
+  const safeUrl = escapeEmailHtml(input.acceptUrl);
   const html = `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#17191d"><h2>OBSIDIAN NETWORK</h2><p>${safeInviter} đã mời bạn tham gia Workspace <strong>${safeName}</strong>.</p><p><a href="${safeUrl}" style="display:inline-block;padding:12px 18px;background:#8b5cf6;color:#fff;text-decoration:none">Chấp nhận lời mời</a></p><p>Liên kết hết hạn sau 7 ngày. Bạn cần đăng nhập bằng email đã xác minh khớp với địa chỉ nhận lời mời.</p><p>Nếu bạn không mong đợi lời mời này, hãy bỏ qua email.</p></div>`;
 
   const provider = (process.env.WORKSPACE_EMAIL_PROVIDER ?? (process.env.NODE_ENV === "production" ? "smtp" : "local-smtp")).trim().toLowerCase();

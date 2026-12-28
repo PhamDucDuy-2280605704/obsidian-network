@@ -7,7 +7,7 @@ BEGIN;
 SELECT no_plan();
 
 -- ============================================================
--- TEST 1: Tạo yêu cầu xóa tài khoản và xác nhận email hợp lệ
+-- TEST 1: Tạo yêu cầu xóa tài khoản và token xác nhận email chưa sử dụng
 -- ============================================================
 
 INSERT INTO auth.users (
@@ -53,7 +53,7 @@ INSERT INTO public.account_deletion_confirmations (
   pg_catalog.now() + interval '30 minutes',
   pg_catalog.now(),
   pg_catalog.now(),
-  pg_catalog.now()
+  NULL
 );
 
 -- ============================================================
@@ -96,6 +96,26 @@ SELECT ok(
       'public.complete_account_deletion_request(uuid)'::regprocedure
   ),
   'Deletion finalization RPC is SECURITY DEFINER with an empty search_path'
+);
+
+-- ============================================================
+-- TEST 3A: Claim yêu cầu requested trước khi xóa Auth user
+-- ============================================================
+
+SET LOCAL ROLE service_role;
+
+SELECT is(
+  (SELECT pg_catalog.count(*) FROM public.claim_account_deletion_request(pg_catalog.repeat('7', 64))),
+  1::bigint,
+  'A requested account deletion is atomically claimed before Auth deletion'
+);
+
+RESET ROLE;
+
+SELECT is(
+  (SELECT status FROM public.account_deletion_requests WHERE id = '72000000-0000-4000-8000-000000000002'),
+  'deleting'::text,
+  'The request enters deleting before the Auth user is removed'
 );
 
 -- ============================================================
@@ -159,13 +179,9 @@ SELECT is(
 );
 
 SELECT is(
-  (
-    SELECT token_hash
-    FROM public.account_deletion_confirmations
-    WHERE request_id = '72000000-0000-4000-8000-000000000002'
-  ),
-  NULL::text,
-  'The consumed token hash is cleared after successful deletion'
+  (SELECT token_hash FROM public.account_deletion_confirmations WHERE request_id = '72000000-0000-4000-8000-000000000002'),
+  pg_catalog.repeat('7', 64),
+  'The consumed token hash remains as an idempotency proof after successful deletion'
 );
 
 SELECT is(

@@ -101,6 +101,9 @@ export async function proxy(request: NextRequest) {
   const canonical = canonicalUserPath(pathname, search);
   if (canonical) return NextResponse.redirect(new URL(canonical, request.url), 308);
 
+  // Public CSP diagnostics must not trigger an unrelated Supabase session refresh.
+  if (pathname === "/api/security/csp-report") return NextResponse.next({ request });
+
   const adminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const adminLoginRoute = pathname === "/admin/login";
   const userProtectedRoute = isUserProtectedPath(pathname);

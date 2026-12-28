@@ -1,15 +1,12 @@
-/*
- * OBSIDIAN NETWORK — Unified Typography
- * Shared by public pages, User Portal, Admin Portal and Auth pages.
- * Uses local system fonts only; no external font requests.
- */
+/* OBSIDIAN NETWORK — shared typography tokens and semantic defaults.
+   Component styles may use the same tokens for their own hierarchy. */
 :root {
   --on-font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
 
   --on-size-caption: 13px;
   --on-size-support: 15px;
-  --on-size-body: 17px;
-  --on-size-card-title: 20px;
+  --on-size-body: 16px;
+  --on-size-card-title: 18px;
   --on-size-panel-title: 22px;
   --on-size-section-title: clamp(32px, 4vw, 48px);
   --on-size-display: clamp(42px, 5vw, 64px);
@@ -23,7 +20,9 @@
   --on-line-support: 1.5;
   --on-line-body: 1.7;
 
-  /* Compatibility aliases for existing component stylesheets. */
+  --on-dark-strong: #f2f4f6;
+  --on-dark-body: #c4ccd4;
+
   --ui-font-caption: var(--on-size-caption);
   --ui-font-label: var(--on-size-support);
   --ui-font-body: var(--on-size-body);
@@ -31,148 +30,84 @@
   --ui-font-title: var(--on-size-section-title);
 }
 
-/* One font stack throughout both portals and every public page. */
-html,
-body,
-body * {
-  font-family: var(--on-font-family) !important;
-}
-
-body :is(code, pre, kbd, samp) {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace !important;
+html {
+  font-family: var(--on-font-family);
+  scroll-behavior: smooth;
+  text-size-adjust: 100%;
 }
 
 body {
-  font-size: var(--on-size-body) !important;
-  font-weight: var(--on-weight-regular) !important;
-  line-height: var(--on-line-body) !important;
+  font-family: var(--on-font-family);
+  font-size: var(--on-size-body);
+  font-weight: var(--on-weight-regular);
+  line-height: var(--on-line-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Reading copy is consistently 17px, including CSS-module pages. */
-body p,
-body li,
-body dd,
-body dt,
-body blockquote,
-body [class] p,
-body [class] li,
-body [class] dd,
-body [class] dt {
-  font-size: var(--on-size-body) !important;
-  font-weight: var(--on-weight-regular) !important;
-  line-height: var(--on-line-body) !important;
+:where(button, input, select, textarea, summary) {
+  font-family: inherit;
 }
 
-/* Main page headings. */
-body h1,
-body [class] h1 {
-  font-size: var(--on-size-section-title) !important;
-  font-weight: var(--on-weight-bold) !important;
-  line-height: var(--on-line-heading) !important;
-  letter-spacing: normal !important;
+:where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--on-font-family);
+  font-weight: var(--on-weight-bold);
+  line-height: var(--on-line-heading);
+  text-wrap: pretty;
 }
 
-/* Public landing-page hero uses the display tier. */
-body .hero-copy h1 {
-  font-size: var(--on-size-display) !important;
-  line-height: 1.12 !important;
+h1 {
+  font-size: var(--on-size-section-title);
 }
 
-/* Panel headings. */
-body h2,
-body [class] h2 {
-  font-size: var(--on-size-panel-title) !important;
-  font-weight: var(--on-weight-bold) !important;
-  line-height: var(--on-line-heading) !important;
-  letter-spacing: normal !important;
+.hero-copy h1 {
+  font-size: var(--on-size-display);
 }
 
-/* Public section headings are larger than card/panel headings. */
-body .section-heading h2,
-body .principles-copy h2 {
-  font-size: var(--on-size-section-title) !important;
-  font-weight: var(--on-weight-bold) !important;
-  line-height: var(--on-line-heading) !important;
-  letter-spacing: normal !important;
+.auth-title,
+.account-heading h1,
+.pageHeading h1 {
+  font-size: clamp(34px, 4vw, 48px);
 }
 
-body h3,
-body [class] h3 {
-  font-size: var(--on-size-card-title) !important;
-  font-weight: var(--on-weight-bold) !important;
-  line-height: 1.4 !important;
-  letter-spacing: normal !important;
+h2 {
+  font-size: var(--on-size-panel-title);
 }
 
-body h4,
-body [class] h4 {
-  font-size: var(--on-size-body) !important;
-  font-weight: var(--on-weight-semibold) !important;
-  line-height: 1.5 !important;
+.section-heading h2,
+.principles-copy h2 {
+  font-size: var(--on-size-section-title);
 }
 
-/* Navigation, buttons, labels and form controls. */
-body a,
-body [class] a,
-body button,
-body [class] button,
-body input,
-body [class] input,
-body select,
-body [class] select,
-body textarea,
-body [class] textarea,
-body label,
-body [class] label,
-body summary,
-body [class] summary {
-  font-size: var(--on-size-support) !important;
-  font-weight: var(--on-weight-medium) !important;
-  line-height: var(--on-line-support) !important;
+h3 {
+  font-size: var(--on-size-card-title);
 }
 
-body label,
-body [class] label {
-  font-weight: var(--on-weight-semibold) !important;
+h4,
+h5,
+h6 {
+  font-size: var(--on-size-body);
 }
 
-/* Metadata, helper text, badges and eyebrow labels. */
-body small,
-body [class] small,
-body time,
-body th,
-body [class*="eyebrow"],
-body [class*="Eyebrow"],
-body [class*="caption"],
-body [class*="Caption"],
-body [class*="meta"],
-body [class*="Meta"],
-body [class*="badge"],
-body [class*="Badge"],
-body [class*="status"],
-body [class*="Status"] {
-  font-size: var(--on-size-caption) !important;
-  font-weight: var(--on-weight-semibold) !important;
-  line-height: 1.5 !important;
+:where(p, li, dd, dt, blockquote) {
+  line-height: var(--on-line-body);
 }
 
-body strong,
-body b {
-  font-weight: var(--on-weight-semibold) !important;
+:where(label, button, input, select, textarea, summary, .button, .text-link) {
+  font-size: var(--on-size-support);
+  line-height: var(--on-line-support);
 }
 
-body h1 strong,
-body h1 b,
-body h2 strong,
-body h2 b,
-body h3 strong,
-body h3 b {
-  font-weight: var(--on-weight-bold) !important;
+:where(small, time, th, [class*="eyebrow"], [class*="caption"], [class*="meta"], [class*="badge"], [class*="status"]) {
+  font-size: var(--on-size-caption);
+  line-height: var(--on-line-support);
 }
 
-body input::placeholder,
-body textarea::placeholder {
-  font: inherit;
+:where(code, pre, kbd, samp) {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+}
+
+:where(input, textarea)::placeholder {
   opacity: .72;
 }
 
@@ -184,9 +119,7 @@ body textarea::placeholder {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body *,
-  body *::before,
-  body *::after {
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
   }
 }

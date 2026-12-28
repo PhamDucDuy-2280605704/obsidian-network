@@ -23,19 +23,14 @@ test("Mọi trang private dùng PrivateTopbar gắn user.id; thang chữ áp d�
     const layoutTag = file === "src/app/notifications/page.tsx" ? "MainLayout" : "PrivateTopbar";
     const props = `current="${section}" userId=\\{user\\.id\\} email=\\{user\\.email \\?\\? null\\}`;
     assert.match(page, new RegExp(layoutTag === "MainLayout" ? `<MainLayout ${props}>` : `<PrivateTopbar ${props} />`), file);
-    if (scaled) {
-      assert.match(page, /className=\{`account-page \$\{privateScale\.scale\}`\}/, `${file} thiếu thang chữ`);
-    } else {
-      assert.doesNotMatch(page, /privateScale/, `${file} là bố cục đã duyệt, không áp thang chữ chung`);
-    }
+    if (scaled) assert.match(page, /className=\{`account-page \$\{privateScale\.scale\}`\}/, `${file} thiếu thang chữ`);
+    else assert.doesNotMatch(page, /privateScale/, `${file} là bố cục đã duyệt, không áp thang chữ chung`);
   }
 });
 
-test("PrivateTopbar: điều hướng chính, đánh dấu trang hiện tại và số thông báo tải không chặn trang", async () => {
+test("PrivateTopbar giữ điều hướng, aria-current và badge thông báo không chặn trang", async () => {
   const topbar = await read("src/components/private/private-topbar.tsx");
-  for (const href of ["/overview", "/workspace", "/notifications", "/profile"]) {
-    assert.ok(topbar.includes(`href="${href}"`), `thiếu ${href}`);
-  }
+  for (const href of ["/overview", "/workspace", "/notifications", "/profile"]) assert.ok(topbar.includes(`href="${href}"`), `thiếu ${href}`);
   assert.match(topbar, /aria-current=\{current ===/);
   assert.match(topbar, /<Suspense fallback=\{null\}>\s*<UnreadBadge \/>/);
   assert.match(topbar, /count_my_unread_notifications/);
@@ -43,14 +38,15 @@ test("PrivateTopbar: điều hướng chính, đánh dấu trang hiện tại v�
   assert.match(topbar, /async function loadUnreadCount\(\): Promise<number>/);
 });
 
-test("Thang chữ dùng chung ghi đè được quy tắc !important toàn cục", async () => {
+test("Thang chữ private dùng token theo component, không cần override !important", async () => {
   const css = await read("src/components/private/private-scale.module.css");
-  assert.match(css, /\.scale h2 \{ font-size: var\(--on-size-panel-title\) !important;/);
-  assert.match(css, /\.scale h3 \{ font-size: var\(--on-size-card-title\) !important;/);
-  assert.match(css, /\.scale \[class\*="eyebrow"\] \{ font-size: var\(--on-size-caption\) !important; font-weight: 700 !important;/);
+  assert.match(css, /\.scale h2\s*\{[^}]*font-size:\s*var\(--on-size-panel-title\)/s);
+  assert.match(css, /\.scale h3\s*\{[^}]*font-size:\s*var\(--on-size-card-title\)/s);
+  assert.match(css, /\.scale \[class\*="eyebrow"\]\s*\{[^}]*font-size:\s*var\(--on-size-caption\)/s);
+  assert.doesNotMatch(css, /!important/);
 });
 
-test("Danh sách Workspace: hero, thanh số liệu, danh sách và form tạo trong bố cục hai cột", async () => {
+test("Danh sách Workspace có hero, thanh số liệu, danh sách và form tạo trong bố cục hai cột", async () => {
   const page = await read("src/app/workspaces/page.tsx");
   assert.doesNotMatch(page, /SignOutForm/);
   assert.match(page, /href="#tao-workspace"/);
@@ -62,10 +58,11 @@ test("Danh sách Workspace: hero, thanh số liệu, danh sách và form tạo t
   assert.match(page, /name="expected_user_id" value=\{user\.id\}/);
 });
 
-test("Dashboard dùng tông tím/cyan, không còn màu vàng cũ", async () => {
+test("Dashboard dùng tông tím/cyan và heading theo token chung", async () => {
   const css = await read("src/components/dashboard/dashboard.module.css");
+  const type = await read("src/components/dashboard/dashboard.module.css");
   assert.doesNotMatch(css, /#d4b58b|#e1c59e|rgba\(212, 181, 139/i);
   assert.match(css, /#b58cff/);
   assert.match(css, /\.verified \{[^}]*rgba\(103, 232, 249/);
-  assert.match(css, /\.welcome h1 \{ font-size: clamp\(34px, 4vw, 48px\) !important;/);
+  assert.match(type, /\.welcome h1\s*\{[^}]*font-size:\s*clamp\(34px, 4vw, 48px\)/s);
 });

@@ -257,3 +257,89 @@
 .itemMeta :global(.text-link) { color: #c8aaff; font-size: var(--on-size-support); font-weight: 600; text-decoration: none; }
 .itemMeta :global(.text-link):hover { text-decoration: underline; }
 .readButton { font-size: var(--on-size-caption); }
+
+/* UI NOTIFICATIONS RESPONSIVE RULES */
+/* Notifications keep controls and long content usable on narrow screens. */
+.container,
+.header,
+.summary,
+.item,
+.itemContent,
+.itemHeading,
+.itemMeta,
+.footer {
+  min-width: 0;
+}
+
+.header h1,
+.header p,
+.itemHeading h2,
+.itemContent p,
+.itemMeta,
+.footer span {
+  overflow-wrap: anywhere;
+}
+
+.item {
+  grid-template-columns: 118px minmax(0, 1fr) auto;
+}
+
+.readButton {
+  min-height: 36px;
+  padding: 7px 9px;
+}
+
+@media (max-width: 720px) {
+  .container {
+    width: min(100% - 28px, 1080px);
+    padding-top: 34px;
+  }
+
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .headerActions {
+    justify-content: flex-start;
+  }
+
+  .summary {
+    align-items: flex-start;
+  }
+
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .item > form {
+    justify-self: start;
+  }
+
+  .category {
+    max-width: none;
+  }
+
+  .footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 380px) {
+  .container {
+    width: calc(100% - 24px);
+  }
+
+  .headerActions :global(.button) {
+    min-height: 38px;
+    padding-inline: 11px;
+  }
+
+  .summary {
+    padding: 15px;
+  }
+}

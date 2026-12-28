@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { createRequire } from "node:module";
+import { assertGlobalSecurityHeaders, assertInvitationPrivacyHeaders } from "./lib/security-smoke-headers.mjs";
 
 const require = createRequire(import.meta.url);
 const nextCli = require.resolve("next/dist/bin/next");
@@ -208,8 +209,23 @@ async function checkProtected(pathname) {
   );
 }
 
+async function checkSecurityHeaders() {
+  const response = await fetch(baseUrl, { redirect: "manual" });
+  assertGlobalSecurityHeaders(response);
+  process.stdout.write("PASS global security headers and CSP Report-Only directives\n");
+}
+
+async function checkInvitationPrivacyHeaders() {
+  const response = await fetch(new URL("/workspace-invitations/accept", baseUrl), {
+    redirect: "manual",
+  });
+  assertInvitationPrivacyHeaders(response);
+  process.stdout.write("PASS invitation accept privacy/cache/index headers\n");
+}
 try {
   await waitForServer();
+  await checkSecurityHeaders();
+  await checkInvitationPrivacyHeaders();
 
   // ==========================================
   // 1. PUBLIC ROUTES

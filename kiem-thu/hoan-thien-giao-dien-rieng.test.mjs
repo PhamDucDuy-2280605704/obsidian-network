@@ -24,28 +24,26 @@ test("Nhãn trang Tùy chỉnh thông báo bằng tiếng Việt", async () => {
   assert.doesNotMatch(prefs, /\/ NOTIFICATIONS/);
 });
 
-test("Thông báo: dòng meta căn theo đường cơ sở, liên kết Workspace màu tím, nút đọc không nhỏ hơn 13px", async () => {
+test("Thông báo giữ metadata rõ ràng và nút đọc đủ lớn", async () => {
   const css = await read("src/app/notifications/notifications.module.css");
   assert.match(css, /\.itemMeta \{ align-items: baseline; font-size: var\(--on-size-caption\); \}/);
   assert.match(css, /\.itemMeta :global\(\.text-link\) \{ color: #c8aaff;/);
   assert.match(css, /\.readButton \{ font-size: var\(--on-size-caption\); \}/);
+  assert.match(css, /\.itemContent,\s*\.itemHeading,\s*\.itemMeta/);
 });
 
-test("Ô chọn dùng tông tím và đoạn dưới khung danh tính có khoảng cách", async () => {
+test("Private pages use shared typography tokens without broad !important overrides", async () => {
   const scale = await read("src/components/private/private-scale.module.css");
-  assert.match(scale, /\.scale input\[type="checkbox"\] \{ accent-color: #b58cff; \}/);
-  assert.match(scale, /\.scale :global\(\.account-identity-notice\) \+ p \{ margin-top: 16px; \}/);
+  assert.match(scale, /\.scale h1\s*\{[^}]*font-size:\s*clamp\(34px, 4vw, 48px\)/s);
+  assert.match(scale, /\.scale h2\s*\{[^}]*var\(--on-size-panel-title\)/s);
+  assert.match(scale, /accent-color:\s*var\(--on-accent/);
+  assert.match(scale, /\.scale :global\(\.account-identity-notice\) \+ p/);
+  assert.doesNotMatch(scale, /!important/);
 });
 
-test("Tiêu đề trang xác thực dùng thang chữ gọn thay cho cỡ hero 68px", async () => {
+test("Auth title uses the compact page-heading type tier", async () => {
   const shell = await read("src/components/auth/auth-shell.tsx");
   assert.match(shell, /<h1 className=\{`auth-title \$\{styles\.title\}`\}>/);
   const css = await read("src/components/auth/auth-shell.module.css");
-  assert.match(css, /\.title \{ font-size: clamp\(34px, 4vw, 48px\) !important;/);
-});
-
-test("Khu vực private không tràn ngang khi tiêu đề thẻ chứa email dài", async () => {
-  const scale = await read("src/components/private/private-scale.module.css");
-  assert.match(scale, /\.scale :global\(\.account-container\) \{ grid-template-columns: minmax\(0, 1fr\); \}/);
-  assert.match(scale, /\.scale :global\(\.account-card-heading\) h2 \{ overflow-wrap: anywhere; \}/);
+  assert.match(css, /\.title\s*\{\s*font-size:\s*clamp\(34px, 4vw, 48px\)/);
 });

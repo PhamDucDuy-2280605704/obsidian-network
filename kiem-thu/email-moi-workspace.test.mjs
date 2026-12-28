@@ -112,3 +112,49 @@ test("SMTP accepted-recipient parsing safely handles Nodemailer response types",
   assert.match(mailer, /acceptedRecipients\.some\(\(recipient\) => \{[\s\S]*?acceptedRecipientAddress\(recipient\)/);
   assert.doesNotMatch(mailer, /typeof recipient === "string" \? recipient : recipient\.address/);
 });
+const emailHtmlTypeScriptModule = await import("typescript");
+const emailHtmlTypeScript = emailHtmlTypeScriptModule.default ?? emailHtmlTypeScriptModule;
+const emailHtmlSource = await read("src/lib/email/html.ts");
+const emailHtmlCompiled = emailHtmlTypeScript.transpileModule(emailHtmlSource, {
+  compilerOptions: {
+    module: emailHtmlTypeScript.ModuleKind.ESNext,
+    target: emailHtmlTypeScript.ScriptTarget.ES2022,
+  },
+}).outputText;
+const emailHtmlModuleUrl = `data:text/javascript;base64,${Buffer.from(emailHtmlCompiled).toString("base64")}`;
+const { escapeEmailHtml } = await import(emailHtmlModuleUrl);
+
+test("shared email HTML escaping encodes every HTML-significant character", () => {
+  assert.equal(escapeEmailHtml(`&<>"'`), "&amp;&lt;&gt;&quot;&#39;");
+});
+
+test("shared email HTML escaping neutralizes markup and quoted attribute payloads", () => {
+  const payload = `<img src=x onerror="alert('x')">&`;
+  assert.equal(
+    escapeEmailHtml(payload),
+    "&lt;img src=x onerror=&quot;alert(&#39;x&#39;)&quot;&gt;&amp;",
+  );
+});
+
+test("shared email HTML escaping preserves ordinary Unicode text", () => {
+  assert.equal(escapeEmailHtml("Xin chào OBSIDIAN NETWORK – lời mời Workspace"), "Xin chào OBSIDIAN NETWORK – lời mời Workspace");
+});
+
+test("Workspace Invitation template uses the shared escaper for all untrusted HTML values", async () => {
+  const mailer = await read("src/lib/workspaces/mailer.ts");
+  assert.match(mailer, /import \{ escapeEmailHtml \} from "@\/lib\/email\/html"/);
+  assert.match(mailer, /escapeEmailHtml\(input\.workspaceName\)/);
+  assert.match(mailer, /escapeEmailHtml\(input\.inviterEmail\)/);
+  assert.match(mailer, /escapeEmailHtml\(input\.acceptUrl\)/);
+  assert.doesNotMatch(mailer, /function escapeHtml\s*\(/);
+});
+
+test("Account Deletion template uses the shared escaper for message text and confirmation href", async () => {
+  const mailer = await read("src/lib/account/deletion-email.ts");
+  assert.match(mailer, /import \{ escapeEmailHtml \} from "@\/lib\/email\/html"/);
+  assert.match(mailer, /escapeEmailHtml\(intro\)/);
+  assert.match(mailer, /escapeEmailHtml\(confirmationUrl\)/);
+  assert.match(mailer, /buildAccountDeletionConfirmationUrl\(/);
+  assert.doesNotMatch(mailer, /const escapeHtml\s*=/);
+});
+

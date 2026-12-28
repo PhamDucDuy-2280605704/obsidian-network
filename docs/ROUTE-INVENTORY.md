@@ -73,6 +73,12 @@ User thường không được cấp Platform Admin bằng metadata hoặc clien
 | `POST /api/admin/auth/logout` | Admin local sign-out | Admin cookie |
 | `GET /api/admin/auth/me` | Admin session | Admin cookie |
 
+## Security reporting API
+
+| Method + route | Mục đích | Session |
+|---|---|---|
+| `POST /api/security/csp-report` | Nhận CSP Report-Only diagnostics; payload bị giới hạn kích thước và redact trước khi log | Public browser report; không đọc User/Admin session |
+
 ## Screen states
 
 Mỗi page có dữ liệu riêng phải xử lý loading, empty, error, unauthorized và responsive state. Screen chính:

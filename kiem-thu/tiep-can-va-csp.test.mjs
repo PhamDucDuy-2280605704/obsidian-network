@@ -54,3 +54,61 @@ test("CSP is installed in report-only mode and not as an enforcing header", asyn
   assert.doesNotMatch(config, /key: "Content-Security-Policy"\s*,/);
   assert.doesNotMatch(config, /unsafe-eval/);
 });
+test("Local production smoke verifies security and invitation privacy headers", async () => {
+  const smoke = await read("scripts/smoke-check.mjs");
+  const config = await read("next.config.ts");
+
+  assert.match(smoke, /assertGlobalSecurityHeaders/);
+  assert.match(smoke, /assertInvitationPrivacyHeaders/);
+  assert.match(smoke, /await checkSecurityHeaders\(\);/);
+  assert.match(smoke, /await checkInvitationPrivacyHeaders\(\);/);
+  assert.match(smoke, /response = await fetch\(baseUrl, \{ redirect: "manual" \}\)/);
+  assert.match(config, /key: "Content-Security-Policy-Report-Only"/);
+  assert.match(config, /Permissions-Policy/);
+  assert.match(config, /no-referrer/);
+  assert.match(config, /private, no-store, max-age=0/);
+  assert.match(config, /noindex, nofollow, noarchive/);
+});
+
+test("Security smoke validators accept correct headers and reject missing protections", async () => {
+  const {
+    assertGlobalSecurityHeaders,
+    assertInvitationPrivacyHeaders,
+  } = await import("../scripts/lib/security-smoke-headers.mjs");
+
+  const globalHeaders = {
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "content-security-policy-report-only": "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; connect-src 'self' https://bgmyndhwlkglqrvfunsx.supabase.co",
+  };
+  assert.doesNotThrow(() => assertGlobalSecurityHeaders(new Response("ok", { status: 200, headers: globalHeaders })));
+  assert.throws(() => assertGlobalSecurityHeaders(new Response("ok", {
+    status: 200,
+    headers: { ...globalHeaders, "x-frame-options": "SAMEORIGIN" },
+  })), /x-frame-options expected DENY/);
+  assert.throws(() => assertGlobalSecurityHeaders(new Response("ok", {
+    status: 200,
+    headers: { ...globalHeaders, "content-security-policy-report-only": "default-src 'self'" },
+  })), /missing base-uri/);
+  assert.throws(() => assertGlobalSecurityHeaders(new Response("ok", {
+    status: 200,
+    headers: { ...globalHeaders, "x-powered-by": "Next.js" },
+  })), /X-Powered-By/);
+
+  const invitationHeaders = {
+    "referrer-policy": "no-referrer",
+    "cache-control": "private, no-store, max-age=0",
+    "x-robots-tag": "noindex, nofollow, noarchive",
+  };
+  assert.doesNotThrow(() => assertInvitationPrivacyHeaders(new Response("ok", { status: 307, headers: invitationHeaders })));
+  assert.throws(() => assertInvitationPrivacyHeaders(new Response("ok", {
+    status: 200,
+    headers: { ...invitationHeaders, "cache-control": "private, max-age=0" },
+  })), /private and no-store/);
+  assert.throws(() => assertInvitationPrivacyHeaders(new Response("ok", {
+    status: 200,
+    headers: { ...invitationHeaders, "referrer-policy": "strict-origin" },
+  })), /no-referrer/);
+});

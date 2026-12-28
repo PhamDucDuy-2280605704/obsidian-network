@@ -24,7 +24,7 @@ test("Workspace invitation flow keeps token, identity, email and delivery checks
   assert.match(actions, /p_delivery_status: "failed"/);
   assert.match(actions, /p_delivery_status: "sent"/);
   assert.match(mailer, /Idempotency-Key/);
-  assert.match(mailer, /escapeHtml/);
+  assert.match(mailer, /escapeEmailHtml\(input\.workspaceName\)/);
   assert.match(sqlTest, /Only a 64-character SHA-256 token hash is stored/);
   assert.match(sqlTest, /Wrong-email user cannot accept the invitation/);
   assert.match(sqlTest, /Unverified email cannot accept an invitation/);

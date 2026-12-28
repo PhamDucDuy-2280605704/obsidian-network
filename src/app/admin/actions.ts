@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseAdminServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/service";
+import { buildPublicApplicationUrl } from "@/lib/app-url";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -215,12 +216,14 @@ export async function adminSendPasswordResetAction(formData: FormData) {
   }
 
   const auditDetail = { target_user_id: targetId, email_domain: email.split("@")[1] ?? null };
+  const resetRedirectUrl = buildPublicApplicationUrl("/reset-password");
+  if (!resetRedirectUrl) redirect("/admin/users?status=reset-url-config");
   if (!(await writeAdminLog(service, user.id, "password_reset_requested", targetId, auditDetail))) {
     redirect("/admin/users?status=audit-error");
   }
 
   const { error } = await service.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.WORKSPACE_APP_URL ?? "http://localhost:3000"}/reset-password`,
+    redirectTo: resetRedirectUrl,
   });
   if (error) {
     await writeAdminLogBestEffort(service, user.id, "password_reset_failed", { ...auditDetail, error_code: safeErrorCode(error) });
@@ -331,12 +334,14 @@ export async function adminDeleteSettingAction(formData: FormData) {
 export async function adminRequestOwnPasswordResetAction() {
   const { user, service } = await requireAdmin();
   if (!user.email) redirect("/admin/profile?status=reset-error");
+  const resetRedirectUrl = buildPublicApplicationUrl("/reset-password");
+  if (!resetRedirectUrl) redirect("/admin/profile?status=reset-url-config");
   if (!(await writeAdminLog(service, user.id, "admin_password_reset_requested", user.id, {}))) {
     redirect("/admin/profile?status=audit-error");
   }
 
   const { error } = await service.auth.resetPasswordForEmail(user.email, {
-    redirectTo: `${process.env.WORKSPACE_APP_URL ?? "http://localhost:3000"}/reset-password`,
+    redirectTo: resetRedirectUrl,
   });
   if (error) {
     await writeAdminLogBestEffort(service, user.id, "admin_password_reset_failed", { error_code: safeErrorCode(error) });

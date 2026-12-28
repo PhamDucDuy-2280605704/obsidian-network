@@ -70,6 +70,15 @@ Catalog hiện có **36 public SECURITY DEFINER functions**; mọi function đ�
 
 Đây là read-only catalog/Advisor/runtime review có phạm vi; không phải pentest, negative RPC suite, pgTAP hoặc authenticated acceptance toàn diện. Không có DDL, DML, grants, RLS, Auth settings hoặc dữ liệu Hosted nào được thay đổi trong closeout này; không thay đổi secrets hay deployment.
 
+## CSP Report-Only collection
+
+- Browser CSP reports are accepted at `POST /api/security/csp-report` through both the Reporting API and legacy `report-uri` formats. When Vercel system environment variables are exposed, Production advertises an absolute endpoint URL from `VERCEL_PROJECT_PRODUCTION_URL` (falling back to the validated `WORKSPACE_APP_URL`); Preview and local builds omit the modern report-to group and use only the legacy same-origin report-uri fallback. If the system environment variables are unavailable, modern reporting is omitted safely and the legacy fallback remains.
+- The endpoint accepts only CSP/JSON report media types, streams a maximum of 16 KiB, returns no-store responses, and never calls Supabase, Auth, SMTP or application mutations.
+- The Route Handler uses the Next.js default Node.js runtime. Do not export a route-segment runtime value while cacheComponents is enabled.
+- Only an allow-listed, redacted summary is logged. Query strings, fragments, UUID/opaque-token path segments, source samples, referrers and user-agent fields are not retained.
+- Identical reports are deduplicated and logs are capped per process. This is best-effort observability, not a distributed rate limiter, durable event store or security boundary.
+- CSP remains `Report-Only`; reports do not block resources. Full route/browser review is still required before any future enforcement decision.
+
 ## Quy tắc xử lý security findings
 
 1. Đọc function/policy/grant và caller trước khi sửa.

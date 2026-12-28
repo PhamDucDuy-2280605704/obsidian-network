@@ -197,13 +197,13 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
             <h2>Chưa tải được thông báo</h2>
             <p>{devHint("Kiểm tra migration Module 5 và các RPC notification trên Supabase Local.", "Hãy tải lại trang sau ít phút.")}</p>
           </section>
-        ) : notifications.length === 0 ? (
+        ) : notifications.length === 0 ? (visibleSystemNotifications.length === 0 ? (
           <section className={styles.empty}>
             <span aria-hidden="true" className={styles.emptyMark}>N</span>
             <h2>Không có thông báo trong bộ lọc này</h2>
             <p>Khi có lời mời hoặc thay đổi Workspace liên quan đến bạn, thông báo sẽ xuất hiện tại đây.</p>
           </section>
-        ) : (
+        ) : null) : (
           <section className={styles.list} aria-label="Danh sách thông báo">
             {notifications.map((notification) => (
               <article className={`${styles.item} ${notification.read_at ? styles.read : styles.unread}`} key={notification.notification_id}>

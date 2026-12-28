@@ -17,7 +17,7 @@ Commit Production, GitHub Actions run, deployment ID và acceptance evidence m�
 | `NEXT_PUBLIC_SUPABASE_URL` | công khai | luôn luôn | URL project Supabase Hosted (`https://...supabase.co`). |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | công khai | luôn luôn | Khoá dạng `sb_publishable_...`; được phép công khai. Ứng dụng từ chối khoá sai dạng hoặc placeholder. |
 | `SUPABASE_SERVICE_ROLE_KEY` | **bí mật, chỉ máy chủ** | Admin user management, System Notifications/settings và server-side privileged operations | Chỉ dùng Server Actions/Server Components; không đặt trong `NEXT_PUBLIC_*`, không đưa ra trình duyệt. |
-| `WORKSPACE_APP_URL` | máy chủ | production email links | URL HTTPS công khai của app; dùng dựng invitation và account-deletion confirmation links. Không kèm credential, query hoặc fragment. |
+| `WORKSPACE_APP_URL` | máy chủ | production email links và Admin password reset | URL HTTPS công khai của app; dùng dựng invitation, account-deletion confirmation và password-reset links. Chỉ nhập origin gốc, không kèm credential, path, query hoặc fragment. |
 | `WORKSPACE_EMAIL_PROVIDER` | máy chủ | tùy chọn | Production mặc định là `smtp`, tái sử dụng cùng SMTP account hiện có qua `OBSIDIAN_AUTH_SMTP_*`; development mặc định `local-smtp`. Có thể chọn `resend` nếu chủ động cấu hình. |
 | `OBSIDIAN_AUTH_SMTP_HOST`, `OBSIDIAN_AUTH_SMTP_USER`, `OBSIDIAN_AUTH_SMTP_PASS`, `OBSIDIAN_AUTH_SMTP_FROM`, `OBSIDIAN_AUTH_SMTP_SENDER_NAME` | máy chủ/bí mật | SMTP cho Workspace Invitation và Account Deletion | `PASS` là secret. Transport hiện dùng implicit TLS trên cổng 465. Không commit/log các giá trị. |
 | `RESEND_API_KEY` | **bí mật, chỉ máy chủ** | chỉ khi `WORKSPACE_EMAIL_PROVIDER=resend` | API key của Resend. |

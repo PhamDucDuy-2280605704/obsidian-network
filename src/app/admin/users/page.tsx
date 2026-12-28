@@ -45,6 +45,7 @@ const statusCopy: Record<string, string> = {
   "update-error": "Không thể cập nhật trạng thái tài khoản.",
   "role-error": "Không thể cập nhật quyền Platform Admin.",
   "reset-error": "Không thể gửi yêu cầu đặt lại mật khẩu.",
+  "reset-url-config": "Thiếu WORKSPACE_APP_URL HTTPS hợp lệ. Chưa gửi email đặt lại mật khẩu.",
 };
 
 function buildPageHref(query: string, page: number) {

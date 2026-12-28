@@ -91,8 +91,8 @@ export default async function AdminNotificationsPage({ searchParams }: Props) {
                 <tr key={item.id}>
                   <td><strong>{item.title}</strong><br /><span className={styles.cellMuted}>{item.content}</span></td>
                   <td>
-                    <span>{item.target_user_id ? `Tài khoản ${item.target_user_id}` : "Toàn hệ thống"}</span><br />
-                    <span className={styles.cellMuted}>{item.target_user_id ? "Gửi riêng" : "Phát chung"}</span>
+                    <span>{item.target_user_id ? "Tài khoản được chỉ định" : "Toàn hệ thống"}</span><br />
+                    <span className={styles.cellMuted}>{item.target_user_id ? `ID: ${item.target_user_id.slice(0, 8)}…` : "Phát chung"}</span>
                   </td>
                   <td>{formatAdminDate(item.created_at)}</td>
                   <td>

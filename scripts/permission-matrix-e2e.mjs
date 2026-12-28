@@ -351,7 +351,14 @@ async function run() {
         }
         await auditResponsiveAccessibility(page, `${account.role} Workspace`, key === "owner");
         if (key === "owner") {
-          for (const route of ["/overview", "/workspaces", "/notifications", "/notifications/preferences", "/profile"]) {
+          for (const route of [
+            "/overview",
+            "/workspaces",
+            "/notifications",
+            "/notifications/preferences",
+            "/profile",
+            "/account/deletion-request", // GET-only; never submit the confirmation form.
+          ]) {
             const response = await page.goto(`${origin}${route}`, { waitUntil: "domcontentloaded" });
             assert.ok(response && response.status() === 200, `Không tải được ${route} bằng User Portal.`);
             await auditResponsiveAccessibility(page, `User Portal ${route}`);
@@ -404,7 +411,15 @@ async function run() {
       assert.equal(await adminPage.locator(`a[href="/admin/workspaces/${foreignWorkspaceId}"]`).count(), 1, "Admin phải thấy Workspace không thuộc membership của các User test.");
       await auditResponsiveAccessibility(adminPage, "Admin Workspace list");
 
-      for (const route of ["/admin/users", "/admin/notifications", "/admin/settings", "/admin/logs", "/admin/audit", "/admin/access-log"]) {
+      for (const route of [
+        "/admin/users",
+        "/admin/notifications",
+        "/admin/settings",
+        "/admin/logs",
+        "/admin/audit",
+        "/admin/access-log",
+        "/admin/profile",
+      ]) {
         const response = await adminPage.goto(`${origin}${route}`, { waitUntil: "domcontentloaded" });
         assert.ok(response && response.status() === 200, `Không tải được ${route} bằng Platform Admin.`);
         await auditResponsiveAccessibility(adminPage, `Admin ${route}`);

@@ -850,11 +850,16 @@
   .railLink:hover,
   .smallButton:hover { transform: none; }
 }
-/* Responsive overflow guard: 320px E2E V2 */
+
+/* UI CONSOLIDATED RESPONSIVE RULES */
+/* Consolidated responsive rules for Workspace detail. Keep all content shrinkable. */
 @media (max-width: 720px) {
   .workspacePage .workspaceLayout {
+    box-sizing: border-box;
+    width: calc(100% - 28px);
     min-width: 0;
     max-width: calc(100% - 28px);
+    gap: 15px;
   }
 
   .leftRail,
@@ -868,26 +873,11 @@
   .memberRow,
   .memberIdentity,
   .memberActions {
+    box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
   }
 
-  .railNav { width: 100%; min-width: 0; }
-  .memberRow { min-width: 0; }
-  .memberActions { min-width: 0; }
-  .contextHeader { flex-wrap: wrap; }
-  .contextEyebrow { min-width: 0; overflow-wrap: anywhere; }
-  .contextActive,
-  .contextArchived { flex: 0 1 auto; white-space: normal; }
-  .pageHeader > div:first-child { min-width: 0; max-width: 100%; }
-  .pageHeader p { max-width: 100%; overflow-wrap: anywhere; }
-  .contextFacts > div,
-  .contextFacts dt,
-  .contextFacts dd { min-width: 0; }
-}
-
-/* OBSIDIAN NETWORK UI QUALITY V2.4 - MOBILE WORKSPACE NAV */
-@media (max-width: 720px) {
   .workspacePage .leftRail .railNav {
     display: grid;
     width: 100%;
@@ -902,12 +892,13 @@
 
   .workspacePage .leftRail .railNav > .railLink {
     box-sizing: border-box;
+    display: flex;
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    min-height: 43px;
+    min-height: 44px;
     gap: 7px;
-    padding: 6px 8px;
+    padding: 7px 8px;
     white-space: normal;
     overflow-wrap: anywhere;
     transform: none;
@@ -928,17 +919,8 @@
   .workspacePage .leftRail .railNav > .railLink:focus-visible {
     transform: none;
   }
-}
 
-@media (max-width: 360px) {
-  .workspacePage .leftRail .railNav {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-/* OBSIDIAN NETWORK UI QUALITY V2.6 - OWNER FORM INTRINSIC WIDTH GUARD */
-@media (max-width: 720px) {
   .mainColumn > :global(.account-card) {
-    box-sizing: border-box;
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -952,7 +934,8 @@
     max-width: 100%;
   }
 
-  .mainColumn > :global(.account-card) :global(.auth-form) > * {
+  .mainColumn > :global(.account-card) :global(.auth-form) > *,
+  .mainColumn > :global(.account-card) :global(.auth-field) {
     min-width: 0;
     max-width: 100%;
   }
@@ -960,8 +943,6 @@
   .mainColumn > :global(.account-card) :global(.auth-field) {
     display: grid;
     width: 100%;
-    min-width: 0;
-    max-width: 100%;
   }
 
   .mainColumn > :global(.account-card) :global(.auth-field) select,
@@ -989,6 +970,52 @@
     min-width: 0;
     max-width: 100%;
     white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .contextHeader {
+    flex-wrap: wrap;
+  }
+
+  .contextEyebrow,
+  .pageHeader > div:first-child,
+  .pageHeader p,
+  .contextFacts > div,
+  .contextFacts dt,
+  .contextFacts dd {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .contextActive,
+  .contextArchived {
+    flex: 0 1 auto;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 360px) {
+  .workspacePage .leftRail .railNav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspacePage .leftRail .railNav > .railLink,
+  .railLink,
+  .smallButton {
+    transition: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .memberRow {
+    min-width: 0;
+  }
+
+  .pageHeader p {
+    max-width: 100%;
     overflow-wrap: anywhere;
   }
 }

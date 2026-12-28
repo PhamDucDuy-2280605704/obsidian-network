@@ -1,75 +1,73 @@
 # Design System — OBSIDIAN NETWORK
 
-## Định hướng
+## 1. Định hướng
 
-Giao diện theo tinh thần obsidian: nền tối, bề mặt than chì, đường viền tiết chế, điểm nhấn màu đồng nhạt. Không dùng ảnh nền, ảnh stock hoặc số liệu marketing. Các hình khối trang trí và mockup đều được dựng bằng CSS/SVG; mockup được ghi rõ là minh họa.
+OBSIDIAN NETWORK dùng nền than chì, bề mặt tối, chữ sáng và màu nhấn tím lavender. Tông cyan và hồng tím chỉ dùng cho trạng thái hoặc phân loại có ý nghĩa; không dùng nhiều màu nhấn cạnh tranh trong cùng một màn hình. Các section sáng của Public Home vẫn giữ nền off-white để tạo nhịp thị giác.
 
-## Design tokens
+Không dùng ảnh stock, ảnh nền hoặc số liệu marketing trong UI. Mockup/illustration phải được dựng bằng CSS/SVG và được hiểu là minh họa.
+
+## 2. Color tokens
 
 | Token | Giá trị | Vai trò |
 |---|---|---|
-| `--background` | `#0b0d10` | Nền chính |
-| `--surface` | `#111419` | Bề mặt tối |
-| `--surface-raised` | `#171b21` | Bề mặt nhấn |
-| `--surface-light` | `#f2f1ed` | Section sáng |
+| `--background` | `#0b0d10` | Nền ứng dụng |
+| `--surface` | `#111419` | Bề mặt cơ bản |
+| `--surface-raised` | `#171b21` | Bề mặt nổi |
+| `--surface-light` | `#f2f1ed` | Section sáng Public Home |
 | `--foreground` | `#f1f0ed` | Chữ trên nền tối |
-| `--ink` | `#17191d` | Chữ trên nền sáng |
-| `--muted` | `#a2a8b1` | Chữ phụ trên nền tối |
-| `--accent` | `#d4b58b` | Đồng nhạt / CTA |
-| `--line` | `rgba(255,255,255,.12)` | Viền nền tối |
-| `--line-dark` | `rgba(18,22,27,.12)` | Viền nền sáng |
+| `--muted` | `#a2a8b1` | Chữ phụ |
+| `--accent` | `#b58cff` | Lavender — hành động/chọn hiện tại |
+| `--accent-deep` | `#8b5cf6` | Accent đậm/gradient |
+| `--cyan-accent` | `#67e8f9` | Trạng thái/nhấn phụ |
+| `--pink-accent` | `#f0abfc` | Trạng thái/nhấn phụ |
+| `--line` | `rgba(181,140,255,.16)` | Viền vùng tối |
 
-## Typography
+Không khai báo một màu brand riêng trong CSS Module nếu đã có token tương ứng. Màu semantic như success, warning và destructive phải được giữ phân biệt với màu brand.
 
-OBSIDIAN NETWORK dùng **một thang chữ thống nhất** cho toàn bộ trang và các module tiếp theo. Không tự đặt cỡ chữ riêng lẻ khi đã có token tương ứng.
+## 3. Typography
 
-| Cấp chữ | Kích thước | Độ đậm | Cách dùng |
-|---|---:|---:|---|
-| Display / H1 | 42–64px; mobile 38–48px | 700 | Tiêu đề chính của trang |
-| Section / H2 | 32–48px; mobile 30–36px | 700 | Tiêu đề các section |
-| Card / H3 | 18px | 700 | Tiêu đề thẻ và nhóm nội dung |
-| Panel title | 20px | 700 | Tiêu đề trong mockup/panel |
-| Body | 16px | 400 | Nội dung chính và mô tả |
-| Supporting / controls | 14px | 500–600 | Nội dung phụ, điều hướng, nút, mô tả ngắn |
-| Caption / metadata | 12px | 600 | Eyebrow, số thứ tự, nhãn role và metadata |
+Font stack dùng local fonts: `Segoe UI Variable`, `Segoe UI`, `Arial`, sans-serif. Không tải font bên thứ ba trong runtime.
 
-- Font stack: `Segoe UI Variable`, `Segoe UI`, `Arial`, sans-serif; không tải font bên thứ ba trong runtime.
-- Chỉ dùng weight 400, 500, 600 và 700; không dùng các giá trị tùy biến như 550, 650, 750.
-- Line-height: heading 1.2, supporting 1.5, body 1.7.
-- Cùng một cấp luôn dùng cùng kích thước/độ đậm. Không thu nhỏ chữ tùy tiện ở mobile; chỉ co tiêu đề theo token responsive.
-- Letter spacing mặc định `normal`; không đặt tracking riêng lẻ cho từng nhãn.
-- Heading, đoạn văn và hành động dùng kiểu viết tự nhiên (sentence case). Eyebrow, breadcrumb kỹ thuật, metadata và role badge dùng chữ IN HOA nhất quán. Không tự viết hoa toàn bộ nội dung mô tả.
-- Màu chữ phải đủ tương phản với nền; nội dung tiếng Việt giữ `lang="vi"` và đủ line-height để không cắt dấu.
-- Các dòng nhấn trong cùng một heading kế thừa cùng font, cỡ và weight; chỉ thay màu, không đổi sang font trang trí hoặc tracking khác.
+| Cấp chữ | Token | Kích thước | Cách dùng |
+|---|---|---:|---|
+| Display | `--on-size-display` | 42–64px; mobile 38–48px | Hero H1 |
+| Section | `--on-size-section-title` | 32–48px; mobile 30–36px | H1 trang, H2 section |
+| Panel | `--on-size-panel-title` | 22px | Tiêu đề panel |
+| Card | `--on-size-card-title` | 18px | Tiêu đề card/H3 |
+| Body | `--on-size-body` | 16px | Nội dung chính |
+| Supporting | `--on-size-support` | 15px | Điều hướng, nút, label, mô tả phụ |
+| Caption | `--on-size-caption` | 13px | Metadata, eyebrow, badge |
 
-## Layout và component
+Weights: 400, 500, 600, 700. Line-height: heading 1.2, supporting 1.5, body 1.7. Không dùng selector toàn cục kiểu `body [class] p` hoặc `body *` để ép mọi nội dung vào cùng một cỡ chữ. CSS Module được quyền điều chỉnh theo vai trò component bằng token dùng chung.
 
-- Container tối đa 1180px, padding thích ứng theo viewport.
-- Header sticky, nền mờ và viền dưới nhẹ.
-- Navigation desktop chuyển sang disclosure menu native ở mobile.
-- Button có trạng thái hover/focus và liên kết tới route thật.
-- Feature cards, workflow cards và principles list được dùng có tiết chế.
-- Các trang dùng chung BrandMark, SiteHeader, SiteFooter và InfoPage.
-- Không có bảng dữ liệu giả hoặc form chỉ mang tính trang trí.
+## 4. Layout và breakpoints
 
-## Responsive breakpoints
+- Container public tối đa 1180px; nội dung Admin tối đa 1500px.
+- `minmax(0, 1fr)` và `min-width: 0` phải được dùng cho các cột có nội dung dài.
+- Bảng dữ liệu được phép scroll ngang bên trong wrapper, không kéo rộng toàn bộ document.
+- Workspace detail: 3 cột ở desktop rộng, 2 cột khi right rail chuyển xuống dưới, 1 cột ở tablet; navigation mobile dùng lưới 2 cột và chuyển 1 cột ở màn hình rất hẹp.
+- Admin: sidebar có nhãn ở tablet; mobile chuyển thành navigation cuộn ngang có cả biểu tượng và nhãn.
+- User topbar: ẩn email dài ở viewport hẹp, nhưng giữ tên truy cập cho menu tài khoản.
 
-- Desktop: trên 1050px.
-- Tablet: 861–1050px, navigation co gọn.
-- Mobile/tablet nhỏ: tối đa 860px, menu disclosure.
-- Mobile: tối đa 600px, section/card chuyển thành một cột.
+Các breakpoint đang được dùng trong các module gồm 1450, 1020, 980, 860, 800, 720, 600, 580, 480, 380 và 360px. Đây là các điểm chuyển đổi theo layout cụ thể, không phải tất cả đều là breakpoint bắt buộc cho mọi component.
 
-Các breakpoint được định nghĩa trong `src/app/globals.css`.
+## 5. Interaction và accessibility
 
-## Accessibility
-
+- Focus-visible phải có outline rõ và không chỉ dựa vào đổi màu.
+- Mọi điều khiển phải có accessible name; icon-only control cần aria-label/title phù hợp.
+- Disabled control phải thể hiện trạng thái và không giả vờ hoạt động.
+- Form phải có label, feedback và validation phù hợp.
 - Semantic landmarks: header, nav, main, section, article, footer.
-- Link có tên truy cập; logo có accessible label.
-- Menu mobile dùng `<details>`/`<summary>` native.
-- Focus-visible có viền rõ.
-- Có `prefers-reduced-motion`.
-- Trang lỗi và trang trạng thái có nội dung mô tả, không chỉ dựa vào màu sắc.
+- Menu disclosure native dùng `details/summary` khi phù hợp.
+- Hỗ trợ keyboard navigation, `lang="vi"`, nội dung tiếng Việt không cắt dấu và chuỗi email/tên dài được phép xuống dòng.
+- Tôn trọng `prefers-reduced-motion`.
 
-## Quy ước cho module tiếp theo
+## 6. Shared foundation
 
-Auth, Dashboard, Workspace, Notifications và Admin phải tái sử dụng tokens, button, field, badge, table, dialog và navigation primitives. Các màn hình cần tách theo nhiệm vụ; mỗi trang có loading, empty, error và unauthorized state phù hợp. Không đưa logic phân quyền vào trạng thái giao diện thay cho xác thực phía server.
+`src/app/typography.css` định nghĩa type tokens và semantic defaults. `src/app/ui-foundation.css` định nghĩa focus, form interaction và overflow-safe base rules. `src/app/globals.css` giữ các style Public Home và các vùng dùng chung; CSS Module của từng module quản lý layout/component chi tiết.
+
+Các module tái sử dụng cùng token và quy tắc tương tác: Public Home, Auth/Account, Dashboard, Workspace, In-app Notifications và Platform Admin. Không dùng giao diện hoặc trạng thái phía client thay thế kiểm tra quyền phía server.
+
+## 7. Quality gates
+
+Kiểm tra tối thiểu ở viewport 320, 360, 390, 600, 720, 768, 860, 980, 1024, 1280 và 1440px với các trang phù hợp. Với layout đã đăng nhập, cần test riêng bằng tài khoản Owner/Member/Viewer/Admin. Build, source tests hoặc guest smoke không thay thế authenticated browser acceptance. LCP, INP và CLS chỉ được báo cáo sau khi đo thực tế trên browser/field metrics.

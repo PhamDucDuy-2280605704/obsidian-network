@@ -86,3 +86,19 @@ test("Permission E2E checks structural accessibility at every responsive viewpor
     assert.ok(assertion > semantics && assertion < loopEnd, "all structural accessibility assertions must run inside each viewport iteration");
   }
 });
+test("Permission E2E audits the account-deletion status page and Admin profile without submitting mutations", async () => {
+  const runner = (await read("scripts/permission-matrix-e2e.mjs")).replace(/\r\n/g, "\n");
+  const userRoutes = runner.match(/for \(const route of \[([\s\S]*?)\]\) \{\s*const response = await page\.goto/);
+  const adminRoutes = runner.match(/for \(const route of \[([\s\S]*?)\]\) \{\s*const response = await adminPage\.goto/);
+
+  assert.ok(userRoutes, "User Portal read-only route loop must exist");
+  assert.ok(adminRoutes, "Admin Portal read-only route loop must exist");
+  assert.ok(userRoutes[1].includes('"/account/deletion-request"'), "Account deletion status page must be opened for GET-only browser audit");
+  assert.ok(adminRoutes[1].includes('"/admin/profile"'), "Admin profile must be included in the authenticated browser audit");
+  assert.match(runner, /await auditResponsiveAccessibility\(page, `User Portal \$\{route\}`\)/);
+  assert.match(runner, /await auditResponsiveAccessibility\(adminPage, `Admin \$\{route\}`\)/);
+  const runbook = await read("docs/BROWSER-PERMISSION-E2E.md");
+  assert.match(runbook, /GET để kiểm tra trạng thái; không submit form, gửi email hay tạo yêu cầu xóa/);
+  assert.doesNotMatch(runner, /requestAccountDeletionAction|adminRequestOwnPasswordResetAction/);
+  assert.doesNotMatch(runner, /\.submit\(\)|form\.submit/i);
+});

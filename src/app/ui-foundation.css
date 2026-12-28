@@ -1,0 +1,54 @@
+/* Shared interaction foundation. Visual components remain styled in their owning CSS modules. */
+:root {
+  --on-accent: #b58cff;
+  --on-accent-strong: #8b5cf6;
+  --on-accent-soft: rgba(181, 140, 255, .14);
+  --on-accent-border: rgba(181, 140, 255, .34);
+  --on-focus-ring: rgba(181, 140, 255, .2);
+  --on-surface: #111419;
+  --on-surface-raised: #171b21;
+  --on-border: rgba(255, 255, 255, .12);
+  --on-text: #f1f0ed;
+  --on-muted: #a2a8b1;
+}
+
+:where(a, button, input, select, textarea, summary, [role="button"], [role="tab"]):focus-visible {
+  outline: 2px solid var(--on-accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px var(--on-focus-ring);
+}
+
+:where(button, input, select, textarea) {
+  accent-color: var(--on-accent-strong);
+}
+
+:where(button, summary, [role="button"]) {
+  -webkit-tap-highlight-color: var(--on-accent-soft);
+}
+
+:where(button:disabled, input:disabled, select:disabled, textarea:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+:where(button:disabled, input:disabled, select:disabled, textarea:disabled) {
+  opacity: .62;
+}
+
+:where(.tableWrap, .table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+:where(img, svg, video, canvas) {
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(*, *::before, *::after) {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

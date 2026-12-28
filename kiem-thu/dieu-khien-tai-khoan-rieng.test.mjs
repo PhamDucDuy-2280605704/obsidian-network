@@ -37,18 +37,18 @@ test("Trang chủ không còn chuyển hướng người đã đăng nhập và 
   const header = await read("src/components/site/site-header.tsx");
   assert.match(header, /authenticated = false/);
   assert.match(header, /Vào Workspace/);
-  // Khách chưa đăng nhập vẫn thấy Đăng nhập và Tạo tài khoản như cũ.
   assert.match(header, /href="\/login"/);
   assert.match(header, /href="\/register"/);
 });
 
-test("Dashboard dùng thang chữ chuẩn và ghi đè được quy tắc !important toàn cục", async () => {
+test("Dashboard dùng thang chữ token theo vai trò, không cần !important", async () => {
   const css = await read("src/components/dashboard/dashboard.module.css");
-  assert.match(css, /\.sectionHeading h2 \{ font-size: var\(--on-size-panel-title\) !important;/);
-  assert.match(css, /\.dependencyCard h3 \{ font-size: var\(--on-size-card-title\) !important;/);
-  assert.match(css, /\.eyebrow \{ font-size: var\(--on-size-caption\) !important; font-weight: 700 !important;/);
-  assert.match(css, /\.signOut \{/);
-  assert.match(css, /\.dependencyCard p \+ p \{ margin-top: 16px; \}/);
+  assert.match(css, /\.sectionHeading h2\s*\{[^}]*font-size:\s*var\(--on-size-panel-title\)/s);
+  assert.match(css, /\.dependencyCard h3\s*\{[^}]*font-size:\s*var\(--on-size-card-title\)/s);
+  assert.match(css, /\.eyebrow\s*\{[^}]*font-size:\s*var\(--on-size-caption\)[^}]*font-weight:\s*var\(--on-weight-semibold\)/s);
+  assert.match(css, /\.signOut\s*\{/);
+  assert.match(css, /\.dependencyCard p\s*\+\s*p\s*\{\s*margin-top:\s*16px;/);
+  assert.match(css, /\.welcome h1\s*\{[^}]*font-size:\s*clamp\(34px, 4vw, 48px\)/s);
 });
 
 test("Giao diện người dùng không hiển thị nhãn nội bộ MODULE n", async () => {

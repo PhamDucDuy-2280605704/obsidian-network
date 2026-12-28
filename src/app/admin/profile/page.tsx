@@ -11,6 +11,7 @@ type Props = { searchParams: Promise<{ status?: string }> };
 const STATUS_MESSAGES: Record<string, string> = {
   "reset-sent": "Đã gửi yêu cầu đặt lại mật khẩu tới email quản trị.",
   "reset-error": "Không thể gửi hướng dẫn đổi mật khẩu.",
+  "reset-url-config": "Thiếu WORKSPACE_APP_URL HTTPS hợp lệ. Chưa gửi email đặt lại mật khẩu.",
   "audit-error": "Không ghi được nhật ký yêu cầu. Chưa gửi email đặt lại mật khẩu.",
   "audit-warning": "Yêu cầu đặt lại mật khẩu đã được gửi nhưng không ghi được nhật ký kết quả. Nhật ký yêu cầu ban đầu vẫn được lưu.",
 };

@@ -15,9 +15,10 @@ test("User/Admin account disclosure controls keep descriptive accessible names o
 
   assert.match(userTopbar, /<summary aria-label=\{email \? `Mở menu tài khoản: \$\{email\}` : "Mở menu tài khoản"\}>/);
   assert.match(adminShell, /<summary aria-label=\{email \? `Mở menu Platform Admin: \$\{email\}` : "Mở menu Platform Admin"\}>/);
-  assert.match(adminShell, /title=\{item\.label\}/, "Icon-only Admin sidebar links on tablet should expose a hover title.");
+  assert.match(adminShell, /title=\{item\.label\}/);
   assert.match(userCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.accountEmail\{display:none\}/);
-  assert.match(adminCss, /@media\s*\(max-width:\s*600px\)[\s\S]*?\.accountIdentity\{display:none\}/);
+  assert.match(adminCss, /@media\s*\(max-width:\s*600px\)[\s\S]*?\.accountIdentity\s*\{\s*display:\s*none/s);
+  assert.match(adminCss, /\.sidebarLink,\s*\.sidebarLinkActive\s*\{[^}]*font-size:\s*13px/s);
 });
 
 test("Workspace mobile layout constrains grid items and allows long status/slug text to wrap", async () => {

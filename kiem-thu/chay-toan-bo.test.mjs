@@ -16,6 +16,7 @@ import "./dang-nhap-quan-tri-va-trinh-duyet.test.mjs";
 import "./dieu-khien-tai-khoan-rieng.test.mjs";
 import "./duong-dan-quay-lai.test.mjs";
 import "./email-moi-workspace.test.mjs";
+import "./giao-dien-design-system.test.mjs";
 import "./giao-dien-quyen-owner.test.mjs";
 import "./goi-y-email.test.mjs";
 import "./he-thong-kieu-chu.test.mjs";
@@ -43,8 +44,10 @@ import "./thong-bao-loi-khu-vuc-rieng.test.mjs";
 import "./thong-bao-nguoi-dung.test.mjs";
 import "./thong-bao-quan-tri-postgres-local.test.mjs";
 import "./thong-bao-quan-tri.test.mjs";
+import "./thu-thap-bao-cao-csp.test.mjs";
 import "./tiep-can-va-csp.test.mjs";
 import "./tieu-de-bao-mat.test.mjs";
+import "./application-url-policy.test.mjs";
 import "./tong-quan.test.mjs";
 import "./trang-chu-cong-khai.test.mjs";
 import "./tuong-thich-workspace-di-dong.test.mjs";
@@ -52,6 +55,9 @@ import "./xac-nhan-email.test.mjs";
 import "./xac-nhan-workspace-quan-tri.test.mjs";
 import "./xac-thuc-co-ban.test.mjs";
 
+import "./bao-cao-rpc-security-audit.test.mjs";
+import "./rpc-callsite-audit.test.mjs";
+import "./security-entrypoint-audit.test.mjs";
 const importedSuiteFiles = [
   "bao-ve-cong-quan-tri.test.mjs",
   "bao-ve-nhat-ky-quan-tri.test.mjs",
@@ -63,6 +69,7 @@ const importedSuiteFiles = [
   "dieu-khien-tai-khoan-rieng.test.mjs",
   "duong-dan-quay-lai.test.mjs",
   "email-moi-workspace.test.mjs",
+  "giao-dien-design-system.test.mjs",
   "giao-dien-quyen-owner.test.mjs",
   "goi-y-email.test.mjs",
   "he-thong-kieu-chu.test.mjs",
@@ -90,14 +97,19 @@ const importedSuiteFiles = [
   "thong-bao-nguoi-dung.test.mjs",
   "thong-bao-quan-tri-postgres-local.test.mjs",
   "thong-bao-quan-tri.test.mjs",
+  "thu-thap-bao-cao-csp.test.mjs",
   "tiep-can-va-csp.test.mjs",
   "tieu-de-bao-mat.test.mjs",
+  "application-url-policy.test.mjs",
   "tong-quan.test.mjs",
   "trang-chu-cong-khai.test.mjs",
   "tuong-thich-workspace-di-dong.test.mjs",
   "xac-nhan-email.test.mjs",
   "xac-nhan-workspace-quan-tri.test.mjs",
   "xac-thuc-co-ban.test.mjs",
+  "bao-cao-rpc-security-audit.test.mjs",
+  "rpc-callsite-audit.test.mjs",
+  "security-entrypoint-audit.test.mjs",
 ];
 
 test("Điểm chạy tổng hợp nạp đầy đủ và đúng một lần mọi mô-đun kiểm thử", async () => {
@@ -106,5 +118,5 @@ test("Điểm chạy tổng hợp nạp đầy đủ và đúng một lần mọ
     .filter((name) => name.endsWith(".test.mjs") && name !== "chay-toan-bo.test.mjs")
     .sort();
   assert.deepEqual([...importedSuiteFiles].sort(), actualSuiteFiles);
-  assert.equal(importedSuiteFiles.length, 45);
+  assert.equal(importedSuiteFiles.length, actualSuiteFiles.length);
 });

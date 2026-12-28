@@ -26,3 +26,25 @@ test("Quy tắc riêng của trang lời mời được đặt sau quy tắc n�
   assert.match(config, /key: "Referrer-Policy", value: "no-referrer"/);
   assert.match(config, /private, no-store, max-age=0/);
 });
+
+
+test("Trang xác nhận xóa tài khoản không được lưu cache và không phát tán referrer", async () => {
+  const config = await read("next.config.ts");
+  const page = await read("src/app/confirm-deletion/page.tsx");
+  const sourceMarker = 'source: "/confirm-deletion"';
+  const routeStart = config.indexOf(sourceMarker);
+  const routeEnd = config.indexOf("      },", routeStart);
+  const routeBlock = config.slice(routeStart, routeEnd);
+
+  assert.ok(routeStart >= 0, "confirmation route must have a dedicated header rule");
+  assert.equal(config.split(sourceMarker).length - 1, 1, "confirmation route must be configured exactly once");
+  for (const marker of [
+    'key: "Referrer-Policy", value: "no-referrer"',
+    'key: "Cache-Control", value: "private, no-store, max-age=0"',
+    'key: "X-Robots-Tag", value: "noindex, nofollow, noarchive"',
+  ]) {
+    assert.ok(routeBlock.includes(marker), "confirmation route is missing " + marker);
+  }
+  assert.ok(page.includes("robots: { index: false }"));
+  assert.ok(page.includes('referrer: "no-referrer"'));
+});

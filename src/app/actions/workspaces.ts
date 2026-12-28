@@ -7,6 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/service";
 import { invitationDeliveryErrorCode, sendWorkspaceInvitationEmail } from "@/lib/workspaces/mailer";
 import { isValidWorkspaceSlug, workspaceSlugFromName } from "@/lib/workspaces/slug";
+import { resolvePublicApplicationBaseUrl } from "@/lib/app-url";
 
 async function requireCurrentUser(nextPath = "/workspaces") {
   const supabase = await createSupabaseServerClient();
@@ -177,18 +178,7 @@ export async function restoreWorkspaceAction(formData: FormData) {
 }
 
 function workspaceAppUrl(): URL | null {
-  const configured = process.env.WORKSPACE_APP_URL?.trim();
-  if (!configured && process.env.NODE_ENV !== "production") return new URL("http://localhost:3000");
-  if (!configured) return null;
-  try {
-    const url = new URL(configured);
-    if (url.username || url.password || url.search || url.hash) return null;
-    if (process.env.NODE_ENV === "production" && url.protocol !== "https:") return null;
-    if (url.protocol !== "https:" && !(process.env.NODE_ENV !== "production" && url.protocol === "http:" && ["localhost", "::1"].includes(url.hostname))) return null;
-    return url;
-  } catch {
-    return null;
-  }
+  return resolvePublicApplicationBaseUrl();
 }
 
 async function deliverInvitation(input: {

@@ -47,7 +47,7 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
     .order("requested_at", { ascending: false })
     .limit(5);
 
-  const activeRequest = requests?.find((request) => ["requested", "under_review", "approved"].includes(request.status));
+  const activeRequest = requests?.find((request) => ["requested", "under_review", "approved", "deleting"].includes(request.status));
 
   const { data: confirmation } = activeRequest
     ? (await createSupabaseServiceRoleClient()?.from("account_deletion_confirmations").select("sent_at, confirmed_at").eq("request_id", activeRequest.id).maybeSingle()) ?? { data: null }
@@ -66,6 +66,12 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
         </header>
 
         <section className="account-card">
+          {params.status === "sent-untracked" && (
+            <p className="auth-feedback auth-feedback--info" role="status">
+              Máy chủ email đã chấp nhận email nhưng hệ thống chưa lưu được thời điểm gửi. Hãy kiểm tra Hộp thư đến và Spam; không gửi lại ngay vì hệ thống vẫn áp dụng thời gian chờ 2 phút.
+            </p>
+          )}
+
           <div className="account-card-heading"><h2>Trạng thái xử lý</h2><span className="account-status">CÓ KIỂM SOÁT</span></div>
           <div className="auth-notice account-identity-notice" aria-label="Danh tính tài khoản đang đăng nhập">
             <strong>TÀI KHOẢN ÁP DỤNG CHO YÊU CẦU NÀY</strong>
@@ -78,9 +84,9 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
             </p>
           )}
           {error ? (
-            <div className="auth-notice" role="status">{devHint("Chưa đọc được yêu cầu. Hãy xác nhận migration Module 2 đã được áp dụng trên Supabase Local.", "Chưa đọc được yêu cầu lúc này. Hãy tải lại trang sau ít phút.")}</div>
+            <div className="auth-notice" role="status">{devHint("Chưa đọc được yêu cầu. Hãy xác nhận các migration cần thiết đã được áp dụng trên Supabase Hosted.", "Chưa đọc được yêu cầu lúc này. Hãy tải lại trang sau ít phút.")}</div>
           ) : activeRequest && !awaitingEmail ? (
-            <p className="auth-feedback auth-feedback--info" role="status">Yêu cầu của tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}) đang ở trạng thái: <strong>{awaitingEmail ? "chờ xác nhận email" : activeRequest.status}</strong>. Không thể tạo yêu cầu đang mở thứ hai.</p>
+            <p className="auth-feedback auth-feedback--info" role="status">Yêu cầu của tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}) đang ở trạng thái: <strong>{awaitingEmail ? "chờ xác nhận email" : activeRequest.status === "deleting" ? "đang xử lý xóa tài khoản" : activeRequest.status}</strong>. Không thể tạo yêu cầu đang mở thứ hai.</p>
           ) : (
             <>
               {awaitingEmail && <p className="auth-feedback auth-feedback--info" role="status">Yêu cầu đang chờ xác nhận email. {confirmation?.sent_at ? "Đã gửi email, hãy kiểm tra Hộp thư đến và Spam." : "Chưa gửi được email."}</p>}

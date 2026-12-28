@@ -11,13 +11,13 @@ Bổ sung browser verification cho các ranh giới User Portal / Admin Portal v
 - Playwright dùng Chromium đã được cài sẵn.
 - Bốn tài khoản riêng biệt, email đã xác minh: Workspace Owner, Member, Viewer và Platform Admin.
 - Một Workspace active chứa ba User test với đúng ba role tương ứng; một Workspace active khác không có bất kỳ User test nào là member.
-- Script đọc Workspace, auth-me endpoints, các trang User Portal (overview, workspace list, notifications, preferences, profile) và các trang Admin read-only (overview, users, workspace list, notifications, settings, logs, audit, access log). Không submit form mutation.
+- Script đọc Workspace, auth-me endpoints, các trang User Portal (overview, workspace list, notifications, preferences, profile và trạng thái yêu cầu xóa tài khoản) và các trang Admin read-only (overview, users, workspace list, notifications, settings, logs, audit, access log và hồ sơ Admin). Không submit form mutation.
 
 ## Phạm vi không chạy
 
 - Không tạo, xóa, archive, restore hoặc sửa Workspace.
 - Không gửi/revoke/resend invitation; không accept invitation.
-- Không sửa profile, notification preferences, trạng thái đã đọc hoặc account deletion request.
+- Trang `/account/deletion-request` chỉ được mở bằng GET để kiểm tra trạng thái; không submit form, gửi email hay tạo yêu cầu xóa. Không sửa profile, notification preferences hoặc trạng thái đã đọc.
 - Không mở `/admin/workspaces/[workspaceId]`: source hiện gọi `admin_open_workspace`, RPC này ghi access log nên không còn là thao tác read-only.
 - Không chạy migration, SQL, Supabase CLI, Docker, reset database hoặc test fixture ghi dữ liệu nghiệp vụ.
 - Không deploy hoặc thay đổi Git.
