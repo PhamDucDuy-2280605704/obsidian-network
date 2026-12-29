@@ -71,3 +71,27 @@ Các module tái sử dụng cùng token và quy tắc tương tác: Public Home
 ## 7. Quality gates
 
 Kiểm tra tối thiểu ở viewport 320, 360, 390, 600, 720, 768, 860, 980, 1024, 1280 và 1440px với các trang phù hợp. Với layout đã đăng nhập, cần test riêng bằng tài khoản Owner/Member/Viewer/Admin. Build, source tests hoặc guest smoke không thay thế authenticated browser acceptance. LCP, INP và CLS chỉ được báo cáo sau khi đo thực tế trên browser/field metrics.
+## 8. UI/UX consistency pass — Batch 01 (29/12/2026)
+
+Batch UI/UX dùng chung token từ `src/app/ui-foundation.css`; không tạo Design System thứ hai và không thêm dependency.
+
+| Token | Giá trị tham chiếu | Vai trò |
+|---|---:|---|
+| `--on-radius-xs` | 6px | Badge/menu item nhỏ |
+| `--on-radius-control` | 9px | Button, input, select, navigation |
+| `--on-radius-card` | 13px | Card, list item, table wrapper |
+| `--on-radius-panel` | 17px | Panel, auth shell, popover |
+| `--on-radius-pill` | 999px | Chip, status, filter |
+| `--on-control-height` | 44px | Mục tiêu chiều cao điều khiển tương tác |
+
+Quy tắc áp dụng:
+
+- Public Home và Account/Auth dùng cùng button, input, feedback và panel geometry.
+- User Portal giữ topbar chung; Admin Portal giữ sidebar riêng, nhưng chia sẻ cùng radius, focus ring và motion rules.
+- Dashboard chỉ trình bày các số liệu suy ra từ dữ liệu Workspace và unread count đã được cung cấp cho component; không thêm query hoặc dữ liệu giả.
+- Workspace, Notifications và Platform Admin giữ nguyên route, nghiệp vụ, server actions và quyền; thay đổi ở batch này chỉ thuộc presentation layer.
+- Mọi hover effect chỉ áp dụng cho thiết bị có hover chính xác; touch target hướng tới tối thiểu 40–44px.
+- `prefers-reduced-motion` luôn được tôn trọng; không dùng animation để truyền tải trạng thái duy nhất.
+- Các breakpoint tiếp tục theo layout module hiện hành; kiểm tra màn hình hẹp và nội dung tiếng Việt/email dài.
+
+**Giới hạn nghiệm thu:** CSS/source regression assertions không thay thế browser acceptance. Authenticated Workspace/Admin browser checks cần test accounts riêng; LCP/INP/CLS vẫn phải được đo thực tế trước khi đánh dấu Performance PASS.

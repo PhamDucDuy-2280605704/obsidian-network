@@ -326,3 +326,16 @@ Các migration chỉ được sửa theo chính sách trong `docs/DATABASE-MIGRA
 ## Quy tắc duy trì tài liệu
 
 Đây là đặc tả nghiệp vụ chi tiết cho Workspace/Invitation. Trạng thái triển khai và bằng chứng acceptance chỉ cập nhật trong `docs/QUALITY-AND-ACCEPTANCE.md`. Khi source hoặc schema thay đổi, cập nhật nội dung nghiệp vụ ở đây nếu quy tắc thực sự thay đổi; không thêm báo cáo QA hoặc handoff theo từng patch/ngày.
+
+
+## 12. Xác nhận thao tác membership và invitation trong giao diện
+
+Các thao tác có thể làm mất quyền truy cập hoặc vô hiệu hóa liên kết cần một xác nhận tường minh trước khi thực hiện:
+
+- Gỡ Member/Viewer: Owner phải đánh dấu xác nhận gỡ thành viên khỏi Workspace.
+- Resend invitation: Owner phải xác nhận việc tạo token/link mới; thao tác này thu hồi hiệu lực link cũ và gửi một lời mời mới.
+- Revoke invitation: Owner phải xác nhận thu hồi; link hiện tại không thể tiếp tục được chấp nhận.
+- Server Action kiểm tra đúng confirmation field trước khi gọi RPC hoặc bắt đầu luồng gửi email. Thiếu xác nhận thì trả về `confirmation-required`, không gọi mutation/email.
+- Đây là lớp bảo vệ chống thao tác nhầm, không thay thế kiểm tra actor, Workspace scope, role và invariant bên trong RPC/database.
+
+Giao diện dùng nhãn tiếng Việt cho invitation lifecycle (`pending`, `accepted`, `revoked`, `expired`) và delivery (`queued`, `sent`, `failed`). `sent` chỉ có nghĩa nhà cung cấp email đã chấp nhận yêu cầu gửi; không khẳng định thư đã vào inbox. Mã lỗi delivery hiển thị qua mô tả đã sanitize, không phơi raw SMTP response.

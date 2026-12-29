@@ -10,6 +10,7 @@ import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
 import { PrivateTopbar } from "@/components/private/private-topbar";
 import privateScale from "@/components/private/private-scale.module.css";
 import { PrivateLoading } from "@/components/private/private-loading";
+import { DisplayNameInput } from "@/components/auth/display-name-input";
 import { devHint } from "@/lib/supabase/local";
 
 export const metadata: Metadata = {
@@ -76,10 +77,10 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
               <input type="hidden" name="expected_user_id" value={user.id} />
               <label className="auth-field">
                 <span>Tên hiển thị</span>
-                <input name="display_name" type="text" minLength={1} maxLength={160} defaultValue={profile?.display_name ?? ""} required />
+                <DisplayNameInput defaultValue={profile?.display_name ?? ""} />
               </label>
               {params.status === "saved" && <p className="auth-feedback auth-feedback--success" role="status">Đã lưu hồ sơ.</p>}
-              {params.status === "invalid" && <p className="auth-feedback auth-feedback--error" role="alert">Tên hiển thị phải có từ 1 đến 80 ký tự.</p>}
+              {params.status === "invalid" && <p className="auth-feedback auth-feedback--error" role="alert">Tên hiển thị phải có từ 1 đến 80 ký tự Unicode.</p>}
               {params.status === "save-error" && <p className="auth-feedback auth-feedback--error" role="alert">{devHint("Không thể cập nhật hồ sơ. Hãy kiểm tra migration và RLS.", "Không thể cập nhật hồ sơ lúc này. Hãy thử lại sau ít phút.")}</p>}
               {params.password === "updated" && <p className="auth-feedback auth-feedback--success" role="status">Mật khẩu đã được cập nhật.</p>}
               <button className="button button--light" type="submit">Lưu thay đổi</button>

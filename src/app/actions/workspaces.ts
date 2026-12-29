@@ -126,6 +126,7 @@ export async function removeWorkspaceMemberAction(formData: FormData) {
   const workspaceId = requireWorkspaceId(formData);
   const path = `/workspaces/${workspaceId}`;
   requireExpectedUser(formData, user.id, path);
+  if (formData.get("confirm_remove") !== "yes") redirect(`${path}?status=confirmation-required`);
   const targetUserId = textField(formData, "target_user_id");
   if (!targetUserId || targetUserId === user.id) redirect(`${path}?status=invalid-member`);
   const { error } = await supabase.rpc("remove_workspace_member", {
@@ -271,6 +272,7 @@ export async function resendWorkspaceInvitationAction(formData: FormData) {
   const path = `/workspaces/${workspaceId}`;
   const { supabase, user } = await requireCurrentUser(path);
   requireExpectedUser(formData, user.id, path);
+  if (formData.get("confirm_resend") !== "yes") redirect(`${path}?status=confirmation-required`);
   if (!user.email_confirmed_at || !user.email) redirect(`${path}?status=email-unverified`);
   const invitationId = textField(formData, "invitation_id");
   if (!invitationId) redirect(`${path}?status=invalid-invitation`);
@@ -298,6 +300,7 @@ export async function revokeWorkspaceInvitationAction(formData: FormData) {
   const path = `/workspaces/${workspaceId}`;
   const { supabase, user } = await requireCurrentUser(path);
   requireExpectedUser(formData, user.id, path);
+  if (formData.get("confirm_revoke") !== "yes") redirect(`${path}?status=confirmation-required`);
   const invitationId = textField(formData, "invitation_id");
   if (!invitationId) redirect(`${path}?status=invalid-invitation`);
   const { error } = await supabase.rpc("revoke_workspace_invitation", {

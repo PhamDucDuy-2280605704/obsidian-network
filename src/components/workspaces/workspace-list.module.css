@@ -34,3 +34,83 @@
 .search { font-size: var(--on-size-caption); }
 .statusActive, .statusArchived, .role { font-size: var(--on-size-caption); }
 .empty { font-size: var(--on-size-support); }
+/* OBSIDIAN UI/UX POLISH BATCH 01 — WORKSPACE LIST START */
+.section {
+  gap: 20px;
+}
+
+.tabs {
+  gap: 7px;
+  border-bottom-color: rgba(181, 140, 255, .14);
+}
+
+.tab,
+.tabActive {
+  min-height: 42px;
+  border-radius: var(--on-radius-pill, 999px);
+}
+
+.search input {
+  min-height: 46px;
+  border-radius: var(--on-radius-control, 9px);
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.card {
+  border-radius: var(--on-radius-card, 13px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035);
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.statusActive,
+.statusArchived,
+.role {
+  border-radius: var(--on-radius-pill, 999px);
+}
+
+.openLink {
+  min-height: 40px;
+  padding-inline: 11px;
+  border: 1px solid rgba(181, 140, 255, .18);
+  border-radius: var(--on-radius-control, 9px);
+}
+
+.empty {
+  padding: 34px 24px;
+  border-radius: var(--on-radius-card, 13px);
+  background: rgba(181, 140, 255, .025);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    border-color: rgba(181, 140, 255, .4);
+    background: linear-gradient(145deg, rgba(181, 140, 255, .11), rgba(255, 255, 255, .025));
+    box-shadow: var(--on-shadow-card, 0 10px 30px rgba(0, 0, 0, .18));
+    transform: translateY(-2px);
+  }
+
+  .openLink:hover {
+    border-color: rgba(181, 140, 255, .44);
+    background: rgba(181, 140, 255, .08);
+  }
+}
+
+@media (max-width: 680px) {
+  .card {
+    padding: 18px;
+  }
+
+  .openLink {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .search input,
+  .openLink {
+    transition: none;
+  }
+}
+/* OBSIDIAN UI/UX POLISH BATCH 01 — WORKSPACE LIST END */

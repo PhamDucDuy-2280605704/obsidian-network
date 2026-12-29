@@ -85,3 +85,43 @@ test("Các trang đích giải thích rõ audit-error và audit-warning", async 
     assert.match(source, /Nhật ký yêu cầu/);
   }
 });
+test("Admin activity logs localize action codes and never render raw actor, target IDs or metadata JSON", async () => {
+  const helperSource = await read("src/lib/admin/activity.ts");
+  const typescript = (await import("node:module")).createRequire(import.meta.url)("typescript");
+  const compiled = typescript.transpileModule(helperSource, {
+    compilerOptions: { module: typescript.ModuleKind.ESNext, target: typescript.ScriptTarget.ES2022 },
+  }).outputText;
+  const moduleUrl = "data:text/javascript;base64," + Buffer.from(compiled).toString("base64");
+  const helpers = await import(moduleUrl);
+
+  const uuid = "123e4567-e89b-42d3-a456-426614174000";
+  assert.equal(helpers.adminActivityLabel("password_reset_sent"), "Đã gửi yêu cầu đặt lại mật khẩu");
+  assert.equal(helpers.adminActivityLabel("user_lock_failed"), "Khóa tài khoản thất bại");
+  assert.equal(helpers.adminActivityLabel("platform_admin_grant_failed"), "Cấp quyền Platform Admin thất bại");
+  assert.equal(helpers.adminActivityLabel("system_notification_created"), "Đã tạo thông báo hệ thống");
+  assert.equal(helpers.adminActivityLabel("view_workspace"), "Mở Workspace");
+  assert.equal(helpers.adminActivityLabel("unknown_private_event"), "Hoạt động quản trị");
+  assert.equal(helpers.adminActivityActorLabel(uuid), "Platform Admin");
+  assert.equal(helpers.adminActivityActorLabel(null), "Không xác định");
+  assert.equal(helpers.adminActivityTargetLabel(uuid), "Tài khoản liên quan");
+  assert.equal(helpers.adminActivityTargetLabel(null), "—");
+  assert.equal(
+    helpers.adminActivitySummary("system_setting_updated", { key: "notification.banner" }),
+    "Khóa cấu hình: notification.banner",
+  );
+  assert.equal(helpers.adminActivitySummary("system_setting_updated", { key: "bad key", token: "secret" }), "");
+  assert.equal(helpers.adminActivitySummary("user_delete_requested", { target_user_id: uuid, email_domain: "example.test" }), "");
+  assert.equal(helpers.adminActivitySummary("user_delete_failed", { error_code: "AUTH_USER_NOT_FOUND" }), "Mã lỗi: AUTH_USER_NOT_FOUND");
+  assert.equal(helpers.adminActivitySummary("user_delete_failed", { error_code: "secret token value" }), "");
+
+  const overview = await read("src/app/admin/page.tsx");
+  const logs = await read("src/app/admin/logs/page.tsx");
+  assert.match(overview, /adminActivityLabel\(item\.action\)/);
+  assert.match(overview, /adminActivityActorLabel\(item\.actor_admin_id\)/);
+  assert.match(logs, /adminActivityLabel\(item\.action\)/);
+  assert.match(logs, /adminActivityTargetLabel\(item\.target_user_id\)/);
+  assert.match(logs, /adminActivitySummary\(item\.action, item\.detail\)/);
+  assert.doesNotMatch(logs, /JSON\.stringify\(item\.detail\)/);
+  assert.doesNotMatch(logs, /\{item\.actor_admin_id\}/);
+  assert.doesNotMatch(logs, /\{item\.target_user_id\}/);
+});

@@ -59,3 +59,34 @@ test("Notification preferences has its own loading boundary to avoid a blocking 
   assert.match(loading, /<PrivateLoading current="notifications"/);
   assert.match(shared, /role="status"/);
 });
+
+test("Notifications center exposes a system-only filter and separates the two unread sources", async () => {
+  const page = await read("src/app/notifications/page.tsx");
+  assert.match(page, /\{ value: "system", label: "Hệ thống" \}/);
+  assert.match(page, /filter === "system" \? "all" : filter/);
+  assert.match(page, /showWorkspaceNotifications = filter !== "system"/);
+  assert.match(page, /HỆ THỐNG CHƯA ĐỌC/);
+  assert.match(page, /WORKSPACE CHƯA ĐỌC/);
+  assert.match(page, /p_limit: SYSTEM_NOTIFICATION_LIMIT/);
+  assert.match(page, /SYSTEM_NOTIFICATION_LIMIT = 100/);
+});
+
+test("Workspace bulk-read control clearly states its scope and individual actions preserve the selected filter", async () => {
+  const page = await read("src/app/notifications/page.tsx");
+  const actions = await read("src/app/actions/notifications.ts");
+  assert.match(page, /Đánh dấu tất cả thông báo Workspace đã đọc/);
+  assert.match(page, /showWorkspaceNotifications && \["all", "unread"\]\.includes\(filter\)/);
+  assert.match(page, /name="return_filter" value=\{filter\}/);
+  assert.match(actions, /function notificationReturnPath\(formData: FormData\)/);
+  assert.match(actions, /NOTIFICATION_FILTERS\.has\(requestedFilter\)/);
+  assert.match(actions, /redirect\(notificationReturnPath\(formData\)\)/);
+  assert.doesNotMatch(actions, /redirect\(String\(formData\.get\("return_filter"\)/);
+});
+
+test("System notification read remains recipient-scoped and does not write read markers directly", async () => {
+  const actions = await read("src/app/actions/notifications.ts");
+  const migration = await read("supabase/migrations/20261227063319_system_notification_read_markers_server_managed.sql");
+  assert.match(actions, /mark_my_system_notification_read/);
+  assert.doesNotMatch(actions, /\.from\("system_notification_reads"\)/);
+  assert.match(migration, /REVOKE INSERT, UPDATE ON TABLE public\.system_notification_reads/);
+});

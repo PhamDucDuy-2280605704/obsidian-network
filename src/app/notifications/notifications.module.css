@@ -343,3 +343,87 @@
     padding: 15px;
   }
 }
+/* OBSIDIAN UI/UX POLISH BATCH 01 — NOTIFICATIONS START */
+.container {
+  padding-top: 48px;
+}
+
+.summary {
+  border-color: rgba(181, 140, 255, .2);
+  border-radius: var(--on-radius-panel, 17px);
+  background: linear-gradient(135deg, rgba(181, 140, 255, .085), rgba(255, 255, 255, .025));
+}
+
+.filter,
+.filterActive {
+  min-height: 40px;
+  padding-inline: 14px;
+  border-radius: var(--on-radius-pill, 999px);
+}
+
+.filterActive {
+  border-color: rgba(181, 140, 255, .38);
+  background: rgba(139, 92, 246, .14);
+  color: #e6d8ff;
+}
+
+.item {
+  border-radius: var(--on-radius-card, 13px);
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+
+.unread {
+  border-color: rgba(181, 140, 255, .34);
+  background: linear-gradient(110deg, rgba(181, 140, 255, .075), rgba(255, 255, 255, .035));
+}
+
+.category {
+  border-radius: var(--on-radius-pill, 999px);
+  padding-inline: 10px;
+}
+
+.readButton {
+  min-height: 40px;
+  padding: 7px 11px;
+  border: 1px solid rgba(181, 140, 255, .22);
+  border-radius: var(--on-radius-control, 9px);
+  background: rgba(181, 140, 255, .045);
+}
+
+.empty {
+  border-radius: var(--on-radius-panel, 17px);
+  background: rgba(255, 255, 255, .018);
+}
+
+.emptyMark {
+  border-radius: 15px;
+  background: rgba(181, 140, 255, .06);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .item:hover {
+    border-color: rgba(181, 140, 255, .32);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .12);
+  }
+}
+
+@media (max-width: 720px) {
+  .container {
+    padding-top: 30px;
+  }
+
+  .summary {
+    gap: 14px 22px;
+  }
+
+  .readButton {
+    min-width: 132px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
+  }
+}
+/* OBSIDIAN UI/UX POLISH BATCH 01 — NOTIFICATIONS END */

@@ -13,6 +13,7 @@ Source hiện triển khai Supabase email/password Auth, email confirmation, rec
 5. `/verify-email` hiển thị trạng thái/hướng dẫn xác minh.
 6. Server Components lấy user qua `auth.getUser()`; Proxy dùng `auth.getClaims()` để refresh/kiểm tra session sớm. Không dùng `getSession()` làm ranh giới authorization.
 7. Profile chỉ được đọc/cập nhật cho `auth.uid()` hiện tại; Server Action kiểm tra lại identity trước khi mutate.
+8. Tên hiển thị dùng chung giới hạn 80 code point Unicode giữa đăng ký, hồ sơ và Server Actions; bộ đếm giao diện không thay thế validation phía server.
 
 ## User Portal và Admin Portal
 

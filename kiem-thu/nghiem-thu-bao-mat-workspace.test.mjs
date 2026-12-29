@@ -83,3 +83,45 @@ test("Workspace invitation acceptance stays behind User Portal authentication an
   assert.match(proxy, /const next = `\$\{pathname\}\$\{search\}`/);
   assert.match(proxy, /return nextWithCookies\(request, response, `\/login\?next=\$\{encodeURIComponent\(next\)\}`\)/);
 });
+
+
+test("Workspace member removal and invitation lifecycle require explicit server-side confirmation", async () => {
+  const actions = await read("src/app/actions/workspaces.ts");
+  const page = await read("src/app/workspaces/[workspaceId]/page.tsx");
+
+  const actionBody = (name) => {
+    const start = actions.indexOf(`export async function ${name}(`);
+    assert.ok(start >= 0, `${name} is missing`);
+    const next = actions.indexOf("\nexport async function ", start + 1);
+    return actions.slice(start, next < 0 ? actions.length : next);
+  };
+
+  for (const [name, confirmation, rpcName] of [
+    ["removeWorkspaceMemberAction", "confirm_remove", "remove_workspace_member"],
+    ["resendWorkspaceInvitationAction", "confirm_resend", "resend_workspace_invitation"],
+    ["revokeWorkspaceInvitationAction", "confirm_revoke", "revoke_workspace_invitation"],
+  ]) {
+    const body = actionBody(name);
+    const guard = body.indexOf(`formData.get("${confirmation}") !== "yes"`);
+    const mutation = body.indexOf(`supabase.rpc("${rpcName}"`);
+    assert.ok(guard >= 0, `${name} must reject a missing confirmation`);
+    assert.ok(mutation > guard, `${name} must verify confirmation before its RPC`);
+  }
+
+  assert.match(page, /<form action={removeWorkspaceMemberAction}>[\s\S]*?name="confirm_remove" value="yes" required[\s\S]*?<button[^>]*>Gỡ thành viên/);
+  assert.match(page, /<form action={resendWorkspaceInvitationAction}>[\s\S]*?name="confirm_resend" value="yes" required[\s\S]*?<button[^>]*>Gửi lại lời mời/);
+  assert.match(page, /<form action={revokeWorkspaceInvitationAction}>[\s\S]*?name="confirm_revoke" value="yes" required[\s\S]*?<button[^>]*>Thu hồi lời mời/);
+});
+
+test("Workspace invitation lifecycle labels are localized and distinguish provider acceptance from inbox delivery", async () => {
+  const page = await read("src/app/workspaces/[workspaceId]/page.tsx");
+  assert.match(page, /case "pending": return "Đang chờ"/);
+  assert.match(page, /case "accepted": return "Đã chấp nhận"/);
+  assert.match(page, /case "revoked": return "Đã thu hồi"/);
+  assert.match(page, /case "expired": return "Đã hết hạn"/);
+  assert.match(page, /case "queued": return "Chưa xác nhận kết quả gửi"/);
+  assert.match(page, /case "sent": return "Nhà cung cấp đã chấp nhận yêu cầu"/);
+  assert.match(page, /case "failed": return "Gửi thất bại"/);
+  assert.match(page, /invitationDeliveryErrorLabel\(invitation\.last_delivery_error_code\)/);
+  assert.doesNotMatch(page, /Trạng thái: \{invitation\.status\} · gửi: \{invitation\.delivery_status\}/);
+});

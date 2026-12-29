@@ -1154,3 +1154,105 @@ textarea {
 .admin-loading main section h1{font-size:26px;margin:12px 0 28px}
 .admin-loading main section div{height:58px;margin:12px 0;border:1px solid rgba(255,255,255,.06);border-radius:8px;background:rgba(255,255,255,.02)}
 @media(max-width:600px){.admin-loading{grid-template-columns:58px 1fr}.admin-loading aside{padding:16px 8px}.admin-loading main header{padding:0 14px}.admin-loading main section{padding:24px 14px}}
+/* OBSIDIAN UI/UX POLISH BATCH 01 — PUBLIC HOME & ACCOUNT START */
+.site-header {
+  border-bottom-color: rgba(181, 140, 255, .2);
+  background: rgba(11, 13, 16, .94);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
+}
+
+.button {
+  min-height: 46px;
+  padding-inline: 20px;
+  border-radius: var(--on-radius-control, 9px);
+  letter-spacing: .01em;
+}
+
+.button--small {
+  min-height: 40px;
+  padding-inline: 15px;
+}
+
+.button--light {
+  box-shadow: 0 8px 22px rgba(139, 92, 246, .2);
+}
+
+.button--outline {
+  border-color: rgba(255, 255, 255, .22);
+}
+
+.workspace-window {
+  border-radius: var(--on-radius-panel, 17px);
+}
+
+.window-panel,
+.feature-icon,
+.info-note {
+  border-radius: var(--on-radius-control, 9px);
+}
+
+.feature-icon {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+
+.closing-panel {
+  border: 1px solid rgba(181, 140, 255, .2);
+  border-radius: var(--on-radius-panel, 17px);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, .2);
+}
+
+.auth-shell {
+  border-radius: var(--on-radius-panel, 17px);
+  box-shadow: var(--on-shadow-panel, 0 18px 48px rgba(0, 0, 0, .26)), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+.auth-field input,
+.auth-field textarea {
+  min-height: 48px;
+  border-radius: var(--on-radius-control, 9px);
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+
+.auth-field textarea {
+  min-height: 112px;
+}
+
+.auth-feedback,
+.auth-notice,
+.account-card {
+  border-radius: var(--on-radius-card, 13px);
+}
+
+.auth-submit {
+  min-height: 48px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    transform: translateY(-1px);
+  }
+
+  .feature-icon {
+    transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+  }
+}
+
+@media (max-width: 600px) {
+  .button {
+    min-height: 44px;
+  }
+
+  .auth-shell {
+    border-radius: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .auth-field input,
+  .auth-field textarea,
+  .feature-icon {
+    transition: none !important;
+  }
+}
+/* OBSIDIAN UI/UX POLISH BATCH 01 — PUBLIC HOME & ACCOUNT END */

@@ -13,7 +13,7 @@
 - Lọc: tất cả, chưa đọc, đã đọc, lời mời, hoạt động Workspace, bảo mật/quyền.
 - Cursor pagination theo cặp `(created_at, notification_id)`; mặc định 20 mục, tối đa 50 ở RPC.
 - Mark one read và mark all read.
-- Unread count trên Dashboard.
+- Dashboard hiển thị tổng số chưa đọc bằng cách cộng hai RPC recipient-scoped `count_my_unread_notifications()` (Workspace) và `count_my_unread_system_notifications()` (System Notifications), đồng thời tách riêng từng nguồn; nếu một RPC không tải được, tổng không hiển thị một con số thiếu.
 - Tùy chỉnh notification tại `/notifications/preferences`.
 - Notification tạo từ audit event tin cậy của Workspace; không nhận title/body/event do client gửi.
 - Chỉ in-app; không bật email notification campaign, browser push, native push hoặc realtime subscription.

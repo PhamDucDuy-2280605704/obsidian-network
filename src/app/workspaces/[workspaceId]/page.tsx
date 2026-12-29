@@ -84,6 +84,35 @@ function displayDate(value: string) {
   return new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(new Date(value));
 }
 
+function invitationStatusLabel(status: string) {
+  switch (status) {
+    case "pending": return "Đang chờ";
+    case "accepted": return "Đã chấp nhận";
+    case "revoked": return "Đã thu hồi";
+    case "expired": return "Đã hết hạn";
+    default: return "Không xác định";
+  }
+}
+
+function invitationDeliveryLabel(status: string) {
+  switch (status) {
+    case "queued": return "Chưa xác nhận kết quả gửi";
+    case "sent": return "Nhà cung cấp đã chấp nhận yêu cầu";
+    case "failed": return "Gửi thất bại";
+    default: return "Không xác định";
+  }
+}
+
+function invitationDeliveryErrorLabel(code: string) {
+  switch (code) {
+    case "provider_unavailable": return "nhà cung cấp email tạm thời không khả dụng";
+    case "rate_limited": return "nhà cung cấp giới hạn tần suất";
+    case "invalid_recipient": return "địa chỉ email người nhận không hợp lệ";
+    case "unknown": return "lỗi gửi email chưa phân loại";
+    default: return "lỗi gửi email";
+  }
+}
+
 async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
   await connection();
   const { workspaceId } = await params;
@@ -290,7 +319,11 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
                     </form>
                     <form action={removeWorkspaceMemberAction}>
                       <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><input type="hidden" name="target_user_id" value={member.user_id} />
-                      <button type="submit" className={styles.removeButton}>Gỡ</button>
+                      <label className={styles.confirm}>
+                        <input type="checkbox" name="confirm_remove" value="yes" required />
+                        Tôi xác nhận gỡ {member.display_name || "thành viên này"} khỏi Workspace.
+                      </label>
+                      <button type="submit" className={styles.removeButton}>Gỡ thành viên</button>
                     </form>
                   </div>
                 )}
@@ -313,10 +346,36 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
               <div className={styles.invitationList}>
                 {invitations.length === 0 ? <p className={styles.emptyText}>Chưa có lời mời nào.</p> : invitations.map((invitation) => (
                   <article className={styles.invitationRow} key={invitation.invitation_id}>
-                    <div><strong>{invitation.email_normalized}</strong><small>{invitation.role.toUpperCase()} · hết hạn {displayDate(invitation.expires_at)}</small><small>Trạng thái: {invitation.status} · gửi: {invitation.delivery_status}{invitation.last_delivery_error_code ? ` (${invitation.last_delivery_error_code})` : ""}</small></div>
+                    <div>
+                      <strong>{invitation.email_normalized}</strong>
+                      <small>{invitation.role.toUpperCase()} · hết hạn {displayDate(invitation.expires_at)}</small>
+                      <small>Trạng thái lời mời: {invitationStatusLabel(invitation.status)} · Email: {invitationDeliveryLabel(invitation.delivery_status)}{invitation.last_delivery_error_code ? ` — ${invitationDeliveryErrorLabel(invitation.last_delivery_error_code)}` : ""}</small>
+                    </div>
                     <div className={styles.invitationActions}>
-                      {workspace.status === "active" && ["pending", "expired"].includes(invitation.status) && <form action={resendWorkspaceInvitationAction}><input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><input type="hidden" name="invitation_id" value={invitation.invitation_id} /><button className={styles.smallButton} type="submit">Gửi lại</button></form>}
-                      {workspace.status === "active" && invitation.status === "pending" && <form action={revokeWorkspaceInvitationAction}><input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><input type="hidden" name="invitation_id" value={invitation.invitation_id} /><button className={styles.removeButton} type="submit">Thu hồi</button></form>}
+                      {workspace.status === "active" && ["pending", "expired"].includes(invitation.status) && (
+                        <form action={resendWorkspaceInvitationAction}>
+                          <input type="hidden" name="expected_user_id" value={user.id} />
+                          <input type="hidden" name="workspace_id" value={workspaceId} />
+                          <input type="hidden" name="invitation_id" value={invitation.invitation_id} />
+                          <label className={styles.confirm}>
+                            <input type="checkbox" name="confirm_resend" value="yes" required />
+                            Tôi xác nhận tạo liên kết mới và vô hiệu hóa liên kết cũ.
+                          </label>
+                          <button className={styles.smallButton} type="submit">Gửi lại lời mời</button>
+                        </form>
+                      )}
+                      {workspace.status === "active" && invitation.status === "pending" && (
+                        <form action={revokeWorkspaceInvitationAction}>
+                          <input type="hidden" name="expected_user_id" value={user.id} />
+                          <input type="hidden" name="workspace_id" value={workspaceId} />
+                          <input type="hidden" name="invitation_id" value={invitation.invitation_id} />
+                          <label className={styles.confirm}>
+                            <input type="checkbox" name="confirm_revoke" value="yes" required />
+                            Tôi xác nhận thu hồi lời mời này.
+                          </label>
+                          <button className={styles.removeButton} type="submit">Thu hồi lời mời</button>
+                        </form>
+                      )}
                     </div>
                   </article>
                 ))}

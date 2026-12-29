@@ -8,6 +8,8 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { authLink, DEFAULT_RETURN_PATH } from "@/lib/auth/return-path";
 import { isLocalSupabase } from "@/lib/supabase/local";
 import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
+import { DisplayNameInput } from "@/components/auth/display-name-input";
+import { isValidDisplayName, normalizeDisplayName } from "@/lib/account/display-name";
 
 type AuthMode = "login" | "register" | "forgot-password" | "reset-password" | "verify-email";
 type Feedback = {
@@ -139,7 +141,7 @@ export function AuthForm({
     const email = String(form.get("email") ?? "").trim().toLowerCase();
     const password = String(form.get("password") ?? "");
     const displayNameValue = form.get("display_name");
-    const displayName = typeof displayNameValue === "string" ? displayNameValue.trim() : "";
+    const displayName = typeof displayNameValue === "string" ? normalizeDisplayName(displayNameValue) : "";
     const confirmation = String(form.get("password_confirmation") ?? "");
 
     if ((mode === "register" || mode === "reset-password") && !passwordIsStrong(password)) {
@@ -150,8 +152,8 @@ export function AuthForm({
       setFeedback({ kind: "error", text: "Mật khẩu xác nhận chưa khớp." });
       return;
     }
-    if (mode === "register" && (!displayName || Array.from(displayName).length > 80)) {
-      setFeedback({ kind: "error", text: "Tên hiển thị phải có từ 1 đến 80 ký tự." });
+    if (mode === "register" && !isValidDisplayName(displayName)) {
+      setFeedback({ kind: "error", text: "Tên hiển thị phải có từ 1 đến 80 ký tự Unicode." });
       return;
     }
 
@@ -350,7 +352,7 @@ export function AuthForm({
           {mode === "register" && (
             <label className="auth-field">
               <span>Tên hiển thị</span>
-              <input name="display_name" type="text" autoComplete="name" minLength={1} maxLength={160} required />
+              <DisplayNameInput />
             </label>
           )}
 

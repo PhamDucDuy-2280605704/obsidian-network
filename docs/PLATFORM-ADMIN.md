@@ -92,3 +92,10 @@ Các thao tác này là quyền Admin riêng, không làm Platform Admin trở t
 
 
 Status kiểm thử mới nhất và các thao tác chưa chạy được ghi tập trung trong `QUALITY-AND-ACCEPTANCE.md`.
+
+## Hiển thị nhật ký quản trị
+
+- Nhật ký Admin hiển thị nhãn hành động tiếng Việt thay cho mã sự kiện nội bộ.
+- Actor/target UUID không được in ra giao diện danh sách; chỉ hiển thị nhãn vai trò chung và trạng thái có tài khoản liên quan.
+- Metadata chỉ hiển thị các trường đã allow-list (khóa cấu hình hợp lệ hoặc mã lỗi dạng code). Không render JSON metadata thô, email domain, UUID, token hoặc dữ liệu tùy ý.
+- Đây chỉ là thay đổi trình bày phía giao diện; dữ liệu audit gốc, quyền đọc, truy vấn, RPC và retention không thay đổi.

@@ -1019,3 +1019,82 @@
     overflow-wrap: anywhere;
   }
 }
+/* OBSIDIAN UI/UX POLISH BATCH 01 — WORKSPACE DETAIL START */
+.leftRail,
+.rightRail,
+.contextCard,
+.identityCard,
+.mainColumn :global(.account-card) {
+  border-radius: var(--on-radius-panel, 17px);
+}
+
+.pageHeader {
+  border-radius: var(--on-radius-panel, 17px);
+  box-shadow: var(--on-shadow-card, 0 10px 30px rgba(0, 0, 0, .18));
+}
+
+.railLink {
+  min-height: 44px;
+  border-radius: var(--on-radius-control, 9px);
+}
+
+.memberRow,
+.invitationRow {
+  border-radius: var(--on-radius-card, 13px);
+}
+
+.smallButton {
+  min-height: 38px;
+  border-radius: var(--on-radius-control, 9px);
+}
+
+.confirm {
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid rgba(181, 140, 255, .2);
+  border-radius: var(--on-radius-control, 9px);
+  background: rgba(181, 140, 255, .045);
+  line-height: 1.65;
+}
+
+.confirm input {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+}
+
+.dangerZone {
+  border-radius: var(--on-radius-panel, 17px);
+}
+
+.dangerZone form {
+  min-width: 0;
+}
+
+.contextRole,
+.contextActive,
+.contextArchived {
+  border-radius: var(--on-radius-pill, 999px);
+}
+
+@media (max-width: 720px) {
+  .leftRail,
+  .rightRail,
+  .contextCard,
+  .mainColumn :global(.account-card) {
+    border-radius: 14px;
+  }
+
+  .workspacePage .leftRail .railNav > .railLink {
+    min-height: 44px;
+    border-radius: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railLink,
+  .smallButton {
+    transition: none;
+  }
+}
+/* OBSIDIAN UI/UX POLISH BATCH 01 — WORKSPACE DETAIL END */

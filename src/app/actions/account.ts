@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sendDeletionConfirmation } from "@/lib/account/deletion-email";
+import { normalizeDisplayName } from "@/lib/account/display-name";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function requireCurrentUser(
@@ -52,8 +53,9 @@ export async function signOutAction(formData: FormData) {
 export async function updateProfileAction(formData: FormData) {
   const rawDisplayName = formData.get("display_name");
   const displayName =
-    typeof rawDisplayName === "string" ? rawDisplayName.trim() : "";
+    typeof rawDisplayName === "string" ? normalizeDisplayName(rawDisplayName) : "";
 
+  // Preserve the existing server-side code-point guard in this action.
   if (!displayName || Array.from(displayName).length > 80) {
     redirect("/account/profile?status=invalid");
   }

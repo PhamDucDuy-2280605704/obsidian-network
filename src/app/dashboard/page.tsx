@@ -48,11 +48,13 @@ export default async function DashboardPage() {
   const [
     { data: profile, error: profileError },
     { data: unreadNotificationData, error: unreadNotificationError },
+    { data: systemUnreadNotificationData, error: systemUnreadNotificationError },
     { data: workspaceRows, error: workspaceError },
     { data: membershipRows, error: membershipError },
   ] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
     supabase.rpc("count_my_unread_notifications"),
+    supabase.rpc("count_my_unread_system_notifications"),
     supabase.from("workspaces").select("id,name,slug,status").order("created_at", { ascending: false }),
     supabase.from("workspace_members").select("workspace_id,role").eq("user_id", user.id),
   ]);
@@ -61,6 +63,9 @@ export default async function DashboardPage() {
   const unreadNotificationCount = unreadNotificationError || typeof unreadNotificationData !== "number"
     ? null
     : unreadNotificationData;
+  const systemUnreadNotificationCount = systemUnreadNotificationError || typeof systemUnreadNotificationData !== "number"
+    ? null
+    : systemUnreadNotificationData;
   const roleByWorkspace = new Map((membershipRows ?? []).map((membership) => [membership.workspace_id, membership.role]));
   const workspaces = (workspaceRows ?? []).flatMap((workspace) => {
     const role = roleByWorkspace.get(workspace.id);
@@ -83,6 +88,7 @@ export default async function DashboardPage() {
       profileState={profileState}
       workspaces={workspaces}
       unreadNotificationCount={unreadNotificationCount}
+      systemUnreadNotificationCount={systemUnreadNotificationCount}
       workspaceLoadError={Boolean(workspaceError || membershipError)}
     />
   );

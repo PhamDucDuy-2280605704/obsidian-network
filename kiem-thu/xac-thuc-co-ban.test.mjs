@@ -245,3 +245,41 @@ test("Auth session-change feedback is readable Vietnamese and not mojibake", asy
   assert.match(deletion, /Yêu cầu chưa được gửi/);
   assert.doesNotMatch(`${profile}\n${deletion}`, /PhiÃ|Ä‘Äƒ|nháº­p|tÃ i khoáº£n/);
 });
+
+
+test("Display names use one Unicode code-point limit across registration and profile", async () => {
+  const helperSource = await read("src/lib/account/display-name.ts");
+  const typescript = (await import("node:module")).createRequire(import.meta.url)("typescript");
+  const compiled = typescript.transpileModule(helperSource, {
+    compilerOptions: { module: typescript.ModuleKind.ESNext, target: typescript.ScriptTarget.ES2022 },
+  }).outputText;
+  const moduleUrl = `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`;
+  const helpers = await import(moduleUrl);
+
+  assert.equal(helpers.DISPLAY_NAME_MAX_CHARACTERS, 80);
+  assert.equal(helpers.normalizeDisplayName("  Obsidian  "), "Obsidian");
+  assert.equal(helpers.countDisplayNameCharacters("😀".repeat(80)), 80);
+  assert.equal(helpers.isValidDisplayName("😀".repeat(80)), true);
+  assert.equal(helpers.isValidDisplayName("😀".repeat(81)), false);
+  assert.equal(helpers.isValidDisplayName("   "), false);
+  assert.equal(helpers.limitDisplayName("😀".repeat(81)), "😀".repeat(80));
+
+  const input = await read("src/components/auth/display-name-input.tsx");
+  const authForm = await read("src/components/auth/auth-form.tsx");
+  const profile = await read("src/app/account/profile/page.tsx");
+  const actions = await read("src/app/actions/account.ts");
+
+  assert.match(input, /limitDisplayName\(nextValue\)/);
+  assert.match(input, /countDisplayNameCharacters\(value\)/);
+  assert.match(input, /aria-describedby=\{hintId\}/);
+  assert.match(input, /const isComposing = useRef\(false\)/);
+  assert.match(input, /isComposing\.current \? nextValue : limitDisplayName\(nextValue\)/);
+  assert.match(input, /onCompositionStart/);
+  assert.match(input, /onCompositionEnd=\{handleCompositionEnd\}/);
+  assert.match(input, /maxLength=\{DISPLAY_NAME_MAX_CHARACTERS \* 2\}/);
+  assert.match(authForm, /<DisplayNameInput \/>/);
+  assert.match(authForm, /isValidDisplayName\(displayName\)/);
+  assert.match(profile, /<DisplayNameInput defaultValue=\{profile\?\.display_name \?\? ""\} \/>/);
+  assert.match(actions, /normalizeDisplayName\(rawDisplayName\)/);
+  assert.match(actions, /Array\.from\(displayName\)\.length > 80/);
+});

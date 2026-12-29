@@ -150,3 +150,58 @@ Các file `supabase/tests/*.sql` chỉ chạy với PostgreSQL test target riên
 Một thay đổi source sẵn sàng review khi full local validation PASS và diff không có artifact/secret. Production public acceptance chỉ đánh dấu PASS khi đúng hai script chạy thành công trên target được duyệt. Mutation/destructive gates chỉ hoàn tất với test accounts và approval phù hợp.
 
 Không gọi toàn bộ sản phẩm là “fully production accepted” nếu các mục ở mục 6 còn NOT RUN.
+## UI/UX Batch 01 — 29/12/2026
+
+- Baseline source: branch `master`, commit `b3b2b80eca7938fbdcc20238b9ab4dc08230c414`.
+- UI/UX Batch 01 đã được cài từ ZIP với baseline/blob checks và backup trước khi ghi.
+- `git diff --check` cho toàn bộ file thuộc batch: **PASS**.
+- `scripts/RUN-VALIDATION.ps1`: **PASS**; full validation đã hoàn tất các bước npm test, TypeScript, ESLint, dependency audit, production build và local production smoke. Installer log tại `D:\Dowloads\obsidian-ui-ux-install-<timestamp>.log` giữ output chi tiết.
+- Authenticated Workspace/Admin browser acceptance: **NOT RUN**; batch không sử dụng tài khoản Production và không tự tạo test accounts.
+- Performance LCP/INP/CLS: **NOT MEASURED**; chưa có số đo browser/field metrics trong lượt validation này.
+- Production HTTP/browser acceptance, Supabase Hosted, Vercel configuration và deployment: **NOT RUN / không thay đổi**.
+
+Đây là bằng chứng validation source/local của batch, không phải xác nhận toàn bộ sản phẩm đã Fully Production Accepted.
+
+
+## Workspace Management — member & invitation safeguards
+
+- Workspace destructive controls now require explicit confirmation in both the rendered form and the corresponding Server Action before the existing membership/invitation RPC is called. The covered operations are member removal, invitation resend (token rotation) and invitation revoke.
+- Invitation lifecycle and delivery states are presented with Vietnamese labels. Provider acceptance is not described as proof of inbox delivery; delivery error codes remain mapped to sanitized descriptions.
+- Local Windows validation: **ALL VALIDATION STEPS PASSED**. The detailed per-step output and exact Node test counts are preserved in the installer log for this working-tree run.
+- The five opt-in PostgreSQL Local integration tests remain `SKIP`, not PASS. Authenticated Owner/Member/Viewer browser acceptance remains `NOT RUN`; no live membership mutation or invitation email was initiated by this patch installer.
+- No Supabase Hosted schema/data/RLS/grants/RPC/Auth changes, no Vercel settings/deployment changes, no dependency changes and no Production acceptance run were performed.
+
+## Local update — Notifications Batch 03
+
+- The User Portal notification center now has an explicit System filter alongside All, Unread, Read, Invitations, Workspace and Security filters. The System filter suppresses the Workspace feed; category filters no longer imply that System announcements belong to a Workspace category.
+- Unread summary separates Workspace and System counts. The bulk-read control is explicitly labelled for Workspace notifications only; System notices continue to be marked read through the existing recipient-scoped `mark_my_system_notification_read` RPC.
+- Mark-read and Workspace bulk-read actions preserve the selected filter through a strict allowlist; arbitrary return URLs are not accepted.
+- System notice listing uses the existing RPC with its documented maximum of 100 recent rows per request. No migration, table grant, RLS policy, RPC definition, Supabase Hosted setting or Production data was changed by this batch.
+- Local source and full validation status is recorded by the Windows installer log after the user runs it. Live recipient-isolation acceptance with dedicated Admin/User test accounts remains **NOT RUN**; no broadcast test was sent to real users.
+
+## Dashboard Batch 04 — tổng hợp unread từ hai inbox (29/12/2026)
+
+- Dashboard gọi `count_my_unread_notifications()` và `count_my_unread_system_notifications()` bằng User-scoped server client sau khi xác thực `auth.getUser()`; hai truy vấn độc lập chạy song song cùng dữ liệu Dashboard hiện có.
+- Giao diện hiển thị tổng số chưa đọc và số riêng của Workspace / System Notifications. Nếu một nguồn lỗi hoặc không trả về số hợp lệ, tổng hiển thị trạng thái chưa tải được thay vì cộng thiếu.
+- Regression test mở rộng tại `kiem-thu/tong-quan.test.mjs`; kiểm tra xác thực trước truy vấn, cả hai RPC, tổng fail-closed và phân tách số liệu.
+- Cập nhật đặc tả trong `docs/NOTIFICATIONS.md`. Không thêm bảng/RPC/migration/grant/RLS, không gọi service-role, không gửi email/thông báo, không xóa Auth user và không thay đổi Supabase Hosted hoặc Vercel.
+- Local full validation được ghi nhận bên dưới chỉ sau khi installer chạy đủ sáu bước thành công. Dashboard authenticated browser acceptance với tài khoản riêng vẫn là gate độc lập; không suy ra PASS từ source tests hoặc local smoke.
+
+## Account Batch 05 — thống nhất giới hạn tên hiển thị Unicode (29/12/2026)
+
+- Đăng ký và Hồ sơ dùng chung `DisplayNameInput`: hiển thị bộ đếm 80 code point Unicode và giới hạn nhập theo cùng quy tắc, kể cả ký tự ngoài BMP/emoji. Component tôn trọng composition events để không cắt nội dung khi IME đang ghép ký tự.
+- Helper thuần `src/lib/account/display-name.ts` cung cấp quy tắc normalize/count/limit dùng trong AuthForm và bộ nhập liệu; `updateProfileAction` giữ guard code-point trực tiếp `Array.from(displayName).length > 80` hiện có và chuẩn hóa tên trước khi ghi profile. Cả AuthForm và Server Action vẫn tự validate, không dựa vào HTML maxlength.
+- Regression test mở rộng trong `kiem-thu/xac-thuc-co-ban.test.mjs`, chạy helper thực tế qua TypeScript transpilation; kiểm tra 80/81 emoji, trimming, empty input, component/accessibility và cả ba call sites.
+- Không sửa schema/migration/RLS/grants/Auth settings; không gửi email, không tạo user, không thực hiện Account Deletion và không thay đổi Supabase Hosted/Vercel.
+- Full validation trên máy local: **PASS** — QA section này chỉ được append sau khi `RUN-VALIDATION.ps1` trả exit code 0 và xuất marker `ALL VALIDATION STEPS PASSED`; log cài đặt lưu theo timestamp trong `D:\Dowloads`. Account Deletion E2E và authenticated browser acceptance vẫn là gate độc lập, không được suy ra PASS từ source tests.
+
+## Platform Admin Batch 06 — trình bày nhật ký hoạt động an toàn, dễ đọc (29/12/2026)
+
+- Trang tổng quan Admin và Nhật ký quản trị hiển thị nhãn tiếng Việt cho các mã hành động đã biết; mã không được nhận diện dùng nhãn tổng quát, không echo mã thô ra giao diện.
+- UUID actor/target không được hiển thị trực tiếp trong hai màn hình hoạt động; thay bằng nhãn vai trò và dấu hiệu có tài khoản liên quan.
+- Metadata thô không còn được render bằng JSON.stringify. Tóm tắt chỉ cho phép khóa cấu hình khớp allow-list và error code an toàn; token, UUID, email domain và dữ liệu tùy ý không hiển thị.
+- Regression test trong `kiem-thu/bao-ve-nhat-ky-quan-tri.test.mjs` kiểm tra helper chạy thực tế, nhãn cho action đã biết/không biết, actor/target, allow-list metadata và không render JSON/UUID trực tiếp.
+- Không đổi Admin authorization, Server Actions, service-role access, database/RPC/RLS/grants/migrations, dữ liệu Audit gốc hoặc retention. Không sửa/xóa/sinh log trên Supabase Hosted; không thay đổi Production/Vercel.
+- Clone sạch đúng baseline `b3b2b80eca7938fbdcc20238b9ab4dc08230c414`: ba nhóm test Admin 18/18 PASS; full validation **PASS** — 319 tests, 314 PASS, 0 FAIL, 5 SKIP; typecheck, lint (0 warnings), npm audit (0 vulnerabilities), production build, smoke và `git diff --check` đều PASS. Các test SKIP yêu cầu Supabase Local / môi trường acceptance riêng.
+- Windows PowerShell 5.1 parser không có trong môi trường đóng gói, ghi nhận `NOT RUN`; Installer được giữ cấu trúc từ batch đã chạy được trên Windows và sẽ preflight/rollback tại máy local.
+- Đây là bằng chứng automated validation trên clone cô lập, không phải xác nhận manual authenticated Admin browser acceptance; gate này vẫn độc lập.

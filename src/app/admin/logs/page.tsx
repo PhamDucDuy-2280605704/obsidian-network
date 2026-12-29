@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/admin-shell";
 import styles from "@/components/admin/admin.module.css";
 import { requirePlatformAdmin, formatAdminDate } from "@/lib/admin/platform-admin";
+import { adminActivityActorLabel, adminActivityLabel, adminActivitySummary, adminActivityTargetLabel } from "@/lib/admin/activity";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/service";
 
 export const metadata: Metadata = { title: "Nhật ký quản trị", robots: { index: false, follow: false } };
@@ -26,7 +27,7 @@ export default async function AdminLogsPage() {
       <section className={styles.section}>
         <div className={styles.sectionTitleRow}><h2>Thao tác quản trị</h2><span>{adminLogs?.length ?? 0} mục gần nhất</span></div>
         <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Thời gian</th><th>Admin</th><th>Hành động</th><th>Đối tượng</th><th>Chi tiết</th></tr></thead><tbody>
-          {(adminLogs ?? []).map((item) => <tr key={item.id}><td>{formatAdminDate(item.created_at)}</td><td>{item.actor_admin_id ?? "—"}</td><td><span className={`${styles.chip} ${styles.chipRole}`}>{item.action}</span></td><td>{item.target_user_id ?? "—"}</td><td><code className={styles.jsonValue}>{JSON.stringify(item.detail)}</code></td></tr>)}
+          {(adminLogs ?? []).map((item) => <tr key={item.id}><td>{formatAdminDate(item.created_at)}</td><td>{adminActivityActorLabel(item.actor_admin_id)}</td><td><span className={`${styles.chip} ${styles.chipRole}`}>{adminActivityLabel(item.action)}</span></td><td>{adminActivityTargetLabel(item.target_user_id)}</td><td>{adminActivitySummary(item.action, item.detail) || <span className={styles.cellMuted}>—</span>}</td></tr>)}
           {!adminLogs?.length && <tr><td colSpan={5}><div className={styles.empty}>Chưa có thao tác quản trị.</div></td></tr>}
         </tbody></table></div>
       </section>
@@ -34,7 +35,7 @@ export default async function AdminLogsPage() {
         <div className={styles.sectionTitleRow}><h2>Mở Workspace bởi Admin</h2><span>{accessLogs?.length ?? 0} mục gần nhất</span></div>
         {accessError && <p className="auth-feedback auth-feedback--error">Không tải được nhật ký truy cập.</p>}
         <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Thời gian</th><th>Admin</th><th>Workspace</th><th>Hành động</th></tr></thead><tbody>
-          {(accessLogs ?? []).map((item: {id:number;created_at:string;admin_display_name:string|null;admin_email:string|null;workspace_name:string|null;workspace_slug:string|null;action:string}) => <tr key={item.id}><td>{formatAdminDate(item.created_at)}</td><td>{item.admin_email ?? item.admin_display_name ?? "—"}</td><td>{item.workspace_name ?? item.workspace_slug ?? "Workspace đã xóa"}</td><td>{item.action}</td></tr>)}
+          {(accessLogs ?? []).map((item: {id:number;created_at:string;admin_display_name:string|null;admin_email:string|null;workspace_name:string|null;workspace_slug:string|null;action:string}) => <tr key={item.id}><td>{formatAdminDate(item.created_at)}</td><td>{item.admin_email ?? item.admin_display_name ?? "—"}</td><td>{item.workspace_name ?? item.workspace_slug ?? "Workspace đã xóa"}</td><td>{adminActivityLabel(item.action)}</td></tr>)}
           {!accessLogs?.length && <tr><td colSpan={4}><div className={styles.empty}>Chưa có lượt truy cập Workspace từ Admin.</div></td></tr>}
         </tbody></table></div>
       </section>

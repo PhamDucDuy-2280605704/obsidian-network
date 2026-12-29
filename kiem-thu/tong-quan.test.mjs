@@ -148,3 +148,27 @@ test(
     );
   }
 );
+
+
+test(
+  "Dashboard summarizes unread counts from Workspace and System Notifications separately",
+  async () => {
+    const page = await read("src/app/dashboard/page.tsx");
+    const shell = await read("src/components/dashboard/dashboard-shell.tsx");
+
+    assert.match(page, /supabase\.rpc\("count_my_unread_notifications"\)/);
+    assert.match(page, /supabase\.rpc\("count_my_unread_system_notifications"\)/);
+    assert.match(page, /systemUnreadNotificationCount/);
+    assert.ok(
+      page.indexOf("supabase.auth.getUser()") <
+        page.indexOf('supabase.rpc("count_my_unread_system_notifications")'),
+      "Dashboard chỉ đọc số chưa đọc sau khi xác thực User Portal"
+    );
+
+    assert.match(shell, /systemUnreadNotificationCount: number \| null/);
+    assert.match(shell, /const totalUnreadNotificationCount =/);
+    assert.match(shell, /unreadNotificationCount === null \|\| systemUnreadNotificationCount === null/);
+    assert.match(shell, /Workspace:[\s\S]*Hệ thống:/);
+    assert.match(shell, /Hộp thư gồm thông báo Workspace[\s\S]*thông báo hệ thống/);
+  }
+);

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AdminShell } from "@/components/admin/admin-shell";
 import styles from "@/components/admin/admin.module.css";
 import { formatAdminDate, requirePlatformAdmin } from "@/lib/admin/platform-admin";
+import { adminActivityActorLabel, adminActivityLabel, adminActivityTargetLabel } from "@/lib/admin/activity";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/service";
 import { devHint } from "@/lib/supabase/local";
 
@@ -112,7 +113,7 @@ export default async function AdminOverviewPage() {
             {(recentLogs ?? []).map((item) => (
               <article className={styles.recentItem} key={item.id}>
                 <span className={styles.recentDot} aria-hidden="true"/>
-                <div><strong>{item.action}</strong><small>{item.actor_admin_id ?? "Admin"}{item.target_user_id ? ` · ${item.target_user_id}` : ""}</small></div>
+                <div><strong>{adminActivityLabel(item.action)}</strong><small>{adminActivityActorLabel(item.actor_admin_id)}{item.target_user_id ? " · " + adminActivityTargetLabel(item.target_user_id) : ""}</small></div>
                 <time dateTime={item.created_at}>{formatAdminDate(item.created_at)}</time>
               </article>
             ))}

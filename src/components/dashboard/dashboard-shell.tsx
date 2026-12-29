@@ -11,6 +11,7 @@ type DashboardShellProps = {
   profileState: "ready" | "missing" | "error";
   workspaceLoadError: boolean;
   unreadNotificationCount: number | null;
+  systemUnreadNotificationCount: number | null;
   workspaces: Array<{
     id: string;
     name: string;
@@ -28,8 +29,14 @@ export function DashboardShell({
   profileState,
   workspaces,
   unreadNotificationCount,
+  systemUnreadNotificationCount,
   workspaceLoadError,
 }: DashboardShellProps) {
+  const totalUnreadNotificationCount =
+    unreadNotificationCount === null || systemUnreadNotificationCount === null
+      ? null
+      : unreadNotificationCount + systemUnreadNotificationCount;
+
   return (
       <MainLayout current="dashboard" userId={userId} email={email}>
       <main tabIndex={-1} id="main-content" className={styles.page}>
@@ -46,6 +53,29 @@ export function DashboardShell({
             </p>
           </div>
           <span className={styles.welcomeMark} aria-hidden="true"><span className={styles.welcomeMarkText}>ON</span></span>
+        </section>
+
+        <section className={styles.overviewStats} aria-label="Chỉ số tổng quan">
+          <article className={styles.overviewStat}>
+            <span className={styles.overviewStatLabel}>TỔNG WORKSPACE</span>
+            <strong className={styles.overviewStatValue}>{workspaces.length}</strong>
+            <span className={styles.overviewStatHint}>Không gian bạn tham gia</span>
+          </article>
+          <article className={styles.overviewStat}>
+            <span className={styles.overviewStatLabel}>ĐANG HOẠT ĐỘNG</span>
+            <strong className={styles.overviewStatValue}>{workspaces.filter((workspace) => workspace.status === "active").length}</strong>
+            <span className={styles.overviewStatHint}>Workspace có thể truy cập</span>
+          </article>
+          <article className={styles.overviewStat}>
+            <span className={styles.overviewStatLabel}>ĐÃ LƯU TRỮ</span>
+            <strong className={styles.overviewStatValue}>{workspaces.filter((workspace) => workspace.status === "archived").length}</strong>
+            <span className={styles.overviewStatHint}>Workspace được giữ lại</span>
+          </article>
+          <article className={styles.overviewStat}>
+            <span className={styles.overviewStatLabel}>CHƯA ĐỌC</span>
+            <strong className={styles.overviewStatValue}>{unreadNotificationCount === null ? "—" : unreadNotificationCount}</strong>
+            <span className={styles.overviewStatHint}>Thông báo dành cho bạn</span>
+          </article>
         </section>
 
         <section className={styles.accountPanel} aria-labelledby="account-heading">
@@ -131,8 +161,9 @@ export function DashboardShell({
           <div className={styles.dependencyCard}>
             <div className={styles.cardGlyph} aria-hidden="true">N</div>
             <div>
-              <h3>{unreadNotificationCount === null ? "Chưa tải được số lượng thông báo." : unreadNotificationCount > 0 ? `Bạn có ${unreadNotificationCount} thông báo chưa đọc.` : "Bạn đã đọc hết thông báo."}</h3>
-              <p>Thông báo về lời mời, thay đổi thành viên và hoạt động Workspace được lưu trong hộp thư cá nhân. Bạn có thể lọc, đánh dấu đã đọc và quản lý tùy chỉnh.</p>
+              <h3>{totalUnreadNotificationCount === null ? "Chưa tải được số lượng thông báo." : totalUnreadNotificationCount > 0 ? `Bạn có ${totalUnreadNotificationCount} thông báo chưa đọc.` : "Bạn đã đọc hết thông báo."}</h3>
+              <p>Workspace: {unreadNotificationCount === null ? "Chưa tải được" : `${unreadNotificationCount} chưa đọc`} · Hệ thống: {systemUnreadNotificationCount === null ? "Chưa tải được" : `${systemUnreadNotificationCount} chưa đọc`}.</p>
+              <p>Hộp thư gồm thông báo Workspace (lời mời, thay đổi thành viên và hoạt động) cùng thông báo hệ thống gửi cho toàn hệ thống hoặc tài khoản của bạn.</p>
               <p><Link className={styles.primaryAction} href="/notifications">Xem tất cả thông báo <span aria-hidden="true">↗</span></Link></p>
             </div>
           </div>

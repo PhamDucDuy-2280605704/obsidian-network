@@ -56,3 +56,36 @@ test("Workspace and Notifications have a consolidated min-width-safe mobile layo
   assert.match(notifications, /UI NOTIFICATIONS RESPONSIVE RULES/);
   assert.match(notifications, /overflow-wrap:\s*anywhere/);
 });
+test("UI/UX Batch 01 shares interaction tokens across the six product modules", async () => {
+  const foundation = await read("src/app/ui-foundation.css");
+  const globals = await read("src/app/globals.css");
+  const userNav = await read("src/components/private/private-topbar.module.css");
+  const admin = await read("src/components/admin/admin.module.css");
+  const dashboard = await read("src/components/dashboard/dashboard.module.css");
+  const workspaceList = await read("src/components/workspaces/workspace-list.module.css");
+  const workspaceDetail = await read("src/app/workspaces/[workspaceId]/workspace.module.css");
+  const notifications = await read("src/app/notifications/notifications.module.css");
+
+  assert.match(foundation, /--on-radius-control:\s*9px/);
+  assert.match(foundation, /--on-radius-card:\s*13px/);
+  assert.match(foundation, /--on-control-height:\s*44px/);
+  assert.match(foundation, /prefers-reduced-motion:\s*reduce/);
+  assert.match(globals, /UI\/UX POLISH BATCH 01 — PUBLIC HOME & ACCOUNT START/);
+  assert.match(userNav, /UI\/UX POLISH BATCH 01 — USER PORTAL NAVIGATION START/);
+  assert.match(admin, /UI\/UX POLISH BATCH 01 — PLATFORM ADMIN START/);
+  assert.match(dashboard, /UI\/UX POLISH BATCH 01 — DASHBOARD START/);
+  assert.match(workspaceList, /UI\/UX POLISH BATCH 01 — WORKSPACE LIST START/);
+  assert.match(workspaceDetail, /UI\/UX POLISH BATCH 01 — WORKSPACE DETAIL START/);
+  assert.match(notifications, /UI\/UX POLISH BATCH 01 — NOTIFICATIONS START/);
+});
+
+test("Dashboard visual summary uses existing workspace and unread-notification data only", async () => {
+  const shell = await read("src/components/dashboard/dashboard-shell.tsx");
+  const css = await read("src/components/dashboard/dashboard.module.css");
+  assert.match(shell, /className=\{styles\.overviewStats\}/);
+  assert.match(shell, /workspaces\.filter\(\(workspace\) => workspace\.status === "active"\)/);
+  assert.match(shell, /workspaces\.filter\(\(workspace\) => workspace\.status === "archived"\)/);
+  assert.match(shell, /unreadNotificationCount === null \? "—" : unreadNotificationCount/);
+  assert.match(css, /\.overviewStats\s*\{[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /@media\s*\(max-width:\s*900px\)[\s\S]*?\.overviewStats\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+});

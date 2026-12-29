@@ -52,3 +52,60 @@
     transition-duration: .01ms !important;
   }
 }
+/* OBSIDIAN UI/UX POLISH BATCH 01 — SHARED FOUNDATIONS START */
+:root {
+  --on-radius-xs: 6px;
+  --on-radius-control: 9px;
+  --on-radius-card: 13px;
+  --on-radius-panel: 17px;
+  --on-radius-pill: 999px;
+  --on-shadow-card: 0 10px 30px rgba(0, 0, 0, .18);
+  --on-shadow-panel: 0 18px 48px rgba(0, 0, 0, .26);
+  --on-shadow-floating: 0 22px 56px rgba(0, 0, 0, .38);
+  --on-control-height: 44px;
+}
+
+:where(button, input, select, textarea) {
+  font-family: var(--on-font-family, inherit);
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-radius: var(--on-radius-control);
+}
+
+:where(a, button, input, select, textarea, summary, [role="button"], [role="tab"]) {
+  -webkit-tap-highlight-color: var(--on-accent-soft);
+}
+
+:where(button:not(:disabled), [role="button"]:not([aria-disabled="true"])) {
+  transition:
+    color .18s ease,
+    background-color .18s ease,
+    border-color .18s ease,
+    box-shadow .18s ease,
+    transform .18s ease;
+}
+
+:where(button:not(:disabled):active, [role="button"]:not([aria-disabled="true"]):active) {
+  transform: translateY(1px);
+}
+
+:where(input, select, textarea):focus-visible {
+  outline: 2px solid var(--on-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--on-focus-ring);
+}
+
+:where(input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"]) {
+  border-color: rgba(248, 113, 113, .72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a, input, select, textarea, summary, [role="button"], [role="tab"]) {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+/* OBSIDIAN UI/UX POLISH BATCH 01 — SHARED FOUNDATIONS END */
