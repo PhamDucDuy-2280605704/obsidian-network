@@ -80,7 +80,7 @@ export function classifyServerAction(filePath, name, body) {
         /expected_admin_id/.test(body)) return "manual-admin-guard";
     return "review";
   }
-  if (/requireCurrentUser\s*\(|requireUser\s*\(/.test(body)) return "user-guarded";
+  if (/requireCurrentUser\s*\(|requireUser\s*\(|requireWorkspaceWriter\s*\(/.test(body)) return "user-guarded";
   return "review";
 }
 

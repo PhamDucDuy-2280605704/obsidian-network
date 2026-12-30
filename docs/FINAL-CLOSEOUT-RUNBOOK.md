@@ -1,3 +1,6 @@
+﻿> **Current closeout snapshot (30/12/2026):** the latest verified evidence is in [`docs/CLOSEOUT-2026-12-30.md`](./CLOSEOUT-2026-12-30.md). It supersedes older commit/deployment checkpoints in the historical sections below. Do not promote historical `NOT RUN`, `SKIP` or PASS evidence to the current HEAD without a matching rerun.
+
+<!-- CLOSEOUT-BATCH-07-2026-12-30 -->
 # OBSIDIAN NETWORK — Final Operational Closeout
 
 **Checkpoint:** 28/12/2026  

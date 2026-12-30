@@ -260,6 +260,89 @@ const uiAudits = [];
 const outcomes = [];
 const contexts = [];
 
+function isAuthenticatedPortalPath(portal, pathname) {
+  if (portal === "admin") return pathname === "/admin" || pathname.startsWith("/admin/");
+  return ["/overview", "/dashboard", "/workspace", "/workspaces", "/notifications", "/profile", "/account/"]
+    .some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
+async function installCspObserver(context, record) {
+  record.cspEvents = [];
+  record.cspPages = new Set();
+  context.on("page", (page) => {
+    page.on("framenavigated", (frame) => {
+      if (frame !== page.mainFrame()) return;
+      try {
+        const parsed = new URL(frame.url());
+        if (parsed.origin === record.origin && isAuthenticatedPortalPath(record.portal, parsed.pathname)) {
+          record.cspPages.add(parsed.pathname);
+        }
+      } catch {
+        // Ignore about:blank and non-origin frame URLs.
+      }
+    });
+  });
+  await context.exposeBinding("__obsidianRecordCsp", (_source, event) => {
+    if (record.cspEvents.length >= 100 || typeof event.pathname !== "string" || !isAuthenticatedPortalPath(record.portal, event.pathname)) return;
+    record.cspEvents.push({
+      portal: record.portal,
+      label: record.label,
+      pathname: event.pathname.slice(0, 256),
+      directive: typeof event.directive === "string" ? event.directive : "unknown",
+      disposition: typeof event.disposition === "string" ? event.disposition : "unknown",
+      blockedKind: typeof event.blockedKind === "string" ? event.blockedKind : "other",
+    });
+  });
+  await context.addInitScript(() => {
+    window.addEventListener("securitypolicyviolation", (event) => {
+      const send = window.__obsidianRecordCsp;
+      if (typeof send !== "function") return;
+      let blockedKind = "other";
+      if (["inline", "eval", "wasm-eval"].includes(event.blockedURI)) {
+        blockedKind = event.blockedURI;
+      } else if (event.blockedURI) {
+        try { blockedKind = new URL(event.blockedURI).origin; } catch { blockedKind = "opaque"; }
+      }
+      void send({
+        pathname: window.location.pathname,
+        directive: event.effectiveDirective || "unknown",
+        disposition: event.disposition || "unknown",
+        blockedKind,
+      });
+    }, true);
+  });
+}
+
+async function collectAuthenticatedCspEvents() {
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const authenticatedEntries = contexts.filter((item) => item.authenticated === true);
+  const sampledPages = [];
+  const events = [];
+  for (const entry of authenticatedEntries) {
+    for (const pathname of entry.cspPages) sampledPages.push({ portal: entry.portal, label: entry.label, pathname });
+    events.push(...entry.cspEvents);
+  }
+  const byDirective = {};
+  for (const event of events) byDirective[event.directive] = (byDirective[event.directive] || 0) + 1;
+  const summary = {
+    authenticatedContexts: authenticatedEntries.length,
+    authenticatedPages: sampledPages.length,
+    violations: events.length,
+    byDirective,
+    sampledPages,
+    events,
+  };
+  process.stdout.write(`AUTHENTICATED_CSP_SUMMARY: ${JSON.stringify(summary)}\n`);
+  if (sampledPages.length === 0) {
+    process.stdout.write("REVIEW REQUIRED: No authenticated page navigations were captured by the CSP observer.\n");
+  } else if (events.length === 0) {
+    process.stdout.write(`PASS: Authenticated CSP Report-Only sample observed zero events across ${sampledPages.length} page navigations.\n`);
+  } else {
+    process.stdout.write(`REVIEW REQUIRED: Authenticated CSP Report-Only sample observed ${events.length} events; inspect directive/blocked origin before policy changes.\n`);
+  }
+  return summary;
+}
+
 async function step(name, fn) {
   try {
     await fn();
@@ -299,7 +382,9 @@ async function run() {
   try {
     // 1. Guest: không có portal session; private page/API phải từ chối.
     const guestContext = await browser.newContext();
-    contexts.push({ context: guestContext, origin, portal: "guest", label: "guest" });
+    const guestRecord = { context: guestContext, origin, portal: "guest", label: "guest", authenticated: false };
+    contexts.push(guestRecord);
+    await installCspObserver(guestContext, guestRecord);
     await step("Guest không vào được User Workspace và hai auth-me APIs", async () => {
       const page = await guestContext.newPage();
       const response = await page.goto(`${origin}/workspace/${workspaceId}`, { waitUntil: "domcontentloaded" });
@@ -322,8 +407,11 @@ async function run() {
     for (const key of ["owner", "member", "viewer"]) {
       const account = users[key];
       const context = await browser.newContext();
-      contexts.push({ context, origin, portal: "user", label: key });
+      const contextRecord = { context, origin, portal: "user", label: key, authenticated: false };
+      contexts.push(contextRecord);
+      await installCspObserver(context, contextRecord);
       const page = await loginUser(context, origin, account);
+      contextRecord.authenticated = true;
 
       await step(`${account.role}: User session riêng và Admin API bị từ chối`, async () => {
         const cookies = await context.cookies(origin);
@@ -383,8 +471,11 @@ async function run() {
 
     // 3. Admin: its own cookie/API; User Portal stays unauthenticated.
     const adminContext = await browser.newContext();
-    contexts.push({ context: adminContext, origin, portal: "admin", label: "admin" });
+    const adminContextRecord = { context: adminContext, origin, portal: "admin", label: "admin", authenticated: false };
+    contexts.push(adminContextRecord);
+    await installCspObserver(adminContext, adminContextRecord);
     const adminPage = await loginAdmin(adminContext, origin, users.admin);
+    adminContextRecord.authenticated = true;
 
     await step("Platform Admin: Admin session riêng và User API bị từ chối", async () => {
       assertCookieIsolation(await adminContext.cookies(origin), "admin");
@@ -435,7 +526,9 @@ async function run() {
 
     // 4. Cross-portal credential checks use isolated temporary contexts.
     const userAsAdminContext = await browser.newContext();
-    contexts.push({ context: userAsAdminContext, origin, portal: "admin", label: "member-as-admin" });
+    const userAsAdminRecord = { context: userAsAdminContext, origin, portal: "admin", label: "member-as-admin", authenticated: false };
+    contexts.push(userAsAdminRecord);
+    await installCspObserver(userAsAdminContext, userAsAdminRecord);
     await step("Member credentials bị từ chối tại Admin login API", async () => {
       const response = await userAsAdminContext.request.post(`${origin}/api/admin/auth/login`, {
         data: JSON.stringify({ email: users.member.email, password: users.member.password }),
@@ -447,7 +540,9 @@ async function run() {
     });
 
     const adminAsUserContext = await browser.newContext();
-    contexts.push({ context: adminAsUserContext, origin, portal: "user", label: "admin-as-user" });
+    const adminAsUserRecord = { context: adminAsUserContext, origin, portal: "user", label: "admin-as-user", authenticated: false };
+    contexts.push(adminAsUserRecord);
+    await installCspObserver(adminAsUserContext, adminAsUserRecord);
     await step("Platform Admin credentials bị từ chối tại User login API", async () => {
       const response = await adminAsUserContext.request.post(`${origin}/api/auth/login`, {
         data: JSON.stringify({ email: users.admin.email, password: users.admin.password }),
@@ -458,6 +553,7 @@ async function run() {
       assert.equal(cookieExists(await adminAsUserContext.cookies(origin), USER_COOKIE), false);
     });
 
+    await collectAuthenticatedCspEvents();
     process.stdout.write(`Responsive/accessibility smoke: ${uiAudits.length} pages x ${UI_VIEWPORTS.length} widths PASS.\n`);
     const failed = outcomes.filter((item) => !item.ok);
     process.stdout.write(`\nPermission E2E: ${outcomes.length - failed.length} PASS, ${failed.length} FAIL.\n`);

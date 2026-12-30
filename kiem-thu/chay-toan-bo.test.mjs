@@ -59,6 +59,8 @@ import "./xac-thuc-co-ban.test.mjs";
 import "./bao-cao-rpc-security-audit.test.mjs";
 import "./rpc-callsite-audit.test.mjs";
 import "./security-entrypoint-audit.test.mjs";
+import "./supabase-key-environment.test.mjs";
+import "./workspace-projects-tasks.test.mjs";
 const importedSuiteFiles = [
   "bao-ve-cong-quan-tri.test.mjs",
   "bao-ve-nhat-ky-quan-tri.test.mjs",
@@ -112,6 +114,8 @@ const importedSuiteFiles = [
   "bao-cao-rpc-security-audit.test.mjs",
   "rpc-callsite-audit.test.mjs",
   "security-entrypoint-audit.test.mjs",
+  "supabase-key-environment.test.mjs",
+  "workspace-projects-tasks.test.mjs",
 ];
 
 test("Điểm chạy tổng hợp nạp đầy đủ và đúng một lần mọi mô-đun kiểm thử", async () => {

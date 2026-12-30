@@ -17,7 +17,7 @@ test(
   },
   () => {
     const sql = readFileSync(sqlPath, "utf8");
-    assert.match(sql, /^\s*BEGIN\s*;/i, "SQL test phải bắt đầu bằng BEGIN");
+    assert.match(sql, /^\s*(?:--[^\r\n]*\r?\n\s*)*BEGIN\s*;/i, "SQL test phải bắt đầu bằng BEGIN");
     assert.match(sql, /ROLLBACK\s*;\s*$/i, "SQL test phải kết thúc bằng ROLLBACK");
     assert.doesNotMatch(sql, /^\s*COMMIT\s*;/im, "SQL test không được COMMIT");
 
@@ -50,7 +50,7 @@ test(
 
     const result = spawnSync(
       "docker",
-      ["exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres", "-f", "-"],
+      ["exec", "-i", container, "psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres", "-f", "-"],
       {
         cwd: root,
         input: sql,
@@ -62,10 +62,10 @@ test(
     assert.ifError(result.error);
     const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
     assert.equal(result.status, 0, `PostgreSQL integration test thất bại:\n${output.slice(-8_000)}`);
-    assert.match(output, /\b1\.\.\d+/m, "Không tìm thấy pgTAP test plan");
-    const passed = (output.match(/^ok\s+\d+/gm) ?? []).length;
+    assert.match(output, /^[ \t]*1\.\.\d+[ \t]*$/m, "Không tìm thấy pgTAP test plan");
+    const passed = (output.match(/^[ \t]*ok\s+\d+/gm) ?? []).length;
     assert.ok(passed >= 10, `Số assertion pgTAP PASS không đủ: ${passed}`);
-    assert.doesNotMatch(output, /^not ok\s+\d+/m, "Có assertion pgTAP thất bại");
+    assert.doesNotMatch(output, /^[ \t]*not ok\s+\d+/m, "Có assertion pgTAP thất bại");
 
     process.stdout.write(`PostgreSQL assertions passed: ${passed}\n`);
     process.stdout.write(`PostgreSQL target: LOCAL (${container})\n`);

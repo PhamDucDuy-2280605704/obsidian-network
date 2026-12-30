@@ -167,9 +167,30 @@ test("Route Handler classifications distinguish sessions, credential exchange an
   assert.equal(classifyRouteHandler("src/app/api/security/csp-report/route.ts", "const rawBody = await readBoundedBody(request); const limit = MAX_CSP_REPORT_BYTES; const reports = normalizeCspReportPayload(payload);"), "public-csp-report");
 });
 
+test("Workspace Projects & Tasks Server Actions are inventoried as User-guarded", async () => {
+  const source = await read("src/app/actions/workspace-tasks.ts");
+  const actions = extractFunctionBodies(source);
+  assert.deepEqual(actions.map((item) => item.name), [
+    "createWorkspaceProjectAction",
+    "updateWorkspaceProjectAction",
+    "createWorkspaceTaskAction",
+    "updateWorkspaceTaskAction",
+    "archiveWorkspaceTaskAction",
+    "restoreWorkspaceTaskAction",
+  ]);
+  assert.match(source, /async function requireWorkspaceWriter\s*\(/);
+  assert.match(source, /supabase\.auth\.getUser\(\)/);
+  assert.match(source, /expected_user_id/);
+  assert.match(source, /current_user_is_platform_admin/);
+  for (const action of actions) {
+    assert.equal(classifyServerAction("src/app/actions/workspace-tasks.ts", action.name, action.body), "user-guarded", action.name);
+    assert.match(action.body, /requireWorkspaceWriter\s*\(/, action.name);
+  }
+});
+
 test("source audit report inventories Server Actions and Route Handlers without promoting unknowns to PASS", async () => {
   const report = await buildSecurityEntrypointReport(root);
-  assert.equal(report.summary.serverActions, 33);
+  assert.equal(report.summary.serverActions, 39);
   assert.equal(report.summary.routeHandlers, 9);
   assert.equal(report.summary.reviewNeeded, 0);
   assert.match(report.markdown, /not a runtime penetration test/i);

@@ -16,6 +16,14 @@ Schema `public` có **16 bảng** và cả 16 đều bật Row Level Security (R
 
 Không có bảng `admin_audit_logs` hoặc `security_events` trong schema `public` hiện tại. Audit cấp Platform Admin được lưu trong `platform_admin_action_logs`; audit theo Workspace được lưu trong `workspace_audit_logs`.
 
+## Pending local source migration — Projects & Tasks
+
+Migration source mới `supabase/migrations/20261230100000_workspace_projects_tasks.sql` bổ sung hai bảng `workspace_projects` và `workspace_tasks`. Đây là **source-only cho đến khi migration được review và apply riêng**; hai bảng này chưa được tính vào snapshot Hosted 16 bảng nêu trên. Không suy luận rằng production đã có hai bảng chỉ từ việc file migration tồn tại trong repository.
+
+- `workspaces` → `workspace_projects`: một Workspace có nhiều Project.
+- `workspace_projects` → `workspace_tasks`: một Project có nhiều Task; composite FK `(project_id, workspace_id)` buộc Task và Project thuộc cùng Workspace.
+- `workspace_members` → `workspace_tasks`: composite FK `(workspace_id, assignee_user_id)` giới hạn assignee vào membership của cùng Workspace; xóa membership chỉ đặt `assignee_user_id` thành NULL, không xóa Task hoặc Workspace.
+
 ## Quan hệ dữ liệu chính
 
 - `auth.users` — `profiles`: quan hệ 1–0..1; profile được tạo/backfill theo Auth user.
@@ -27,6 +35,9 @@ Không có bảng `admin_audit_logs` hoặc `security_events` trong schema `publ
 - `auth.users` — `workspace_members`: membership thuộc user; FK Restrict bảo vệ quan hệ đang hoạt động.
 - `workspaces` — `workspace_invitations`: nhiều invitation; FK Restrict.
 - `workspaces` — `workspace_audit_logs`: nhiều log; FK Restrict.
+- `workspaces` — `workspace_projects`: nhiều Project (pending source migration).
+- `workspace_projects` — `workspace_tasks`: nhiều Task; composite FK bảo đảm tenant đồng nhất (pending source migration).
+- `workspace_members` — `workspace_tasks`: assignee thuộc đúng membership; xóa membership làm NULL assignee (pending source migration).
 - `workspace_audit_logs` — `workspace_notification_events`: notification event tham chiếu audit event.
 - `workspace_notification_events` — `notifications`: một event có nhiều recipient delivery; xóa event cascade delivery.
 - `auth.users` — `notifications`: mỗi delivery có recipient user.
@@ -52,6 +63,9 @@ erDiagram
   AUTH_USERS ||--o{ WORKSPACE_MEMBERS : joins
   WORKSPACES ||--o{ WORKSPACE_INVITATIONS : invites
   WORKSPACES ||--o{ WORKSPACE_AUDIT_LOGS : records
+  WORKSPACES ||--o{ WORKSPACE_PROJECTS : contains
+  WORKSPACE_PROJECTS ||--o{ WORKSPACE_TASKS : groups
+  WORKSPACE_MEMBERS ||--o{ WORKSPACE_TASKS : assigned_within_workspace
   WORKSPACE_AUDIT_LOGS ||--o| WORKSPACE_NOTIFICATION_EVENTS : emits
   WORKSPACE_NOTIFICATION_EVENTS ||--o{ NOTIFICATIONS : delivers
   AUTH_USERS ||--o{ NOTIFICATIONS : receives
@@ -74,6 +88,13 @@ erDiagram
 - Mỗi Workspace có đúng một Owner. Database constraint/index và transaction/RPC bảo vệ invariant; frontend không phải security boundary.
 - Gỡ thành viên chỉ tác động membership của đúng Workspace; không xóa Auth user, profile hoặc membership ở Workspace khác.
 - Invitation chỉ tạo qua RPC, chỉ cấp `member`/`viewer`, lưu token hash, hạn 7 ngày và accept sau khi xác minh email khớp.
+
+### Projects & Tasks — pending local source migration
+
+- Owner/Member tạo và cập nhật Project/Task; Viewer chỉ đọc. Chỉ Owner archive hoặc mở lại Project.
+- Task chỉ được gán cho Owner/Member trong cùng Workspace; chuyển sang Viewer hoặc gỡ membership sẽ bỏ assignee.
+- Task chuyển `done` có `completed_at`; chuyển khỏi `done` xóa timestamp. Task archive/restore là soft state, không physical-delete.
+- Các RPC ghim `search_path = ''`, thu hồi direct table DML và chỉ cấp execute cho `authenticated`; RLS giới hạn SELECT theo membership. Negative pgTAP được đặt trong `supabase/tests/workspace_projects_tasks.test.sql`.
 
 ### Platform Admin
 
@@ -98,7 +119,7 @@ erDiagram
 
 ## RLS và table access snapshot
 
-- 16/16 bảng `public` có `relrowsecurity = true`.
+- 16/16 bảng `public` có `relrowsecurity = true` (Hosted snapshot 27/12/2026; chưa bao gồm hai bảng trong pending source migration).
 - 6 bảng không có policy: `account_deletion_confirmations`, `platform_admin_access_logs`, `platform_admin_action_logs`, `platform_admins`, `system_settings`, `workspace_invitations`.
 - Kiểm tra ACL read-only xác nhận sáu bảng này không có quyền SELECT/INSERT/UPDATE/DELETE trực tiếp cho `anon` hoặc `authenticated`; chúng là bảng server/RPC-managed.
 - Không thêm policy rộng để làm biến mất Advisor finding. Nếu thiết kế truy cập thay đổi, phải review threat model, grants và test trước.

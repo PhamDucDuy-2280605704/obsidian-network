@@ -2,6 +2,12 @@
 BEGIN;
 SELECT no_plan();
 
+-- Supabase Local is seeded with sample Workspaces, memberships and audit rows.
+-- Record the starting state and assert only the fixture's expected deltas.
+SELECT pg_catalog.set_config('test.baseline_workspaces', (SELECT pg_catalog.count(*)::text FROM public.workspaces), true);
+SELECT pg_catalog.set_config('test.baseline_memberships', (SELECT pg_catalog.count(*)::text FROM public.workspace_members), true);
+SELECT pg_catalog.set_config('test.baseline_audit_logs', (SELECT pg_catalog.count(*)::text FROM public.workspace_audit_logs), true);
+SELECT pg_catalog.set_config('test.baseline_notification_events', (SELECT pg_catalog.count(*)::text FROM public.workspace_notification_events), true);
 INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 VALUES
   ('51000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 't5-owner@example.test', '', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),
@@ -158,10 +164,10 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '51000000-0000-4000-8000-000000000005', true);
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"51000000-0000-4000-8000-000000000005","role":"authenticated"}', true);
-SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspaces), 1, 'Platform Admin can read Workspace rows without membership');
-SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspace_members), 3, 'Platform Admin can read Workspace membership rows without membership');
-SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspace_audit_logs), 4, 'Platform Admin can read Workspace audit content');
-SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspace_notification_events), 3, 'Platform Admin can read Workspace notification event content');
+SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspaces), current_setting('test.baseline_workspaces')::integer + 1, 'Platform Admin can read Workspace rows without membership');
+SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspace_members), current_setting('test.baseline_memberships')::integer + 3, 'Platform Admin can read Workspace membership rows without membership');
+SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspace_audit_logs), current_setting('test.baseline_audit_logs')::integer + 4, 'Platform Admin can read Workspace audit content');
+SELECT is((SELECT pg_catalog.count(*)::integer FROM public.workspace_notification_events), current_setting('test.baseline_notification_events')::integer + 3, 'Platform Admin can read Workspace notification event content');
 SELECT is((SELECT pg_catalog.count(*)::integer FROM public.notifications), 0, 'Platform Admin cannot read other users inbox rows');
 SELECT is((SELECT pg_catalog.count(*)::integer FROM public.notification_preferences), 1, 'Platform Admin cannot read other users notification preferences');
 SELECT ok(

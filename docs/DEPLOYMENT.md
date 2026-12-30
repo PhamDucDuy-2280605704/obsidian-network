@@ -16,7 +16,7 @@ Commit Production, GitHub Actions run, deployment ID và acceptance evidence m�
 |---|---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | công khai | luôn luôn | URL project Supabase Hosted (`https://...supabase.co`). |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | công khai | luôn luôn | Khoá dạng `sb_publishable_...`; được phép công khai. Ứng dụng từ chối khoá sai dạng hoặc placeholder. |
-| `SUPABASE_SERVICE_ROLE_KEY` | **bí mật, chỉ máy chủ** | Admin user management, System Notifications/settings và server-side privileged operations | Chỉ dùng Server Actions/Server Components; không đặt trong `NEXT_PUBLIC_*`, không đưa ra trình duyệt. |
+| `SUPABASE_SECRET_KEY` | **bí mật, chỉ máy chủ** | Admin user management, System Notifications/settings và server-side privileged operations | Dùng secret key hiện hành dạng `sb_secret_...` trong Server Actions/Server Components; tuyệt đối không đặt trong `NEXT_PUBLIC_*`. |
 | `WORKSPACE_APP_URL` | máy chủ | production email links và Admin password reset | URL HTTPS công khai của app; dùng dựng invitation, account-deletion confirmation và password-reset links. Chỉ nhập origin gốc, không kèm credential, path, query hoặc fragment. |
 | `WORKSPACE_EMAIL_PROVIDER` | máy chủ | tùy chọn | Production mặc định là `smtp`, tái sử dụng cùng SMTP account hiện có qua `OBSIDIAN_AUTH_SMTP_*`; development mặc định `local-smtp`. Có thể chọn `resend` nếu chủ động cấu hình. |
 | `OBSIDIAN_AUTH_SMTP_HOST`, `OBSIDIAN_AUTH_SMTP_USER`, `OBSIDIAN_AUTH_SMTP_PASS`, `OBSIDIAN_AUTH_SMTP_FROM`, `OBSIDIAN_AUTH_SMTP_SENDER_NAME` | máy chủ/bí mật | SMTP cho Workspace Invitation và Account Deletion | `PASS` là secret. Transport hiện dùng implicit TLS trên cổng 465. Không commit/log các giá trị. |
@@ -28,11 +28,18 @@ Commit Production, GitHub Actions run, deployment ID và acceptance evidence m�
 
 ### Điều gì xảy ra khi thiếu cấu hình
 
-- Thiếu `SUPABASE_SERVICE_ROLE_KEY` hoặc `WORKSPACE_APP_URL` không hợp lệ: thao tác server cần service role/URL phải dừng và báo lỗi cấu hình, không giả lập thành công.
+- Thiếu `SUPABASE_SECRET_KEY` (hoặc biến legacy `SUPABASE_SERVICE_ROLE_KEY`) hoặc `WORKSPACE_APP_URL` không hợp lệ: thao tác server cần quyền đặc biệt/URL phải dừng và báo lỗi cấu hình, không giả lập thành công. Source hiện ưu tiên `SUPABASE_SECRET_KEY`; biến legacy chỉ duy trì tương thích ngược.
 - Production mặc định dùng SMTP hiện có; thiếu một trong `OBSIDIAN_AUTH_SMTP_*` bắt buộc thì invitation không được đánh dấu sent.
 - Chỉ khi chủ động chọn Resend mới cần `RESEND_API_KEY` và `WORKSPACE_INVITATION_FROM_EMAIL`.
 - Thiếu SMTP account cho Account Deletion: yêu cầu không được coi là đã gửi email xác nhận.
 - Development mặc định chọn `local-smtp`; khi dùng Supabase Hosted cần tự cấu hình email transport phù hợp nếu muốn gửi thư thật. Không giả định Mailpit có sẵn.
+
+### Chạy giao diện local nhưng kết nối Supabase Hosted
+
+- Chỉ ghi cấu hình Hosted vào `.env.local` của máy phát triển. Dùng `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` và `SUPABASE_SECRET_KEY`; không dùng `START-LOCAL-APP.ps1` của bộ Docker Local vì script đó chủ động trỏ về loopback.
+- `SUPABASE_SECRET_KEY` dạng `sb_secret_...` chỉ dùng phía server. Không lưu vào `NEXT_PUBLIC_*`, không commit và không gửi trong log/chat.
+- Với email confirmation/recovery quay về giao diện local, giữ Site URL Production và thêm `http://localhost:3000/**` vào Supabase Dashboard → Authentication → URL Configuration → Redirect URLs.
+- Trong development, email Workspace mặc định dùng `local-smtp`. Chỉ chuyển `WORKSPACE_EMAIL_PROVIDER=smtp` sau khi đã xoay SMTP app password bị lộ trong archive và xác minh lại SMTP host/user/from.
 
 ## 3. Supabase Auth và email
 

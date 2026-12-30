@@ -103,7 +103,7 @@ Có thể chạy riêng `npm run test:production:http` hoặc `npm run test:prod
 ## Ranh giới an toàn
 
 - Không commit `.env`, `.env.local`, `.env.*.local`, token, cookie, service-role secret hoặc thông tin xác thực. Chỉ commit `.env.example` không chứa secret.
-- `SUPABASE_SERVICE_ROLE_KEY` chỉ được đọc trong server-only code; không đưa vào `NEXT_PUBLIC_*`.
+- `SUPABASE_SECRET_KEY` (ưu tiên, dạng `sb_secret_...`) chỉ được đọc trong server-only code; không đưa vào `NEXT_PUBLIC_*`. `SUPABASE_SERVICE_ROLE_KEY` chỉ còn là tên biến tương thích ngược cho legacy service-role JWT hoặc secret key đã cấu hình trước đây.
 - Không chạy migration, `db push`, reset, SQL write hoặc thay Auth/RLS/grants trên Supabase Hosted nếu chưa được phê duyệt rõ ràng.
 - Không broadcast System Notification, gửi email thử nghiệm hoặc xóa Auth user khi chưa có test account riêng và phê duyệt tương ứng.
 - `--remote` chỉ dùng cho thao tác được review và phê duyệt; ưu tiên kiểm tra read-only trước.
@@ -111,3 +111,8 @@ Có thể chạy riêng `npm run test:production:http` hoặc `npm run test:prod
 - Không thay Vercel settings, environment variables, domain hay deployment khi chưa được yêu cầu.
 
 Quy trình chi tiết và thứ tự ưu tiên tài liệu được định nghĩa trong `docs/DEVELOPMENT-STANDARD.md`.
+
+
+## Kết nối môi trường phát triển với Supabase Hosted
+
+Hướng dẫn cấu hình local-to-Hosted, Redirect URLs và hai migration đang chờ review được ghi tại [`docs/HOSTED-RECOVERY-2026-12-30.md`](./docs/HOSTED-RECOVERY-2026-12-30.md). Không tự áp dụng migration lên Hosted khi chưa được duyệt.

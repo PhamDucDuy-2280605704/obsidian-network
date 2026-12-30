@@ -74,6 +74,9 @@ test("Production HTTP runner is GET-only and covers public, protected, canonical
   assert.match(source, /redirect:\s*["']manual["']/);
   assert.match(source, /\/workspace-invitations\/accept\?token=invalid-short-token/);
   assert.match(source, /\/admin\/notifications/);
+  assert.match(source, /const workspaceProjectsPath = "\/workspaces\/e0e385cc-5621-44b7-b7fb-afc1c6391448\/projects"/);
+  assert.match(source, /expectProtectedLogin\(workspaceProjectsPath, checks, \{ expectedNext: workspaceProjectsPath \}\)/);
+  assert.match(source, /expectProtectedLogin\(workspaceProjectBoardPath, checks, \{ expectedNext: workspaceProjectBoardPath \}\)/);
   assert.match(source, /checkCanonicalRedirect\("\/dashboard", "\/overview"\)/);
   assert.match(source, /checkNotFound\(\)/);
   assert.doesNotMatch(source, /\.post\(|\.insert\(|\.delete\(|admin\.deleteUser/);
@@ -105,10 +108,18 @@ test("Acceptance runbook separates automated PASS from manual/destructive NOT RU
 });
 
 
-test("legacy plural Workspace routes canonicalize to the singular route", () => {
+test("legacy plural Workspace root and detail routes canonicalize without rewriting Projects & Tasks", async () => {
   assert.equal(canonicalProtectedTarget("/workspaces"), "/workspace");
   assert.equal(canonicalProtectedTarget("/workspaces/123"), "/workspace/123");
+  assert.equal(canonicalProtectedTarget("/workspaces/123/"), "/workspace/123");
+  assert.equal(canonicalProtectedTarget("/workspaces/123/projects"), null);
+  assert.equal(canonicalProtectedTarget("/workspaces/123/projects/456"), null);
   assert.equal(canonicalProtectedTarget("/workspace"), null);
+
+  const proxySource = await read("src/proxy.ts");
+  assert.ok(proxySource.includes("const legacyWorkspaceDetail = pathname.match("));
+  assert.ok(proxySource.includes("if (legacyWorkspaceDetail) return"));
+  assert.doesNotMatch(proxySource, /pathname\.startsWith\("\/workspaces\/"\)\)\s*return/);
 });
 
 test("canonical redirect helper rejects cross-origin targets", () => {

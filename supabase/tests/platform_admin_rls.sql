@@ -10,12 +10,24 @@
 -- ============================================================
 
 BEGIN;
+SELECT no_plan();
 
 -- ============================================================
 -- 0. TEST HELPERS
 -- ============================================================
 
 CREATE SCHEMA qa_test;
+
+-- Collect assertions from the legacy DO-block harness. The table is test-only,
+-- and every row is emitted through pgTAP after all role-switching checks.
+CREATE TABLE qa_test.results (
+  assertion_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  passed boolean NOT NULL,
+  description text NOT NULL,
+  diagnostic text
+);
+GRANT INSERT ON qa_test.results TO anon, authenticated, service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA qa_test TO anon, authenticated, service_role;
 
 GRANT USAGE ON SCHEMA qa_test TO anon, authenticated;
 
@@ -74,16 +86,23 @@ CREATE FUNCTION qa_test.expect(
 RETURNS void
 LANGUAGE plpgsql
 AS $$
+DECLARE
+  v_passed boolean := p_actual IS NOT DISTINCT FROM p_expected;
+  v_diagnostic text;
 BEGIN
-  IF p_actual IS DISTINCT FROM p_expected THEN
-    RAISE EXCEPTION
-      'FAIL [%]: mong đợi %, nhận %',
-      p_label,
-      p_expected,
-      p_actual;
+  IF NOT v_passed THEN
+    v_diagnostic := pg_catalog.format('Expected: %s; actual: %s', p_expected, p_actual);
   END IF;
 
-  RAISE NOTICE 'PASS: %', p_label;
+  INSERT INTO qa_test.results (passed, description, diagnostic)
+  VALUES (v_passed, p_label, v_diagnostic);
+
+  -- Preserve the NOTICE stream consumed by the existing direct-psql Node test.
+  IF v_passed THEN
+    RAISE NOTICE 'PASS: %', p_label;
+  ELSE
+    RAISE NOTICE 'FAIL [%]: %', p_label, v_diagnostic;
+  END IF;
 END;
 $$;
 
@@ -95,27 +114,33 @@ CREATE FUNCTION qa_test.expect_error(
 RETURNS void
 LANGUAGE plpgsql
 AS $$
+DECLARE
+  v_actual_state text;
+  v_actual_message text;
+  v_passed boolean := false;
+  v_diagnostic text;
 BEGIN
   BEGIN
     EXECUTE p_sql;
+    v_diagnostic := 'Expected SQLSTATE ' || p_sqlstate || ' but the statement succeeded';
   EXCEPTION WHEN OTHERS THEN
-    IF SQLSTATE = p_sqlstate THEN
-      RAISE NOTICE 'PASS: %', p_label;
-      RETURN;
+    GET STACKED DIAGNOSTICS
+      v_actual_state = RETURNED_SQLSTATE,
+      v_actual_message = MESSAGE_TEXT;
+    v_passed := v_actual_state = p_sqlstate;
+    IF NOT v_passed THEN
+      v_diagnostic := 'Expected SQLSTATE ' || p_sqlstate || '; received ' || v_actual_state || ': ' || v_actual_message;
     END IF;
-
-    RAISE EXCEPTION
-      'FAIL [%]: mong đợi lỗi %, nhận % (%)',
-      p_label,
-      p_sqlstate,
-      SQLSTATE,
-      SQLERRM;
   END;
 
-  RAISE EXCEPTION
-    'FAIL [%]: câu lệnh lẽ ra phải lỗi % nhưng đã thành công',
-    p_label,
-    p_sqlstate;
+  INSERT INTO qa_test.results (passed, description, diagnostic)
+  VALUES (v_passed, p_label, v_diagnostic);
+
+  IF v_passed THEN
+    RAISE NOTICE 'PASS: %', p_label;
+  ELSE
+    RAISE NOTICE 'FAIL [%]: %', p_label, v_diagnostic;
+  END IF;
 END;
 $$;
 
@@ -1229,6 +1254,30 @@ BEGIN
   RAISE NOTICE 'TẤT CẢ KHẲNG ĐỊNH ĐỀU ĐẠT';
 END;
 $$;
+
+-- Emit standard pgTAP assertions and its final plan after every test role is reset.
+RESET ROLE;
+SELECT ok(passed, description)
+FROM qa_test.results
+ORDER BY assertion_id;
+
+DO $$
+DECLARE
+  v_failures bigint;
+BEGIN
+  SELECT pg_catalog.count(*) INTO v_failures
+  FROM qa_test.results
+  WHERE NOT passed;
+
+  IF v_failures = 0 THEN
+    RAISE NOTICE 'TẤT CẢ KHẲNG ĐỊNH ĐỀU ĐẠT';
+  ELSE
+    RAISE NOTICE 'FAIL: % Platform Admin RLS assertion(s) failed', v_failures;
+  END IF;
+END;
+$$;
+
+SELECT * FROM finish();
 
 -- Absolutely no fixture data is retained.
 ROLLBACK;

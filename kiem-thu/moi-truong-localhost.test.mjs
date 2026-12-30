@@ -26,12 +26,30 @@ function collectTextFiles(directory, output = []) {
     }
     if (!entry.isFile()) continue;
     const relative = path.relative(root, absolute).replaceAll("\\", "/");
-    if (entry.name.startsWith(".env") || textExtensions.has(path.extname(entry.name).toLowerCase())) {
+
+    // Runtime dotenv files are machine-specific and intentionally git-ignored.
+    // They may point to a loopback endpoint or Hosted depending on the operator's
+    // active target, so they must not be part of a repository-source host audit.
+    // Keep the committed template in scope because it is shared project config.
+    const isRuntimeDotEnv = entry.name.startsWith(".env") && entry.name !== ".env.example";
+    if (isRuntimeDotEnv) continue;
+
+    if (entry.name === ".env.example" || textExtensions.has(path.extname(entry.name).toLowerCase())) {
       output.push({ absolute, relative });
     }
   }
   return output;
 }
+
+test("runtime dotenv files are excluded while the committed environment template remains audited", () => {
+  const files = collectTextFiles(root);
+  const relativePaths = new Set(files.map((file) => file.relative));
+
+  assert.ok(relativePaths.has(".env.example"), ".env.example must remain part of the source audit");
+  for (const name of [".env", ".env.local", ".env.development.local", ".env.production.local", ".env.test.local", ".env.e2e.local"]) {
+    assert.ok(!relativePaths.has(name), `${name} is runtime-only configuration and must not be scanned`);
+  }
+});
 
 test("local development text/config files no longer contain the old loopback host", () => {
   const matches = [];

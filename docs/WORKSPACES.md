@@ -4,7 +4,7 @@
 >
 > **Nguồn trạng thái:** `docs/QUALITY-AND-ACCEPTANCE.md`. Migration inventory và Hosted history: `docs/DATABASE-MIGRATIONS.md`. Không dùng snapshot Local hoặc kế hoạch triển khai lịch sử làm trạng thái hiện hành.
 >
-> **Tài liệu liên quan:** `docs/ARCHITECTURE.md`, `docs/ERD.md`, `docs/RBAC-MATRIX.md`, `docs/BUSINESS-FLOWS.md`, `docs/SECURITY.md`. Tài liệu này là nguồn nghiệp vụ chi tiết cho Workspace và invitation; trạng thái test được tập trung duy nhất trong Quality & Acceptance.
+> **Tài liệu liên quan:** `docs/ARCHITECTURE.md`, `docs/ERD.md`, `docs/RBAC-MATRIX.md`, `docs/BUSINESS-FLOWS.md`, `docs/SECURITY.md`, `docs/WORKSPACE-TASKS-PROJECTS.md`. Tài liệu này là nguồn nghiệp vụ chi tiết cho Workspace và invitation; trạng thái test được tập trung duy nhất trong Quality & Acceptance.
 
 ## 1. Mục tiêu và ranh giới
 
@@ -21,7 +21,7 @@ Bao gồm:
 - Ghi audit bất biến cho các thao tác nhạy cảm.
 - RLS, RPC authorization và kiểm thử cô lập Workspace.
 
-Không bao gồm Chat/DM, Task/Kanban, Calendar/Gantt, Goals, Documents/File Management, AI Assistant/API, Google Calendar, GitHub OAuth, Webhooks, PWA/offline, browser push hoặc native mobile. In-app Notifications và Platform Admin là các module riêng đã có implementation; xem `docs/NOTIFICATIONS.md` và `docs/PLATFORM-ADMIN.md`.
+Không bao gồm Chat/DM, Calendar/Gantt, Goals, Documents/File Management, AI Assistant/API, Google Calendar, GitHub OAuth, Webhooks, PWA/offline, browser push hoặc native mobile. Projects & Tasks được mô tả riêng tại `docs/WORKSPACE-TASKS-PROJECTS.md`. In-app Notifications và Platform Admin là các module riêng đã có implementation; xem `docs/NOTIFICATIONS.md` và `docs/PLATFORM-ADMIN.md`.
 
 ## 2. Quyết định chuẩn hóa và xử lý mâu thuẫn
 

@@ -163,23 +163,21 @@ SELECT throws_ok(
 RESET ROLE;
 
 -- Expired tokens must fail even when the row is still marked pending.
+WITH expired_invitation AS (
+  INSERT INTO public.workspace_invitations (
+    workspace_id, email_normalized, role, token_hash, created_by, created_at, expires_at
+  ) VALUES (
+    pg_catalog.current_setting('test.workspace_id')::uuid,
+    'expired@example.test', 'member', repeat('9', 64),
+    '42000000-0000-4000-8000-000000000001'::uuid,
+    pg_catalog.now() - interval '8 days',
+    pg_catalog.now() - interval '1 day'
+  )
+  RETURNING id
+)
 SELECT pg_catalog.set_config(
   'test.expired_invitation_id',
-  (
-    WITH expired_invitation AS (
-      INSERT INTO public.workspace_invitations (
-        workspace_id, email_normalized, role, token_hash, created_by, created_at, expires_at
-      ) VALUES (
-        pg_catalog.current_setting('test.workspace_id')::uuid,
-        'expired@example.test', 'member', repeat('9', 64),
-        '42000000-0000-4000-8000-000000000001'::uuid,
-        pg_catalog.now() - interval '8 days',
-        pg_catalog.now() - interval '1 day'
-      )
-      RETURNING id
-    )
-    SELECT id::text FROM expired_invitation
-  ),
+  (SELECT id::text FROM expired_invitation),
   true
 );
 SELECT ok(
@@ -259,7 +257,7 @@ SELECT pg_catalog.set_config('request.jwt.claim.sub', '42000000-0000-4000-8000-0
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"42000000-0000-4000-8000-000000000007","role":"authenticated"}', true);
 SELECT throws_ok(
-  $SELECT public.accept_workspace_invitation(repeat('f', 64))$,
+  $$SELECT public.accept_workspace_invitation(repeat('f', 64))$$,
   '42501', NULL,
   'Revoked invitation token cannot be accepted'
 );
@@ -312,7 +310,7 @@ SELECT pg_catalog.set_config('request.jwt.claim.sub', '42000000-0000-4000-8000-0
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"42000000-0000-4000-8000-000000000008","role":"authenticated"}', true);
 SELECT throws_ok(
-  $SELECT public.accept_workspace_invitation(repeat('1', 64))$,
+  $$SELECT public.accept_workspace_invitation(repeat('1', 64))$$,
   '42501', NULL,
   'Pre-resend invitation token cannot be accepted'
 );

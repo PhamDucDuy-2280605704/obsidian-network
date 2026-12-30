@@ -10,6 +10,10 @@ Platform Admin và Workspace role là hai hệ quyền độc lập. `User` là 
 | Truy cập User Portal và tài khoản cá nhân | — | ✓ | ✓ | ✓ | ✓ | — (dùng Admin Portal riêng) |
 | Truy cập Admin Portal | — | — | — | — | — | ✓ |
 | Đọc Workspace/content theo membership | — | — | ✓ | ✓ | ✓ | ✓, read-only toàn nền tảng |
+| Đọc Projects & Tasks qua Workspace module | — | — | ✓ | ✓ | ✓ | — (chưa có Admin read projection cho module này) |
+| Tạo/cập nhật Project và Task | — | — | ✓ | ✓ | — | — |
+| Archive/reopen Project | — | — | ✓ | — | — | — |
+| Archive/restore Task (soft archive) | — | — | ✓ | ✓ | — | — |
 | Đọc Workspace không thuộc mình | — | — | — | — | — | ✓, read-only |
 | Sửa name/description/slug Workspace qua User Portal | — | — | ✓ | — | — | — |
 | Xem danh sách thành viên theo Workspace | — | — | ✓ | ✓ | ✓ | ✓, read-only |
@@ -31,7 +35,7 @@ Platform Admin và Workspace role là hai hệ quyền độc lập. `User` là 
 | Gửi self-service account deletion request từ User Portal | — | ✓ | ✓ | ✓ | ✓ | — (Admin session riêng; không đi vào User Portal) |
 | Admin review/approve/reject account deletion request | — | — | — | — | — | — (không có review queue trong source) |
 
-**Lưu ý về Platform Admin:** quyền đọc Workspace toàn nền tảng không biến Platform Admin thành Owner. Các thao tác như archive/restore từ Admin Portal là hành động cấp nền tảng riêng, được kiểm tra trong trusted Admin path và audit; không được gọi các RPC mutation thông thường của Workspace thay cho Owner.
+**Lưu ý về Platform Admin:** quyền đọc Workspace toàn nền tảng không biến Platform Admin thành Owner. Các thao tác như archive/restore từ Admin Portal là hành động cấp nền tảng riêng, được kiểm tra trong trusted Admin path và audit; không được gọi các RPC mutation thông thường của Workspace thay cho Owner. Projects & Tasks hiện đi qua Workspace membership route/RPC; không có Admin read projection riêng cho hai bảng mới.
 
 ## Phạm vi quản lý thành viên
 

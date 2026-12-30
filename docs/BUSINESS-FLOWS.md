@@ -33,6 +33,16 @@ Chỉ Owner hiện tại được chuyển Owner. Dùng transaction/row locking,
 
 Owner archive Workspace. Archive giữ nguyên Workspace và dữ liệu liên quan; không tự động physical-delete/purge trong release hiện tại. Cùng transaction archive phải revoke mọi invitation đang pending; restore không làm invitation cũ sống lại. Khi archived, chặn invitation mới và ordinary business writes; giữ dữ liệu để tra cứu/restore theo policy. Owner có thể restore qua luồng có authorization và audit. Thời hạn retention của bản sao lưu/log cần policy riêng, không suy diễn từ trạng thái archive.
 
+## Workspace Projects & Tasks
+
+1. Owner hoặc Member của Workspace đang active tạo Project; Viewer chỉ đọc. Project luôn mang `workspace_id` của Workspace hiện tại.
+2. Owner/Member tạo Task trong Project thuộc đúng Workspace, chọn trạng thái Kanban (`todo`, `in_progress`, `blocked`, `done`), ưu tiên, hạn và người phụ trách. Assignee chỉ có thể là Owner/Member đang thuộc cùng Workspace.
+3. Server Actions kiểm tra User session, `expected_user_id`, UUID, dữ liệu form và trạng thái Workspace; PostgreSQL RPC kiểm tra lại `auth.uid()`, membership, Project và role trước mọi mutation.
+4. Task chuyển sang `done` sẽ ghi `completed_at`; khi chuyển về trạng thái khác, timestamp được xóa. Task archive là soft archive, không xóa vật lý; Owner/Member có thể khôi phục khi Workspace và Project vẫn active.
+5. Chỉ Owner archive hoặc mở lại Project. Project archived/completed và Workspace archived khóa thao tác ghi Task. Khi một Member chuyển thành Viewer hoặc bị gỡ khỏi Workspace, assignee của người đó được tự động gỡ.
+
+**Tenant/RBAC invariants:** RLS chỉ cho đọc theo membership; direct table mutations bị thu hồi; composite foreign key khóa Task vào đúng Project/Workspace và assignee vào đúng membership; mọi RPC có empty `search_path` và grant `authenticated` tường minh. Cross-Workspace IDOR, Viewer mutation/assignment, archive bypass và role-change cleanup phải có negative/integration tests.
+
 ## Notifications
 
 Tạo sau business transaction commit. Recipient chỉ đọc notification của mình. Mark read chỉ cập nhật `read_at`. Preferences không được tắt cảnh báo security-critical trừ khi policy cho phép.

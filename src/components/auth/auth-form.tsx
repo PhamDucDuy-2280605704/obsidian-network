@@ -169,7 +169,7 @@ export function AuthForm({
     try {
       if (mode === "login") {
         clearRecoveryMarker();
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           if (isEmailNotConfirmed(error)) {
             setFeedback({
@@ -184,15 +184,25 @@ export function AuthForm({
           return;
         }
 
-        const { data: platformAdmin, error: roleError } = await supabase.rpc("current_user_is_platform_admin");
-        if (roleError) {
-          await supabase.auth.signOut({ scope: "local" });
-          setFeedback({ kind: "error", text: "Không thể xác minh vai trò tài khoản. Vui lòng thử lại." });
-          return;
-        }
-        if (platformAdmin === true) {
+        // Role authorization stays on the server; the browser never calls a SECURITY DEFINER RPC directly.
+        const roleResponse = await fetch("/api/auth/me", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+        });
+        const roleResult = await roleResponse.json().catch(() => null) as {
+          portal?: string;
+          user?: { id?: string };
+        } | null;
+        if (roleResponse.status === 403) {
           await supabase.auth.signOut({ scope: "local" });
           setFeedback({ kind: "error", text: "Đây là tài khoản quản trị. Vui lòng đăng nhập tại /admin/login." });
+          return;
+        }
+        if (!roleResponse.ok || roleResult?.portal !== "user" || roleResult.user?.id !== signInData.user?.id) {
+          await supabase.auth.signOut({ scope: "local" });
+          setFeedback({ kind: "error", text: "Không thể xác minh vai trò tài khoản. Vui lòng thử lại." });
           return;
         }
         router.replace(returnTo);
@@ -331,6 +341,9 @@ export function AuthForm({
       router.replace("/account/profile?password=updated");
       router.refresh();
     } catch {
+      if (mode === "login") {
+        try { await supabase.auth.signOut({ scope: "local" }); } catch { /* fail closed if the role endpoint was unavailable */ }
+      }
       setFeedback({ kind: "error", text: "Dịch vụ xác thực tạm thời không phản hồi. Vui lòng thử lại." });
     } finally {
       setPending(false);

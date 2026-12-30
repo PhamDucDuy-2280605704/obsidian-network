@@ -20,6 +20,9 @@
 | Client giả role / privilege escalation | Server authorization + RLS; không tin metadata do client sửa | Negative tests cho từng role mutation |
 | Cross-Workspace IDOR | Membership, actor và target cùng `workspace_id` | Hai Workspace độc lập; cross-read/write bị deny |
 | Owner A thao tác Workspace B | Owner check trong server/RPC theo đúng Workspace | Request giả mạo B bị deny; membership/Auth/Profile không đổi |
+| Cross-Workspace Project/Task IDOR | Composite FK `(project_id, workspace_id)`; mọi Project/Task RPC kiểm tra membership và cùng tenant; RLS giới hạn SELECT | Test Owner A truy cập Project/Task B, tạo Task vào Project B và đọc board ngoài Workspace |
+| Viewer mutation hoặc assignee trái phép | Chỉ Owner/Member được ghi và làm assignee; composite FK + role-change trigger bỏ assignee khi chuyển Viewer/gỡ member | Negative pgTAP cho Viewer; kiểm tra assignee cleanup |
+| Project/Workspace archive bị bypass | RPC khóa row/status và chặn Task writes khi Project/Workspace không active; archive Task chỉ soft-delete | Negative tests với archived Project/Workspace và restore |
 | Invitation replay/theft | Random token, chỉ lưu hash, expiry, revoke, email match, one-time accept | Wrong-email, unverified, expired, revoked, replay, resend rotation |
 | Invitation báo gửi thành công giả | Chỉ ghi `sent` sau provider result; safe retry/idempotency | Provider failure/timeout/retry |
 | Nhiều Owner hoặc không có Owner | Transaction/row lock, unique/deferred constraints | Concurrent transfer/remove/role change |
@@ -33,6 +36,23 @@
 | Audit tampering / secret logging | Trusted append path, redaction, client write denied | Direct mutation denied và log scan |
 
 Rate limiting, retention/anonymization, backup erasure và legal hold cần quyết định hạ tầng/chính sách riêng; không giả định đã có.
+
+## Projects & Tasks implementation boundary
+
+`workspace_projects` và `workspace_tasks` được thêm bằng migration source `20261230100000_workspace_projects_tasks.sql`. Cho đến khi migration được review và apply riêng, chúng chưa phải schema production. Khi được triển khai, hai bảng bật RLS; `authenticated` chỉ có SELECT theo Workspace membership, direct DML bị thu hồi; mọi write qua RPC `SECURITY DEFINER` với `search_path = ''` và grant EXECUTE tường minh. Không dùng `service_role` trong User Portal actions.
+
+## Supabase Hosted — read-only recheck 30/12/2026
+
+Project `bgmyndhwlkglqrvfunsx`, PostgreSQL 17.12, region `ap-southeast-2`, status `ACTIVE_HEALTHY`.
+
+- Hosted migration history currently contains 14 versions through `20261228064651_account_deletion_atomic_claim`; source tree contains 16 migrations. The `20261230002850` Account Deletion claim fix and `20261230100000` Projects & Tasks migrations remain pending review and have not been applied.
+- Read-only catalog checks found no `workspace_projects` or `workspace_tasks` tables and no `list_workspace_projects` RPC on Hosted. The Projects & Tasks pages now show a deployment-gated status instead of presenting working controls when that RPC/schema is absent.
+- Hosted `claim_account_deletion_request(text)` and `retry_account_deletion_claim(text)` still have the pre-fix function definitions. Do not perform Account Deletion acceptance on Hosted until the first pending migration is separately reviewed and applied.
+- Current critical Advisor findings: none. Warning findings include Leaked Password Protection disabled and 31 authenticated-callable `SECURITY DEFINER` functions. These RPCs are individually authorization-guarded and covered by source/pgTAP tests; do not bulk-revoke their EXECUTE grants based solely on this aggregate warning.
+- The app's server-side client prefers the modern `SUPABASE_SECRET_KEY` (`sb_secret_...`) and retains a strictly validated, unexpired legacy `service_role` JWT fallback. Never put either key in `NEXT_PUBLIC_*`, client code, source control, ZIPs or logs.
+- This recheck was read-only. No Hosted schema, data, grants, RLS, Auth settings or credentials were changed.
+
+The detailed local-to-Hosted setup and pending deployment boundary are recorded in `docs/HOSTED-RECOVERY-2026-12-30.md`.
 
 ## Supabase Hosted — verified review 28/12/2026 (read-only catalog and Advisor)
 

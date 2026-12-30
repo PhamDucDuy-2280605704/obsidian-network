@@ -20,6 +20,24 @@ VALUES
 INSERT INTO public.platform_admins (user_id)
 VALUES ('61000000-0000-4000-8000-000000000001');
 
+-- The local seed contains a broadcast notification. Capture each user's
+-- pre-test baseline so assertions measure only the rows created below.
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '61000000-0000-4000-8000-000000000002', true);
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"61000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
+SELECT pg_catalog.set_config('test.recipient_visible_before', (SELECT pg_catalog.count(*)::text FROM public.list_my_system_notifications(100)), true);
+SELECT pg_catalog.set_config('test.recipient_unread_before', public.count_my_unread_system_notifications()::text, true);
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '61000000-0000-4000-8000-000000000003', true);
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"61000000-0000-4000-8000-000000000003","role":"authenticated"}', true);
+SELECT pg_catalog.set_config('test.outsider_visible_before', (SELECT pg_catalog.count(*)::text FROM public.list_my_system_notifications(100)), true);
+SELECT pg_catalog.set_config('test.outsider_unread_before', public.count_my_unread_system_notifications()::text, true);
+RESET ROLE;
+
 SELECT ok(
   NOT has_function_privilege('anon', 'public.admin_create_system_notification(uuid,text,text,uuid)', 'EXECUTE'),
   'anon cannot execute the notification create RPC'
@@ -85,7 +103,7 @@ SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"61000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 SELECT is(
   (SELECT pg_catalog.count(*)::integer FROM public.list_my_system_notifications(100)),
-  2,
+  current_setting('test.recipient_visible_before')::integer + 2,
   'Direct recipient sees exactly one targeted notice plus the broadcast'
 );
 SELECT ok(
@@ -96,13 +114,13 @@ SELECT ok(
   EXISTS (SELECT 1 FROM public.list_my_system_notifications(100) WHERE id = pg_catalog.current_setting('test.broadcast_notification_id')::uuid),
   'Direct recipient can also see the broadcast notification'
 );
-SELECT is(public.count_my_unread_system_notifications(), 2::bigint, 'Recipient unread count includes both visible notifications');
+SELECT is(public.count_my_unread_system_notifications(), current_setting('test.recipient_unread_before')::bigint + 2, 'Recipient unread count includes the two newly created notifications');
 SELECT is(
   public.mark_my_system_notification_read(pg_catalog.current_setting('test.created_notification_id')::uuid),
   true,
   'Direct recipient can mark their targeted notification as read'
 );
-SELECT is(public.count_my_unread_system_notifications(), 1::bigint, 'Marking the targeted notice read changes only the recipient unread count');
+SELECT is(public.count_my_unread_system_notifications(), current_setting('test.recipient_unread_before')::bigint + 1, 'Marking the targeted notice read changes only its unread count');
 RESET ROLE;
 
 -- An unrelated user sees only the broadcast and cannot mark the direct notice read.
@@ -112,8 +130,8 @@ SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"61000000-0000-4000-8000-000000000003","role":"authenticated"}', true);
 SELECT is(
   (SELECT pg_catalog.count(*)::integer FROM public.list_my_system_notifications(100)),
-  1,
-  'Unrelated user sees only the broadcast notification'
+  current_setting('test.outsider_visible_before')::integer + 1,
+  'Unrelated user sees only the new broadcast in addition to their baseline'
 );
 SELECT ok(
   EXISTS (SELECT 1 FROM public.list_my_system_notifications(100) WHERE id = pg_catalog.current_setting('test.broadcast_notification_id')::uuid),
@@ -128,7 +146,7 @@ SELECT is(
   false,
   'Unrelated user cannot mark another user targeted notification as read'
 );
-SELECT is(public.count_my_unread_system_notifications(), 1::bigint, 'Unrelated user unread count includes only the broadcast');
+SELECT is(public.count_my_unread_system_notifications(), current_setting('test.outsider_unread_before')::bigint + 1, 'Unrelated user unread count includes the new broadcast in addition to baseline');
 RESET ROLE;
 
 SET LOCAL ROLE service_role;

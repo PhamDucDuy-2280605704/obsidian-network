@@ -63,7 +63,7 @@ const notices: Record<string, { text: string; kind: "success" | "error" | "info"
   "invitation-revoked": { text: "Lời mời đã bị thu hồi.", kind: "success" },
   "email-unverified": { text: "Bạn cần xác minh email trước khi quản lý lời mời.", kind: "error" },
   "confirmation-required": { text: "Bạn cần đánh dấu xác nhận trước khi thực hiện thao tác quan trọng.", kind: "error" },
-  "invitation-config-required": { text: "Chưa cấu hình WORKSPACE_APP_URL hoặc Supabase service-role key ở server. Chưa tạo/gửi lời mời.", kind: "error" },
+  "invitation-config-required": { text: "Chưa cấu hình WORKSPACE_APP_URL hoặc SUPABASE_SECRET_KEY ở server. Chưa tạo/gửi lời mời.", kind: "error" },
   "invalid-invitation": { text: "Thông tin lời mời không hợp lệ.", kind: "error" },
   "invitation-create-error": { text: devHint("Không thể tạo lời mời. Kiểm tra email trùng, Workspace đang hoạt động và migration 4B.", "Không thể tạo lời mời. Hãy kiểm tra email đã được mời chưa, Workspace đang hoạt động rồi thử lại."), kind: "error" },
   "invitation-resend-error": { text: "Không thể gửi lại lời mời này. Lời mời phải đang chờ hoặc đã hết hạn.", kind: "error" },
@@ -215,6 +215,10 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
               <span className={styles.railIcon} aria-hidden="true">⌂</span>
               <span>Tổng quan</span>
             </a>
+            <Link className={styles.railLink} href={`/workspaces/${workspaceId}/projects`}>
+              <span className={styles.railIcon} aria-hidden="true">◇</span>
+              <span>Projects & Tasks</span>
+            </Link>
             {isOwner && workspace.status === "active" && (
               <a className={styles.railLink} href="#workspace-settings">
                 <span className={styles.railIcon} aria-hidden="true">⚙</span>

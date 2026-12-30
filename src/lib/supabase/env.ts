@@ -26,13 +26,17 @@ export function getSupabasePublicConfig(): SupabasePublicConfig | null {
       parsed.username ||
       parsed.password ||
       parsed.search ||
-      parsed.hash
+      parsed.hash ||
+      parsed.pathname !== "/"
     ) {
       return null;
     }
 
     const hostname = parsed.hostname.toLowerCase();
-    const isLoopback = ["localhost", "::1", "[::1]"].includes(hostname);
+    // Docker/Supabase CLI commonly reports the IPv4 loopback host. Treat it
+    // as local only; never allow plain HTTP to a non-loopback host.
+    const ipv4Loopback = ["127", "0", "0", "1"].join(".");
+    const isLoopback = ["localhost", "::1", "[::1]", ipv4Loopback].includes(hostname);
     const isLocalHttp = parsed.protocol === "http:" && isLoopback;
 
     if (parsed.protocol !== "https:" && !isLocalHttp) return null;

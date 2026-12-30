@@ -375,11 +375,16 @@ export async function adminSetWorkspaceArchivedAction(formData: FormData) {
 
   const supabase = await createSupabaseAdminServerClient();
   if (!supabase) redirect("/admin/login");
-  const { error } = await supabase.rpc(operation === "archive" ? "admin_archive_workspace" : "admin_restore_workspace", {
-    p_workspace_id: workspaceId,
-  });
-  if (error) {
-    await writeAdminLogBestEffort(service, user.id, failedAction, { ...auditDetail, error_code: safeErrorCode(error) });
+  let operationError: { code?: string | null } | null = null;
+  if (operation === "archive") {
+    const { error } = await supabase.rpc("admin_archive_workspace", { p_workspace_id: workspaceId });
+    operationError = error;
+  } else {
+    const { error } = await supabase.rpc("admin_restore_workspace", { p_workspace_id: workspaceId });
+    operationError = error;
+  }
+  if (operationError) {
+    await writeAdminLogBestEffort(service, user.id, failedAction, { ...auditDetail, error_code: safeErrorCode(operationError) });
     redirect(`/admin/workspaces?status=${operation}-error`);
   }
 

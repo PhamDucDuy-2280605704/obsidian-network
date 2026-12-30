@@ -62,7 +62,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
   const { user } = await requirePlatformAdmin("/admin/users");
   const service = createSupabaseServiceRoleClient();
   if (!service) {
-    return <AdminShell section="users" userId={user.id} email={user.email ?? null} title="Người dùng" description="Quản lý tài khoản và quyền truy cập toàn nền tảng."><p className="auth-feedback auth-feedback--error">Thiếu SUPABASE_SERVICE_ROLE_KEY phía máy chủ.</p></AdminShell>;
+    return <AdminShell section="users" userId={user.id} email={user.email ?? null} title="Người dùng" description="Quản lý tài khoản và quyền truy cập toàn nền tảng."><p className="auth-feedback auth-feedback--error">Thiếu SUPABASE_SECRET_KEY phía máy chủ.</p></AdminShell>;
   }
 
   const query = (params.q ?? "").trim().slice(0, 100);

@@ -29,7 +29,20 @@ test("Hosted migration filename, source test and closeout documentation are alig
   const security = await read("docs/SECURITY.md");
   const quality = await read("docs/QUALITY-AND-ACCEPTANCE.md");
   const aggregator = await read("kiem-thu/chay-toan-bo.test.mjs");
-  assert.equal(migrationFiles.length, 14, "Expected exactly 14 source migration files aligned with Hosted history.");
+  const pendingWorkspaceTasksMigration = "20261230100000_workspace_projects_tasks.sql";
+  const pendingDeletionClaimMigration = migrationFiles.find((name) => /^\d{14}_fix_account_deletion_claim_output_column_ambiguity\.sql$/.test(name));
+  const hostedAlignedMigrationFiles = migrationFiles.filter((name) =>
+    name !== pendingWorkspaceTasksMigration && !/^\d{14}_fix_account_deletion_claim_output_column_ambiguity\.sql$/.test(name)
+  );
+  assert.equal(hostedAlignedMigrationFiles.length, 14, "Expected the 14 source migrations aligned with the verified Hosted checkpoint.");
+  assert.ok(migrationFiles.includes(pendingWorkspaceTasksMigration), "Expected Projects & Tasks migration to exist locally as pending source.");
+  assert.ok(pendingDeletionClaimMigration, "Expected the local Account Deletion ambiguity fix migration to exist as pending source.");
+  const featureDocs = await read("docs/WORKSPACE-TASKS-PROJECTS.md");
+  assert.match(featureDocs, /20261230100000_workspace_projects_tasks\.sql/);
+  assert.match(featureDocs, /không tự chạy migration trên Supabase Hosted/i);
+  const localDbFixDocs = await read("docs/LOCAL-DATABASE-TEST-REMEDIATION.md");
+  assert.match(localDbFixDocs, /không áp dụng lên Supabase Hosted/i);
+  assert.match(localDbFixDocs, /fix_account_deletion_claim_output_column_ambiguity/);
   assert.ok(migrationFiles.includes("20261228064651_account_deletion_atomic_claim.sql"));
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.claim_account_deletion_request/);
   assert.match(accountTest, /20261228064651_account_deletion_atomic_claim\.sql/);
@@ -296,4 +309,20 @@ test("Release acceptance checks the read-marker migration using its two inventor
   );
   assert.doesNotMatch(readMarkerDbAssertions[0], /20261227063319_system_notification_read_markers_server_managed/);
   assert.match(db, /\|\s*`20261227063319`\s*\|\s*`system_notification_read_markers_server_managed`\s*\|/);
+});
+test("Batch 08 measures authenticated CSP, SMTP verify-only and lab vitals without destructive actions", async () => {
+  const e2e = await read("scripts/permission-matrix-e2e.mjs");
+  const runner = await read("scripts/Run-Closeout-Batch-08.ps1");
+  const vitals = await read("scripts/public-web-vitals-lab.mjs");
+  const runnerBytes = await readFile(path.join(root, "scripts/Run-Closeout-Batch-08.ps1"));
+  assert.equal(runnerBytes.subarray(0, 3).toString("hex"), "efbbbf", "PowerShell 5.1 helper must use UTF-8 BOM");
+  assert.match(e2e, /securitypolicyviolation/);
+  assert.match(e2e, /exposeBinding\("__obsidianRecordCsp"/);
+  assert.match(e2e, /AUTHENTICATED_CSP_SUMMARY/);
+  assert.match(runner, /test-workspace-invitation-smtp\.mjs/);
+  assert.match(runner, /--verify/);
+  assert.doesNotMatch(runner, /test-workspace-invitation-smtp\.mjs[^\r\n]*--send/);
+  assert.match(vitals, /LAB_ONLY_NOT_FIELD_CORE_WEB_VITALS/);
+  assert.match(vitals, /vitals-probe@example\.invalid/);
+  assert.doesNotMatch(vitals, /\.click\(\).*submit|form\.submit\(/);
 });

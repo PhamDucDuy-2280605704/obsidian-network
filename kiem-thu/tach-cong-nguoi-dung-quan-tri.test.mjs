@@ -61,7 +61,10 @@ test("Trang đăng nhập, route, layout User và Admin tách biệt", async () 
   const adminPage = await read("src/app/admin/login/page.tsx");
   const userNav = await read("src/components/private/private-topbar.tsx");
   const adminShell = await read("src/components/admin/admin-shell.tsx");
-  assert.match(userLogin, /current_user_is_platform_admin/);
+  assert.match(userLogin, /fetch\("\/api\/auth\/me"/);
+  assert.match(userLogin, /credentials:\s*"same-origin"/);
+  assert.match(userLogin, /roleResult\?\.portal\s*!==\s*"user"/);
+  assert.doesNotMatch(userLogin, /\.rpc\s*\(/);
   assert.match(userLogin, /signOut/);
   assert.match(adminLogin, /fetch\("\/api\/admin\/auth\/login"/);
   assert.match(adminLogin, /credentials:\s*"same-origin"/);

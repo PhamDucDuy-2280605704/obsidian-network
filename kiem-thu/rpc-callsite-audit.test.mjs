@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   buildRpcCallsiteReport,
   classifyRpcSource,
   parseRpcCallSites,
+  scanRpcCallsites,
 } from "../scripts/rpc-callsite-audit.mjs";
+
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const functions = [
   { key: "public.read_profile(uuid)", name: "read_profile", signature: "public.read_profile(uuid)" },
@@ -62,4 +67,8 @@ test("RPC report keeps missing source caller as review-needed, not an unused-fun
   assert.match(report.markdown, /không kết luận là không sử dụng/);
   assert.match(report.markdown, /public.update_profile\(uuid, text\)/);
 });
-
+test("Current source tree has no client-component or dynamic RPC callsites", async () => {
+  const report = await scanRpcCallsites(projectRoot);
+  assert.equal(report.summary.clientCallsites, 0, JSON.stringify(report.summary));
+  assert.equal(report.summary.dynamicCallsites, 0, JSON.stringify(report.summary));
+});

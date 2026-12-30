@@ -181,6 +181,7 @@ async function checkProtected(pathname) {
     }
 
     if (
+      body.includes("Chưa cấu hình Supabase.") ||
       body.includes("Chưa cấu hình Supabase Local.") ||
       body.includes("ChÆ°a cáº¥u hÃ¬nh Supabase Local.")
     ) {

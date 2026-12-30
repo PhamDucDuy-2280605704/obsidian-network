@@ -65,7 +65,7 @@ test(
 
     const result = spawnSync(
       "docker",
-      ["exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres", "-f", "-"],
+      ["exec", "-i", container, "psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres", "-f", "-"],
       {
         cwd: root,
         input: sql,
@@ -82,11 +82,11 @@ test(
       0,
       `Workspace invitation PostgreSQL integration test failed in ${container}:\n${output.slice(-8_000)}`,
     );
-    assert.match(output, /^1\.\.\d+/m, "pgTAP plan was not found in PostgreSQL output");
+    assert.match(output, /^[ \t]*1\.\.\d+[ \t]*$/m, "pgTAP plan was not found in PostgreSQL output");
 
-    const passed = (output.match(/^ok\s+\d+/gm) ?? []).length;
+    const passed = (output.match(/^[ \t]*ok\s+\d+/gm) ?? []).length;
     assert.ok(passed >= 15, `Not enough pgTAP assertions passed: ${passed}`);
-    assert.doesNotMatch(output, /^not ok\s+\d+/m, "At least one pgTAP assertion failed");
+    assert.doesNotMatch(output, /^[ \t]*not ok\s+\d+/m, "At least one pgTAP assertion failed");
 
     process.stdout.write(`Workspace invitation PostgreSQL assertions passed: ${passed}\n`);
     process.stdout.write(`PostgreSQL target: LOCAL (${container})\n`);

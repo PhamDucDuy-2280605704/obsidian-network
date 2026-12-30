@@ -4,7 +4,7 @@
 
 Nền tảng quản lý Workspace với cấu trúc thành viên, vai trò, thông báo và quản trị cấp nền tảng. Tên sản phẩm: **OBSIDIAN NETWORK**.
 
-## Sáu module chính thức
+## Bảy module chính thức
 
 1. **Public Home và Design System** — landing page, navigation, footer, trang pháp lý, error states và design tokens.
 2. **Tài khoản và Xác thực** — đăng ký, xác minh email, đăng nhập/đăng xuất, recovery, profile và self-service account deletion xác nhận qua email.
@@ -12,6 +12,7 @@ Nền tảng quản lý Workspace với cấu trúc thành viên, vai trò, thô
 4. **Workspace Management** — tạo/cập nhật Workspace, membership, invitations, đổi role, chuyển Owner, archive/restore.
 5. **In-app Notifications** — inbox cá nhân, read state, mark all, filter, pagination, preferences và Workspace event notifications.
 6. **Platform Admin** — Admin Portal riêng; users, Workspace operations, System Notifications, system settings, audit/access logs và Admin profile.
+7. **Workspace Projects & Tasks** — quản lý Project theo Workspace, Task theo Project, Kanban bốn trạng thái, phân công, ưu tiên, hạn hoàn thành và lưu trữ/khôi phục mềm.
 
 ## Quyết định nghiệp vụ hiện hành
 
@@ -27,8 +28,8 @@ Nền tảng quản lý Workspace với cấu trúc thành viên, vai trò, thô
 
 ## Ngoài phạm vi hiện tại
 
-Không triển khai chat/DM, task management, Kanban, calendar, Gantt, goals, document/file management, AI assistant/chat/API, Google Calendar integration, GitHub OAuth, webhooks, PWA, service worker, offline mode, browser push hoặc native mobile app.
+Không triển khai chat/DM, calendar, Gantt, goals, document/file management, AI assistant/chat/API, Google Calendar integration, GitHub OAuth, webhooks, PWA, service worker, offline mode, browser push hoặc native mobile app.
 
 ## Trạng thái triển khai và acceptance
 
-Sáu module có source implementation. Local validation và public Production acceptance gần nhất được ghi trong `QUALITY-AND-ACCEPTANCE.md`. Các luồng mutation như System Notifications, negative invitation cases và Account Deletion cần acceptance riêng; source tests không được tính là nghiệm thu Production.
+Bảy module có source implementation sau khi áp dụng gói Projects & Tasks. Local validation và public Production acceptance gần nhất được ghi trong `QUALITY-AND-ACCEPTANCE.md`. Các luồng mutation như System Notifications, negative invitation cases và Account Deletion cần acceptance riêng; source tests không được tính là nghiệm thu Production.

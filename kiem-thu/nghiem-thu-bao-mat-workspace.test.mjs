@@ -46,7 +46,7 @@ test("System notification SQL acceptance covers broadcast and targeted recipient
   assert.match(actions, /recipientMode !== "all" && recipientMode !== "specific"/);
   assert.match(actions, /service\.auth\.admin\.getUserById\(submittedTargetUserId\)/);
   assert.match(sqlTest, /Direct recipient sees exactly one targeted notice plus the broadcast/);
-  assert.match(sqlTest, /Unrelated user sees only the broadcast notification/);
+  assert.match(sqlTest, /Unrelated user sees only the new broadcast in addition to their baseline/);
   assert.match(sqlTest, /Unrelated user cannot see the targeted notification/);
   assert.match(sqlTest, /Unrelated user cannot mark another user targeted notification as read/);
   assert.match(sqlTest, /read markers cascade when the notification is deleted/);
