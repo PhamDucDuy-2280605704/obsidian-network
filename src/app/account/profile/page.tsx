@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -83,7 +84,7 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
               {params.status === "invalid" && <p className="auth-feedback auth-feedback--error" role="alert">Tên hiển thị phải có từ 1 đến 80 ký tự Unicode.</p>}
               {params.status === "save-error" && <p className="auth-feedback auth-feedback--error" role="alert">{devHint("Không thể cập nhật hồ sơ. Hãy kiểm tra migration và RLS.", "Không thể cập nhật hồ sơ lúc này. Hãy thử lại sau ít phút.")}</p>}
               {params.password === "updated" && <p className="auth-feedback auth-feedback--success" role="status">Mật khẩu đã được cập nhật.</p>}
-              <button className="button button--light" type="submit">Lưu thay đổi</button>
+              <button className="button button--light" type="submit">Lưu thay đổi<PendingMark /></button>
             </form>
           )}
         </section>

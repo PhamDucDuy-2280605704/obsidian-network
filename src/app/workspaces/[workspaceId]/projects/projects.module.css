@@ -5,7 +5,7 @@
   background:
     radial-gradient(ellipse at 8% 2%, rgba(145, 106, 255, .17), transparent 30%),
     radial-gradient(ellipse at 96% 8%, rgba(63, 194, 211, .10), transparent 25%),
-    linear-gradient(135deg, #090b12 0%, #101522 55%, #0b111a 100%);
+    linear-gradient(135deg, #080b15 0%, #111728 55%, #0a0e1a 100%);
 }
 
 .container { width: min(1440px, calc(100% - 48px)); margin-inline: auto; }
@@ -22,7 +22,7 @@
 .rolePill { border-color: rgba(181, 140, 255, .27); background: rgba(181, 140, 255, .1); color: #d1bcff; }
 .secondaryButton,.primaryButton { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; padding: 9px 15px; border: 1px solid rgba(189, 167, 255, .35); border-radius: 11px; background: rgba(181, 140, 255, .1); color: #eee8ff; font-size: var(--on-size-support); font-weight: 750; cursor: pointer; }
 .secondaryButton:hover { background: rgba(181, 140, 255, .18); }
-.primaryButton { border-color: transparent; background: linear-gradient(115deg, #9d7cff, #6e9ef6); color: #090b12; box-shadow: 0 8px 24px rgba(113, 119, 238, .2); }
+.primaryButton { border-color: transparent; background: linear-gradient(115deg, #9d7cff, #6e9ef6); color: #080b15; box-shadow: 0 8px 24px rgba(113, 119, 238, .2); }
 .primaryButton:hover { filter: brightness(1.08); }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin: 20px 0 34px; }
 .stats article { display: grid; min-height: 116px; align-content: space-between; gap: 8px; padding: 18px 19px; border: 1px solid rgba(169, 180, 211, .13); border-radius: 17px; background: linear-gradient(145deg, rgba(25, 31, 47, .9), rgba(14, 19, 31, .94)); }
@@ -54,7 +54,7 @@
 .progressMeta { margin-top: auto; color: #aeb5c9; font-size: var(--on-size-caption); }
 .progressMeta strong { color: #d9caff; }
 .progressTrack { height: 7px; overflow: hidden; margin: 9px 0 17px; border-radius: 999px; background: rgba(255,255,255,.09); }
-.progressTrack span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #a78bfa, #68c8d8); }
+.progressTrack span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b58cff, #68c8d8); }
 .cardFooter { padding-top: 13px; border-top: 1px solid rgba(255,255,255,.08); color: #858da5; font-size: var(--on-size-caption); }
 .cardFooter a { color: #c9b5ff; font-weight: 750; white-space: nowrap; }
 .emptyState { display: grid; min-height: 265px; place-content: center; justify-items: center; padding: 30px; border: 1px dashed rgba(181, 140, 255, .32); border-radius: 20px; background: rgba(20,24,39,.55); text-align: center; }
@@ -73,3 +73,6 @@
   .projectGrid { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) { .formGrid { grid-template-columns: 1fr; } .fullWidth,.formActions { grid-column: auto; } .stats article { min-height: 105px; padding: 14px; } }
+
+/* Nút chính cùng một kiểu trên toàn ứng dụng */
+button.primaryButton { background: var(--on-grad); color: #fff; }

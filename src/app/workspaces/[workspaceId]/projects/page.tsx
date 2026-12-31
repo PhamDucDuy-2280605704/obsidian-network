@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
@@ -172,7 +173,7 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
                 <label>Tên Project<input name="name" required maxLength={120} placeholder="Ví dụ: Website launch" /></label>
                 <label>Hạn dự kiến<input name="due_date" type="date" /></label>
                 <label className={styles.fullWidth}>Mô tả<textarea name="description" rows={3} maxLength={2000} placeholder="Mục tiêu, phạm vi và kết quả mong đợi..." /></label>
-                <div className={styles.formActions}><button className={styles.primaryButton} type="submit">Tạo Project <span aria-hidden="true">↗</span></button></div>
+                <div className={styles.formActions}><button className={styles.primaryButton} type="submit">Tạo Project <span aria-hidden="true">↗</span><PendingMark /></button></div>
               </form>
             </details>
           )}

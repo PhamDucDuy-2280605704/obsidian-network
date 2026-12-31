@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { ScrollReveal } from "@/components/site/scroll-reveal";
+import { HeroStage } from "@/components/site/hero-stage";
 import { FeatureIcon } from "@/components/site/feature-icon";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -77,6 +79,7 @@ async function HomeContent() {
   return (
     <>
       <SiteHeader authenticated={authenticated} />
+      <ScrollReveal />
       <main tabIndex={-1} id="main-content">
         <section className="hero-section" id="overview">
           <div className="hero-grid-pattern" aria-hidden="true" />
@@ -105,7 +108,7 @@ async function HomeContent() {
               </div>
             </div>
 
-            <div className="hero-visual" role="img" aria-label="Minh họa cấu trúc giao diện workspace">
+            <HeroStage label="Minh họa cấu trúc giao diện workspace">
               <div className="visual-orbit visual-orbit--one" aria-hidden="true" />
               <div className="visual-orbit visual-orbit--two" aria-hidden="true" />
               <div className="workspace-window">
@@ -175,7 +178,7 @@ async function HomeContent() {
                 </div>
               </div>
               <div className="visual-caption"><span>01</span> A CLEARER WAY TO WORK TOGETHER</div>
-            </div>
+            </HeroStage>
           </div>
           <div className="container hero-bottomline">
             <span>THIẾT KẾ THEO NGUYÊN TẮC</span>

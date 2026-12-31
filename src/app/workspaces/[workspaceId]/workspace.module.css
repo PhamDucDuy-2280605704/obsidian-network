@@ -6,7 +6,7 @@
   background:
     radial-gradient(ellipse at 4% 4%, rgba(125, 92, 246, .19), transparent 27%),
     radial-gradient(ellipse at 96% 10%, rgba(43, 194, 218, .10), transparent 24%),
-    linear-gradient(135deg, #090b12 0%, #101522 52%, #0b111a 100%);
+    linear-gradient(135deg, #080b15 0%, #111728 52%, #0a0e1a 100%);
   color: #f4f5fb;
 }
 
@@ -72,7 +72,7 @@
   border-radius: 15px;
   background: linear-gradient(145deg, rgba(181, 140, 255, .24), rgba(103, 232, 249, .07));
   color: #e1d5ff;
-  font-family: Georgia, serif;
+  font-family: var(--font-ui, "Segoe UI", sans-serif);
   font-size: var(--on-size-panel-title);
   font-weight: 700;
 }
@@ -585,7 +585,7 @@
   height: 17px;
   flex: 0 0 auto;
   margin-top: 4px;
-  accent-color: #a78bfa;
+  accent-color: #b58cff;
 }
 
 .dangerZone {
@@ -1098,3 +1098,7 @@
   }
 }
 /* OBSIDIAN UI/UX POLISH BATCH 01 — WORKSPACE DETAIL END */
+
+/* Cụm nút thao tác nằm hàng riêng để tên thành viên không bị bóp từng chữ */
+.memberList .memberRow { grid-template-columns: minmax(0, 1fr) auto; row-gap: 14px; }
+.memberList .memberActions { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }

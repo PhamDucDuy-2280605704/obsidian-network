@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/admin-shell";
@@ -102,7 +103,7 @@ export default async function AdminNotificationsPage({ searchParams }: Props) {
                         <input type="hidden" name="notification_id" value={item.id} />
                         <span className={styles.tableNote}>Xác nhận xóa “{item.title}”? Thao tác này không thể hoàn tác.</span>
                         <label>Nhập XOA để xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern="XOA" required /></label>
-                        <button className={`${styles.actionButton} ${styles.dangerButton}`} type="submit">Xác nhận xóa</button>
+                        <button className={`${styles.actionButton} ${styles.dangerButton}`} type="submit">Xác nhận xóa<PendingMark /></button>
                       </form>
                     </details>
                   </td>

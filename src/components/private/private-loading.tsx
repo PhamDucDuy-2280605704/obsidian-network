@@ -12,7 +12,11 @@ export function PrivateLoading({ current, label }: PrivateLoadingProps) {
       <PrivateTopbarSkeleton current={current} />
       <main tabIndex={-1} id="main-content" className="account-page">
         <div className="container account-card" role="status" aria-live="polite">
-          {label}
+          <p>{label}</p>
+          {/* Khung xương giữ chỗ để trang không giật khi dữ liệu về */}
+          <div className="skeleton" aria-hidden="true">
+            <span /><span /><span /><span />
+          </div>
         </div>
       </main>
     </>

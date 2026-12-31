@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -97,7 +98,7 @@ async function AccountDeletionRequestContent({ searchParams }: DeletionRequestPa
                   <input type="checkbox" name="confirm_request" value="yes" required />
                   <span>Tôi muốn xóa tài khoản <strong>{accountDisplayName}</strong> ({accountEmail}). Tôi hiểu việc xác nhận qua email sẽ xóa vĩnh viễn tài khoản.</span>
                 </label>
-                <button className="button button--light" type="submit">{awaitingEmail ? "Gửi lại email xác nhận" : "Gửi email xác nhận xóa"}</button>
+                <button className="button button--light" type="submit">{awaitingEmail ? "Gửi lại email xác nhận" : "Gửi email xác nhận xóa"}<PendingMark /></button>
               </form>
             </>
           )}

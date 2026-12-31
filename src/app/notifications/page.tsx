@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -168,7 +169,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
               <form action={markAllNotificationsReadAction}>
                 <input type="hidden" name="expected_user_id" value={user.id} />
                 <input type="hidden" name="return_filter" value={filter} />
-                <button type="submit" className="button button--light button--small">Đánh dấu tất cả thông báo Workspace đã đọc</button>
+                <button type="submit" className="button button--light button--small">Đánh dấu tất cả thông báo Workspace đã đọc<PendingMark /></button>
               </form>
             )}
           </section>
@@ -210,7 +211,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
                       <input type="hidden" name="expected_user_id" value={user.id} />
                       <input type="hidden" name="notification_id" value={item.id} />
                       <input type="hidden" name="return_filter" value={filter} />
-                      <button type="submit" className={styles.readButton}>Đánh dấu đã đọc</button>
+                      <button type="submit" className={styles.readButton}>Đánh dấu đã đọc<PendingMark /></button>
                     </form>
                   )}
                 </article>
@@ -270,7 +271,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
                       <input type="hidden" name="expected_user_id" value={user.id} />
                       <input type="hidden" name="notification_id" value={notification.notification_id} />
                       <input type="hidden" name="return_filter" value={filter} />
-                      <button type="submit" className={styles.readButton}>Đánh dấu đã đọc</button>
+                      <button type="submit" className={styles.readButton}>Đánh dấu đã đọc<PendingMark /></button>
                     </form>
                   )}
                 </article>

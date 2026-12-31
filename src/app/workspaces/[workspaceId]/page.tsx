@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -290,13 +291,13 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
               <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} />
               <label className="auth-field"><span>Tên</span><input name="name" defaultValue={workspace.name} required minLength={1} maxLength={100} /></label>
               <label className="auth-field"><span>Mô tả</span><textarea name="description" defaultValue={workspace.description ?? ""} maxLength={500} rows={3} /></label>
-              <button className="button button--light" type="submit">Lưu thông tin</button>
+              <button className="button button--light" type="submit">Lưu thông tin<PendingMark /></button>
             </form>
             <hr className={styles.separator} />
             <form className="auth-form" action={changeWorkspaceSlugAction}>
               <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} />
               <label className="auth-field"><span>Slug duy nhất</span><input name="slug" defaultValue={workspace.slug} required minLength={3} maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
-              <button className="button button--outline" type="submit">Đổi slug</button>
+              <button className="button button--outline" type="submit">Đổi slug<PendingMark /></button>
             </form>
           </section>
         )}
@@ -319,7 +320,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
                       <select id={`role-${member.user_id}`} name="role" defaultValue={member.role}>
                         <option value="member">Member</option><option value="viewer">Viewer</option>
                       </select>
-                      <button type="submit" className={styles.smallButton}>Lưu</button>
+                      <button type="submit" className={styles.smallButton}>Lưu<PendingMark /></button>
                     </form>
                     <form action={removeWorkspaceMemberAction}>
                       <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><input type="hidden" name="target_user_id" value={member.user_id} />
@@ -327,7 +328,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
                         <input type="checkbox" name="confirm_remove" value="yes" required />
                         Tôi xác nhận gỡ {member.display_name || "thành viên này"} khỏi Workspace.
                       </label>
-                      <button type="submit" className={styles.removeButton}>Gỡ thành viên</button>
+                      <button type="submit" className={styles.removeButton}>Gỡ thành viên<PendingMark /></button>
                     </form>
                   </div>
                 )}
@@ -344,7 +345,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
               <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} />
               <label className="auth-field"><span>Email người nhận</span><input type="email" name="email" required maxLength={254} placeholder="teammate@example.com" /></label>
               <label className="auth-field"><span>Vai trò khi tham gia</span><select name="role" defaultValue="member"><option value="member">Member</option><option value="viewer">Viewer</option></select></label>
-              <button className="button button--light" type="submit">Tạo và gửi lời mời</button>
+              <button className="button button--light" type="submit">Tạo và gửi lời mời<PendingMark /></button>
             </form>
             {invitationsError ? <p className="auth-feedback auth-feedback--error" role="alert">{devHint("Không thể tải invitation. Kiểm tra migration 4B.", "Không thể tải danh sách lời mời lúc này. Hãy tải lại trang sau ít phút.")}</p> : (
               <div className={styles.invitationList}>
@@ -365,7 +366,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
                             <input type="checkbox" name="confirm_resend" value="yes" required />
                             Tôi xác nhận tạo liên kết mới và vô hiệu hóa liên kết cũ.
                           </label>
-                          <button className={styles.smallButton} type="submit">Gửi lại lời mời</button>
+                          <button className={styles.smallButton} type="submit">Gửi lại lời mời<PendingMark /></button>
                         </form>
                       )}
                       {workspace.status === "active" && invitation.status === "pending" && (
@@ -377,7 +378,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
                             <input type="checkbox" name="confirm_revoke" value="yes" required />
                             Tôi xác nhận thu hồi lời mời này.
                           </label>
-                          <button className={styles.removeButton} type="submit">Thu hồi lời mời</button>
+                          <button className={styles.removeButton} type="submit">Thu hồi lời mời<PendingMark /></button>
                         </form>
                       )}
                     </div>
@@ -396,7 +397,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
               <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} />
               <label className="auth-field"><span>Owner mới</span><select name="target_user_id" required defaultValue=""><option value="" disabled>Chọn thành viên...</option>{selectableMembers.map((member) => <option value={member.user_id} key={member.user_id}>{member.display_name || member.user_id} — {member.role}</option>)}</select></label>
               <label className={styles.confirm}><input type="checkbox" name="confirm_transfer" value="yes" required /> Tôi hiểu mình sẽ trở thành Member sau khi chuyển quyền.</label>
-              <button className="button button--outline" type="submit">Chuyển quyền Owner</button>
+              <button className="button button--outline" type="submit">Chuyển quyền Owner<PendingMark /></button>
             </form>
           </section>
         )}
@@ -405,9 +406,9 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
           <section id="workspace-lifecycle" className={styles.dangerZone}>
             <div><span className={styles.label}>VÒNG ĐỜI WORKSPACE</span><h2>{workspace.status === "active" ? "Lưu trữ Workspace" : "Khôi phục Workspace"}</h2><p>{workspace.status === "active" ? "Lưu trữ sẽ khóa thao tác ghi và thu hồi tất cả lời mời đang chờ. Dữ liệu và membership được giữ lại." : "Khôi phục sẽ mở lại Workspace. Các invitation đã thu hồi không được khôi phục."}</p></div>
             {workspace.status === "active" ? (
-              <form action={archiveWorkspaceAction}><input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><label className={styles.confirm}><input type="checkbox" name="confirm_archive" value="yes" required /> Tôi xác nhận lưu trữ Workspace này.</label><button className={styles.dangerButton} type="submit">Lưu trữ Workspace</button></form>
+              <form action={archiveWorkspaceAction}><input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><label className={styles.confirm}><input type="checkbox" name="confirm_archive" value="yes" required /> Tôi xác nhận lưu trữ Workspace này.</label><button className={styles.dangerButton} type="submit">Lưu trữ Workspace<PendingMark /></button></form>
             ) : (
-              <form action={restoreWorkspaceAction}><input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><button className={styles.smallButton} type="submit">Khôi phục Workspace</button></form>
+              <form action={restoreWorkspaceAction}><input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} /><button className={styles.smallButton} type="submit">Khôi phục Workspace<PendingMark /></button></form>
             )}
           </section>
         )}

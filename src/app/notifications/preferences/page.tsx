@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -75,7 +76,7 @@ export default async function NotificationPreferencesPage({ searchParams }: Page
             <div className="auth-feedback auth-feedback--info" role="note">
               Thông báo liên quan đến bảo mật và quyền truy cập — như bị gỡ khỏi Workspace, đổi vai trò, chuyển Owner, lưu trữ hoặc khôi phục — luôn được gửi và không thể tắt tại đây.
             </div>
-            <button className="button button--light" type="submit">Lưu tùy chỉnh</button>
+            <button className="button button--light" type="submit">Lưu tùy chỉnh<PendingMark /></button>
           </form>
         </section>
         <footer className={styles.footer}><Link href="/notifications">← Trung tâm thông báo</Link><span>{user.email ?? "Tài khoản"}</span></footer>

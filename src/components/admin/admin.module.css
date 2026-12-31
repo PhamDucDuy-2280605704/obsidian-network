@@ -16,7 +16,7 @@
 .tileText { color: #a7a0b7; font-size: var(--on-size-support); line-height: 1.6; }
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .field { display: grid; gap: 6px; color: #b9b4c8; font-size: var(--on-size-caption); font-weight: 600; }
-.field input, .field select { min-height: 40px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 6px; background: #0e1116; color: #f2f0f7; font: inherit; font-size: var(--on-size-support); }
+.field input, .field select { min-height: 40px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 6px; background: #0d1220; color: #f2f0f7; font: inherit; font-size: var(--on-size-support); }
 .field input { min-width: 260px; }
 .field input:focus, .field select:focus { outline: 2px solid #b58cff; outline-offset: 1px; }
 .tableWrap { overflow-x: auto; border: 1px solid rgba(255, 255, 255, .1); border-radius: 8px; }
@@ -46,10 +46,10 @@
 @media (max-width: 560px) { .stats { grid-template-columns: 1fr; } .detailGrid { grid-template-columns: 1fr; } .field input { min-width: 0; width: 100%; } .field { flex: 1 1 100%; } }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 
-.adminRoot{min-height:100vh;background:#090a0e;color:#f3f0fa;display:grid;grid-template-columns:252px minmax(0,1fr)}
+.adminRoot{min-height:100vh;background:#080b15;color:#f3f0fa;display:grid;grid-template-columns:252px minmax(0,1fr)}
 .sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:24px 16px 18px;background:#0d0e14;border-right:1px solid rgba(181,140,255,.17)}
 .adminBrand{display:flex;align-items:center;gap:12px;padding:4px 8px 20px;color:#f4efff}
-.adminBrand :global(.brand-symbol){color:#a78bfa}
+.adminBrand :global(.brand-symbol){color:#b58cff}
 .adminBrand span:last-child{display:grid;gap:3px}
 .adminBrand strong{font-size:var(--on-size-support);letter-spacing:.14em}
 .adminBrand small{font-size:var(--on-size-caption);color:#8f879f;letter-spacing:.18em}
@@ -63,7 +63,7 @@
 .sidebarLinkActive>span{color:#c5a7ff}
 .sidebarFooter{display:grid;gap:7px;margin-top:auto;padding:14px 10px 0;border-top:1px solid rgba(255,255,255,.07);color:#777184;font-size:var(--on-size-caption);line-height:1.5}
 .adminStatus{display:flex;align-items:center;gap:7px;color:#b5a2dc;font-size:var(--on-size-caption);font-weight:800;letter-spacing:.1em}
-.adminStatus i{width:7px;height:7px;border-radius:50%;background:#a78bfa;box-shadow:0 0 12px rgba(167,139,250,.8)}
+.adminStatus i{width:7px;height:7px;border-radius:50%;background:#b58cff;box-shadow:0 0 12px rgba(167,139,250,.8)}
 .adminMain{min-width:0}
 .topbar{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 34px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(14,15,21,.88)}
 .topbarContext{display:flex;align-items:center;gap:12px;color:#777184;font-size:var(--on-size-caption);font-weight:700;letter-spacing:.12em}
@@ -236,7 +236,7 @@
 .adminFormCard h2,.sectionTitleRow h2{margin:0;color:#f0eafb;font-size:var(--on-size-card-title);font-weight:700}
 .sectionTitleRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sectionTitleRow>span{color:#8d8599;font-size:var(--on-size-caption)}
-.adminFormCard :global(textarea),.adminFormCard :global(select){width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:#0e1116;color:#f2f0f7;font:inherit;font-size:var(--on-size-support)}
+.adminFormCard :global(textarea),.adminFormCard :global(select){width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:#0d1220;color:#f2f0f7;font:inherit;font-size:var(--on-size-support)}
 .adminFormCard :global(textarea){resize:vertical}
 .userActions{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 .actionButton{min-height:30px;padding:0 8px;border:1px solid rgba(181,140,255,.24);border-radius:4px;background:rgba(139,92,246,.08);color:#d9c8ff;font:inherit;font-size:var(--on-size-caption);font-weight:650;cursor:pointer}
@@ -280,14 +280,14 @@
 .deleteConfirm p strong{display:block;margin-bottom:4px;color:#ffe4ed;font-size:var(--on-size-support)}
 .deleteConfirm form{display:grid;gap:8px}
 .deleteConfirm label{display:grid;gap:6px;color:#d8cbd7;font-size:var(--on-size-caption);font-weight:650}
-.deleteConfirm input{width:100%;min-height:36px;padding:0 10px;border:1px solid rgba(244,114,182,.34);border-radius:5px;background:#0e1116;color:#fff;font:inherit;font-size:var(--on-size-support)}
+.deleteConfirm input{width:100%;min-height:36px;padding:0 10px;border:1px solid rgba(244,114,182,.34);border-radius:5px;background:#0d1220;color:#fff;font:inherit;font-size:var(--on-size-support)}
 .deleteConfirm input:focus{outline:2px solid #f0a5c0;outline-offset:1px}
 .deleteHint{align-self:center;color:#8f8798;font-size:var(--on-size-caption);line-height:1.5}
 /* OBSIDIAN UI/UX POLISH BATCH 01 — PLATFORM ADMIN START */
 .adminRoot {
   background:
     radial-gradient(ellipse at 90% 0%, rgba(139, 92, 246, .075), transparent 30%),
-    #090a0e;
+    #080b15;
 }
 
 .sidebar {
@@ -309,8 +309,7 @@
   top: 0;
   z-index: 25;
   border-bottom-color: rgba(181, 140, 255, .16);
-  background: rgba(14, 15, 21, .94);
-  backdrop-filter: blur(16px);
+  background: rgba(10, 14, 26, .97);
 }
 
 .content {
@@ -471,3 +470,6 @@
   }
 }
 /* OBSIDIAN UI/UX POLISH BATCH 01 — PLATFORM ADMIN END */
+
+/* Điện thoại: thẻ số liệu xếp 2 cột cho đỡ phải cuộn dài */
+@media (max-width: 560px) { ul.stats, div.stats, dl.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

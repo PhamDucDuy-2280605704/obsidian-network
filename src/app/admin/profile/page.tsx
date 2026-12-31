@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/admin-shell";
@@ -39,7 +40,7 @@ export default async function AdminProfilePage({ searchParams }: Props) {
       <section className={styles.adminFormCard}>
         <h2>Bảo mật tài khoản</h2>
         <p className={styles.tableNote}>Gửi liên kết đặt lại mật khẩu tới email Admin. Liên kết được xử lý bởi Supabase Auth.</p>
-        <form action={adminRequestOwnPasswordResetAction}><button className="button button--light" type="submit">Gửi liên kết đổi mật khẩu</button></form>
+        <form action={adminRequestOwnPasswordResetAction}><button className="button button--light" type="submit">Gửi liên kết đổi mật khẩu<PendingMark /></button></form>
       </section>
     </AdminShell>
   );

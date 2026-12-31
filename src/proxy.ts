@@ -165,7 +165,15 @@ export async function proxy(request: NextRequest) {
         return nextWithCookies(request, response, `/login?next=${encodeURIComponent(next)}`);
       }
 
-      const { data: isPlatformAdmin, error: roleError } = await userClient.rpc("current_user_is_platform_admin");
+      // Chạy song song hai truy vấn để bớt một lượt chờ mạng; kết quả admin vẫn được xét trước.
+      const workspaceMatch = pathname.match(/^\/workspace\/([^/]+)\/?$/i);
+      const userId = data.claims.sub;
+      const [{ data: isPlatformAdmin, error: roleError }, membershipResult] = await Promise.all([
+        userClient.rpc("current_user_is_platform_admin"),
+        workspaceMatch && WORKSPACE_ID_PATTERN.test(workspaceMatch[1]) && typeof userId === "string"
+          ? userClient.from("workspace_members").select("role").eq("workspace_id", workspaceMatch[1]).eq("user_id", userId).maybeSingle()
+          : null,
+      ]);
       if (roleError) {
         await userClient.auth.signOut({ scope: "local" });
         return nextWithCookies(request, response, "/login?status=auth-unavailable");
@@ -176,25 +184,18 @@ export async function proxy(request: NextRequest) {
       }
 
       // WORKSPACE_MEMBERSHIP_404_PREFLIGHT: validate Workspace membership before Next.js starts streaming the route.
-      const workspaceMatch = pathname.match(/^\/workspace\/([^/]+)\/?$/i);
       if (workspaceMatch) {
         const workspaceId = workspaceMatch[1];
         if (!WORKSPACE_ID_PATTERN.test(workspaceId)) {
           return workspaceNotFoundResponse(request, response);
         }
 
-        const userId = data.claims.sub;
-        if (typeof userId !== "string") {
+        if (typeof userId !== "string" || !membershipResult) {
           const next = pathname + search;
           return nextWithCookies(request, response, "/login?next=" + encodeURIComponent(next));
         }
 
-        const { data: membership, error: membershipError } = await userClient
-          .from("workspace_members")
-          .select("role")
-          .eq("workspace_id", workspaceId)
-          .eq("user_id", userId)
-          .maybeSingle();
+        const { data: membership, error: membershipError } = membershipResult;
 
         // Fail closed when membership cannot be verified; never render the protected page.
         if (membershipError) {

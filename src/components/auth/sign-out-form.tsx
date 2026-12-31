@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import { signOutAction } from "@/app/actions/account";
 
 type SignOutFormProps = {
@@ -11,7 +12,7 @@ export function SignOutForm({ userId, className }: SignOutFormProps) {
   return (
     <form action={signOutAction}>
       <input type="hidden" name="expected_user_id" value={userId} />
-      <button className={className} type="submit">Đăng xuất</button>
+      <button className={className} type="submit">Đăng xuất<PendingMark /></button>
     </form>
   );
 }

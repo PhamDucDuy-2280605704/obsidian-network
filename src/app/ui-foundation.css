@@ -5,8 +5,8 @@
   --on-accent-soft: rgba(181, 140, 255, .14);
   --on-accent-border: rgba(181, 140, 255, .34);
   --on-focus-ring: rgba(181, 140, 255, .2);
-  --on-surface: #111419;
-  --on-surface-raised: #171b21;
+  --on-surface: #111728;
+  --on-surface-raised: #182036;
   --on-border: rgba(255, 255, 255, .12);
   --on-text: #f1f0ed;
   --on-muted: #a2a8b1;
@@ -109,3 +109,17 @@
   }
 }
 /* OBSIDIAN UI/UX POLISH BATCH 01 — SHARED FOUNDATIONS END */
+
+/* Phản hồi ngay khi form đang xử lý, đồng thời chặn bấm chuột lần hai */
+button:has([data-pending]) { pointer-events: none; cursor: progress; opacity: .65; }
+.pending-mark { display: inline-block; width: .9em; height: .9em; margin-left: .5em; vertical-align: -.1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: pending-spin .7s linear infinite; }
+@keyframes pending-spin { to { transform: rotate(360deg); } }
+
+/* Khung xương khi đang tải */
+.skeleton { display: grid; gap: 14px; margin-top: 20px; }
+.skeleton span { height: 56px; border-radius: 8px; background: rgba(255,255,255,.07); animation: skeleton-pulse 1.2s ease-in-out infinite alternate; }
+.skeleton span:first-child { width: 45%; height: 24px; }
+@keyframes skeleton-pulse { to { opacity: .45; } }
+/* Nút phản hồi ngay khi bấm */
+button:active:not(:disabled), .button:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .skeleton span { animation: none; } }

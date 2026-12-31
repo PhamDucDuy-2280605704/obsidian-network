@@ -1,4 +1,5 @@
 
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -273,7 +274,7 @@ async function WorkspacesPageContent({ searchParams }: PageProps) {
                   </label>
 
                   <button className="button button--light" type="submit">
-                    Tạo Workspace <span aria-hidden="true">↗</span>
+                    Tạo Workspace <span aria-hidden="true">↗</span><PendingMark />
                   </button>
                 </form>
               )}

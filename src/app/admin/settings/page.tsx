@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/admin-shell";
@@ -42,7 +43,7 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
         <form className="auth-form" action={adminUpsertSettingAction}>
           <label className="auth-field"><span>Key</span><input name="key" required maxLength={64} placeholder="site.registration_enabled"/></label>
           <label className="auth-field"><span>Value (JSON)</span><textarea name="value" required rows={3} defaultValue={'true'} /></label>
-          <button className="button button--light" type="submit">Lưu cấu hình</button>
+          <button className="button button--light" type="submit">Lưu cấu hình<PendingMark /></button>
         </form>
       </section>
       <section className={styles.section}>
@@ -56,7 +57,7 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
                 <form action={adminDeleteSettingAction}>
                   <input type="hidden" name="key" value={item.key}/>
                   <label>Nhập XOA để xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern="XOA" required /></label>
-                  <button className={`${styles.actionButton} ${styles.dangerButton}`} type="submit">Xác nhận xóa cấu hình</button>
+                  <button className={`${styles.actionButton} ${styles.dangerButton}`} type="submit">Xác nhận xóa cấu hình<PendingMark /></button>
                 </form>
               </div>
             </details>

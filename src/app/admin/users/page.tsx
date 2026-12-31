@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -162,7 +163,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
 
       <form className={styles.filters} action="/admin/users" method="get">
         <label className={styles.field}>Tìm theo email hoặc tên<input name="q" defaultValue={query} maxLength={100} placeholder="email@example.com hoặc tên hiển thị" /></label>
-        <button className="button button--light button--small" type="submit">Tìm kiếm</button>
+        <button className="button button--light button--small" type="submit">Tìm kiếm<PendingMark /></button>
         {query && <Link className={styles.pagerLink} href="/admin/users">Xóa bộ lọc</Link>}
       </form>
 
@@ -192,7 +193,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
                                 <input type="hidden" name="target_user_id" value={item.id} />
                                 <input type="hidden" name="status" value={locked ? "active" : "locked"} />
                                 <label>Nhập mã xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern={locked ? "MO_KHOA" : "KHOA"} required /></label>
-                                <button type="submit" className={styles.actionButton}>{locked ? "Xác nhận mở khóa" : "Xác nhận khóa"}</button>
+                                <button type="submit" className={styles.actionButton}>{locked ? "Xác nhận mở khóa" : "Xác nhận khóa"}<PendingMark /></button>
                               </form>
                             </div>
                           </details>
@@ -207,14 +208,14 @@ export default async function AdminUsersPage({ searchParams }: Props) {
                                   <input type="hidden" name="target_user_id" value={item.id} />
                                   <input type="hidden" name="make_admin" value={isAdmin ? "no" : "yes"} />
                                   <label>Nhập mã xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern={isAdmin ? "THU_HOI_ADMIN" : "CAP_ADMIN"} required /></label>
-                                  <button type="submit" className={styles.actionButton}>{isAdmin ? "Xác nhận thu hồi Admin" : "Xác nhận cấp Admin"}</button>
+                                  <button type="submit" className={styles.actionButton}>{isAdmin ? "Xác nhận thu hồi Admin" : "Xác nhận cấp Admin"}<PendingMark /></button>
                                 </form>
                               </div>
                             </details>
                           )}
                           <form action={adminSendPasswordResetAction}>
                             <input type="hidden" name="target_user_id" value={item.id} />
-                            <button type="submit" className={styles.actionButton}>Gửi reset mật khẩu</button>
+                            <button type="submit" className={styles.actionButton}>Gửi reset mật khẩu<PendingMark /></button>
                           </form>
                           {!isCurrentUser && !isAdmin ? (
                             <details className={styles.deleteDetails}>
@@ -224,7 +225,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
                                 <form action={adminDeleteUserAction}>
                                   <input type="hidden" name="target_user_id" value={item.id} />
                                   <label>Nhập XOA để xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern="XOA" required /></label>
-                                  <button type="submit" className={`${styles.actionButton} ${styles.dangerButton}`}>Xác nhận xóa tài khoản</button>
+                                  <button type="submit" className={`${styles.actionButton} ${styles.dangerButton}`}>Xác nhận xóa tài khoản<PendingMark /></button>
                                 </form>
                               </div>
                             </details>

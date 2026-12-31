@@ -1,4 +1,5 @@
 
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -165,7 +166,7 @@ async function AcceptWorkspaceInvitationPageContent({
                 className="button button--light"
                 type="submit"
               >
-                Chấp nhận lời mời
+                Chấp nhận lời mời<PendingMark />
               </button>
             </form>
           )}

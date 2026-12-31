@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
@@ -275,7 +276,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                   {isOwner && <option value="archived">Lưu trữ</option>}
                 </select></label>
                 {isOwner && project.status !== "archived" && <label className={styles.confirmLabel}><input type="checkbox" name="confirm_archive_project" value="yes" /> Xác nhận lưu trữ nếu chọn trạng thái “Lưu trữ”.</label>}
-                <div className={styles.formActions}><button className={styles.primaryButton} type="submit">Lưu thiết lập</button></div>
+                <div className={styles.formActions}><button className={styles.primaryButton} type="submit">Lưu thiết lập<PendingMark /></button></div>
               </form>
             </details>
           )}
@@ -292,7 +293,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                 <input type="hidden" name="due_date" value={project.due_date ?? ""} />
                 <p className={styles.lockNotice}>Project đang lưu trữ. Chỉ Owner có thể mở lại để tiếp tục quản lý công việc.</p>
                 <label>Trạng thái<select name="status" defaultValue="active"><option value="active">Mở lại Project</option></select></label>
-                <div className={styles.formActions}><button className={styles.primaryButton} type="submit">Lưu thiết lập</button></div>
+                <div className={styles.formActions}><button className={styles.primaryButton} type="submit">Lưu thiết lập<PendingMark /></button></div>
               </form>
             </details>
           )}
@@ -313,7 +314,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                   <p className={`${styles.fullWidth} ${styles.memberCreateHint}`}>Công việc mới sẽ được gán cho bạn với mức ưu tiên Bình thường. Owner sẽ điều phối người phụ trách, ưu tiên và hạn hoàn thành.</p>
                 </>}
                 <label className={styles.fullWidth}>Mô tả<textarea name="description" rows={2} maxLength={4000} placeholder="Thông tin cần thiết để hoàn thành công việc..." /></label>
-                <div className={styles.formActions}><button className={styles.primaryButton} type="submit">Tạo Task <span aria-hidden="true">↗</span></button></div>
+                <div className={styles.formActions}><button className={styles.primaryButton} type="submit">Tạo Task <span aria-hidden="true">↗</span><PendingMark /></button></div>
               </form>
             </details>
           )}
@@ -333,7 +334,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                   <input type="hidden" name="description" value={project.description ?? ""} />
                   <input type="hidden" name="due_date" value={project.due_date ?? ""} />
                   <input type="hidden" name="status" value="completed" />
-                  <button className={styles.projectCompleteButton} type="submit">✓ Hoàn thành Project</button>
+                  <button className={styles.projectCompleteButton} type="submit">✓ Hoàn thành Project<PendingMark /></button>
                 </form>
               )}
               {isOwner && project.status === "active" && openTaskCount > 0 && !showingArchived && (
@@ -348,7 +349,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                   <input type="hidden" name="description" value={project.description ?? ""} />
                   <input type="hidden" name="due_date" value={project.due_date ?? ""} />
                   <input type="hidden" name="status" value="active" />
-                  <button className={styles.projectReopenButton} type="submit">↶ Mở lại Project</button>
+                  <button className={styles.projectReopenButton} type="submit">↶ Mở lại Project<PendingMark /></button>
                 </form>
               )}
               <Link className={styles.secondaryButton} href={showingArchived ? `/workspaces/${workspaceId}/projects/${projectId}` : `?archived=1`}>
@@ -395,7 +396,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                             <input type="hidden" name="task_id" value={task.task_id} />
                             <input type="hidden" name="status" value={task.status === "done" ? "in_progress" : "done"} />
                             <button type="submit" className={task.status === "done" ? styles.reopenTaskButton : styles.completeTaskButton}>
-                              {task.status === "done" ? "↶ Mở lại công việc" : "✓ Đánh dấu hoàn thành"}
+                              {task.status === "done" ? "↶ Mở lại công việc" : "✓ Đánh dấu hoàn thành"}<PendingMark />
                             </button>
                           </form>
                           <details className={styles.taskEditor}>
@@ -411,7 +412,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                               <label>Người phụ trách<select name="assignee_user_id" defaultValue={task.assignee_user_id ?? ""}><option value="">Chưa phân công</option>{members.map((member) => <option key={member.user_id} value={member.user_id}>{member.display_name || member.user_id.slice(0, 8)}</option>)}</select></label>
                               <label>Hạn hoàn thành<input name="due_date" type="date" defaultValue={task.due_date ?? ""} /></label>
                               <label>Mô tả<textarea name="description" rows={2} maxLength={4000} defaultValue={task.description ?? ""} /></label>
-                              <button type="submit" className={styles.primaryButton}>Lưu công việc</button>
+                              <button type="submit" className={styles.primaryButton}>Lưu công việc<PendingMark /></button>
                             </form>
                             <form action={archiveWorkspaceTaskAction} className={styles.archiveForm}>
                               <input type="hidden" name="expected_user_id" value={user.id} />
@@ -419,7 +420,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                               <input type="hidden" name="project_id" value={projectId} />
                               <input type="hidden" name="task_id" value={task.task_id} />
                               <label className={styles.confirmLabel}><input type="checkbox" name="confirm_archive" value="yes" required /> Tôi xác nhận lưu trữ công việc này.</label>
-                              <button type="submit" className={styles.dangerButton}>Lưu trữ Task</button>
+                              <button type="submit" className={styles.dangerButton}>Lưu trữ Task<PendingMark /></button>
                             </form>
                           </details>
                           </div>
@@ -433,7 +434,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                             <label>Tiến độ của bạn<select name="status" defaultValue={task.status}>
                               {columns.map((option) => <option key={option.id} value={option.id}>{option.title}</option>)}
                             </select></label>
-                            <button type="submit" className={styles.primaryButton}>Cập nhật tiến độ</button>
+                            <button type="submit" className={styles.primaryButton}>Cập nhật tiến độ<PendingMark /></button>
                           </form>
                         )}
                         {isOwner && canEditTasks && showingArchived && task.archived_at && (
@@ -442,7 +443,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                             <input type="hidden" name="workspace_id" value={workspaceId} />
                             <input type="hidden" name="project_id" value={projectId} />
                             <input type="hidden" name="task_id" value={task.task_id} />
-                            <button type="submit" className={styles.primaryButton}>Khôi phục Task</button>
+                            <button type="submit" className={styles.primaryButton}>Khôi phục Task<PendingMark /></button>
                           </form>
                         )}
                         {showingArchived && task.archived_at && <small className={styles.archivedLabel}>Lưu trữ ngày {dateLabel(task.archived_at.slice(0, 10))}</small>}

@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { hashToken } from "@/lib/account/deletion-email";
@@ -380,7 +381,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ token?: strin
   return (
     <form className="auth-form" action={confirmAction}>
       <input type="hidden" name="token" value={token} />
-      <button className="button button--light" type="submit">Xóa vĩnh viễn tài khoản của tôi</button>
+      <button className="button button--light" type="submit">Xóa vĩnh viễn tài khoản của tôi<PendingMark /></button>
     </form>
   );
 }

@@ -1,3 +1,4 @@
+import { PendingMark } from "@/components/ui/pending-mark";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -81,7 +82,7 @@ export default async function AdminWorkspacesPage({ searchParams }: PageProps) {
             <option value="archived">Đã lưu trữ</option>
           </select>
         </label>
-        <button className="button button--light" type="submit">Lọc</button>
+        <button className="button button--light" type="submit">Lọc<PendingMark /></button>
         {(search || status) && <Link className={styles.back} href="/admin/workspaces">Xóa bộ lọc</Link>}
       </form>
 
@@ -138,7 +139,7 @@ export default async function AdminWorkspacesPage({ searchParams }: PageProps) {
                           <input type="hidden" name="operation" value={row.status === "active" ? "archive" : "restore"}/>
                           <label>Nhập mã xác nhận<input name="confirmation" type="text" autoComplete="off" spellCheck={false} pattern={row.status === "active" ? "LUU_TRU" : "KHOI_PHUC"} required /></label>
                           <button type="submit" className={`${styles.actionButton} ${row.status === "active" ? styles.dangerButton : ""}`}>
-                            Xác nhận {row.status === "active" ? "lưu trữ" : "khôi phục"}
+                            Xác nhận {row.status === "active" ? "lưu trữ" : "khôi phục"}<PendingMark />
                           </button>
                         </form>
                       </div>
