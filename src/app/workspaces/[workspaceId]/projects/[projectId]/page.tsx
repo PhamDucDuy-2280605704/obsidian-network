@@ -9,6 +9,7 @@ import {
   restoreWorkspaceTaskAction,
   updateWorkspaceProjectAction,
   updateWorkspaceTaskAction,
+  updateWorkspaceTaskProgressAction,
 } from "@/app/actions/workspace-tasks";
 import { PrivateTopbar } from "@/components/private/private-topbar";
 import { PrivateLoading } from "@/components/private/private-loading";
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
 
 type PageProps = {
   params: Promise<{ workspaceId: string; projectId: string }>;
-  searchParams: Promise<{ status?: string; archived?: string }>;
+  searchParams: Promise<{ status?: string; archived?: string; view?: string }>;
 };
 
 type TaskRow = {
@@ -67,6 +68,10 @@ const notices: Record<string, { text: string; kind: "success" | "error" | "info"
   "archive-task-error": { text: "Không thể lưu trữ công việc.", kind: "error" },
   "update-project-error": { text: "Không thể cập nhật Project. Chỉ Owner được lưu trữ hoặc mở lại Project đã lưu trữ.", kind: "error" },
   "confirmation-required": { text: "Hãy xác nhận trước khi lưu trữ Project hoặc Task.", kind: "error" },
+  "owner-only": { text: "Thao tác này chỉ dành cho Owner của Workspace.", kind: "info" },
+  "project-open-tasks": { text: "Chưa thể hoàn thành Project: vẫn còn công việc chưa hoàn tất. Hãy hoàn tất hoặc lưu trữ các công việc còn mở trước.", kind: "error" },
+  "progress-updated": { text: "Tiến độ công việc đã được cập nhật.", kind: "success" },
+  "update-progress-error": { text: "Không thể cập nhật tiến độ. Có thể công việc chưa được giao cho bạn hoặc Project đã đóng.", kind: "error" },
   "read-only": { text: "Vai trò Viewer chỉ có quyền xem.", kind: "info" },
   "workspace-archived": { text: "Workspace đang lưu trữ; mọi thao tác ghi đã bị khóa.", kind: "info" },
   "session-changed": { text: "Phiên đăng nhập đã thay đổi. Hãy tải lại trang.", kind: "error" },
@@ -86,6 +91,16 @@ function priorityLabel(priority: TaskRow["priority"]) {
     case "high": return "Cao";
     case "urgent": return "Khẩn cấp";
   }
+}
+
+function completedAtLabel(value: string) {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "Đã hoàn thành";
+  return new Intl.DateTimeFormat("vi-VN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(parsed);
 }
 
 
@@ -152,10 +167,28 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
   const role = membershipResult.data.role as "owner" | "member" | "viewer";
   const isOwner = role === "owner";
   const canWrite = workspace.status === "active" && (role === "owner" || role === "member");
-  const canEditProject = canWrite && (project.status !== "archived" || isOwner);
+  const canEditProject = isOwner && canWrite && project.status !== "archived";
+  const canRestoreProject = isOwner && canWrite && project.status === "archived";
   const canEditTasks = !taskResult.error && canWrite && project.status === "active";
   const tasks = (taskResult.data ?? []) as TaskRow[];
   const showingArchived = query.archived === "1";
+  const currentView = !showingArchived && role !== "viewer" && query.view === "mine"
+    ? "mine"
+    : !showingArchived && isOwner && query.view === "unassigned"
+      ? "unassigned"
+      : "all";
+  // The archived RPC returns both active and archived rows. Filter first so
+  // counts and cards describe exactly the tasks that the selected board shows.
+  const lifecycleTasks = showingArchived
+    ? tasks.filter((task) => task.archived_at !== null)
+    : tasks.filter((task) => task.archived_at === null);
+  const openTaskCount = tasks.filter((task) => task.archived_at === null && task.status !== "done").length;
+  const visibleTasks = lifecycleTasks.filter((task) => {
+    if (currentView === "mine") return task.assignee_user_id === user.id;
+    if (currentView === "unassigned") return task.assignee_user_id === null;
+    return true;
+  });
+  const boardPath = `/workspaces/${workspaceId}/projects/${projectId}`;
   const members = ((memberResult.data ?? []) as MemberRow[]).filter((member) => member.role === "owner" || member.role === "member");
   const notice = query.status ? notices[query.status] : undefined;
 
@@ -188,16 +221,41 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
           {notice && <p className={`auth-feedback auth-feedback--${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}>{notice.text}</p>}
           {taskResult.error && <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải Tasks. Kiểm tra migration và quyền list_workspace_tasks.</p>}
           {memberResult.error && <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải danh sách thành viên để chọn người phụ trách.</p>}
+          <section className={styles.roleGuide} aria-label="Quyền và trách nhiệm trong Project">
+            <div>
+              <span className={styles.eyebrow}>VAI TRÒ CỦA BẠN</span>
+              <h2>{isOwner ? "Owner Workspace · quản lý Project" : role === "member" ? "Member thực hiện" : "Viewer theo dõi"}</h2>
+              <p>{isOwner
+                ? "Bạn quản lý mục tiêu Project, chia việc cho nhóm và xác nhận khi toàn bộ công việc đã hoàn tất."
+                : role === "member"
+                  ? "Bạn tập trung vào công việc của mình: tạo việc cần làm và cập nhật tiến độ những việc được giao."
+                  : "Bạn có thể theo dõi Project và tiến độ của nhóm nhưng không thay đổi dữ liệu."}</p>
+            </div>
+            <ul>
+              {isOwner ? <>
+                <li>Tạo Project, sửa thông tin, hạn và trạng thái.</li>
+                <li>Tạo việc, giao người phụ trách, đặt ưu tiên và hạn.</li>
+                <li>Sửa chi tiết, lưu trữ hoặc khôi phục công việc.</li>
+              </> : role === "member" ? <>
+                <li>Tạo công việc của mình; Owner sẽ quản lý ưu tiên và hạn.</li>
+                <li>Cập nhật trạng thái công việc được giao cho bạn.</li>
+                <li>Xem toàn bộ bảng; không sửa Project hoặc phân công người khác.</li>
+              </> : <>
+                <li>Xem mục tiêu, bảng công việc và tiến độ.</li>
+                <li>Không tạo, sửa, phân công hoặc lưu trữ dữ liệu.</li>
+              </>}
+            </ul>
+          </section>
           {workspace.status === "archived" && <p className={styles.lockNotice}>Workspace đã lưu trữ. Bảng công việc đang ở chế độ chỉ xem.</p>}
           {project.status === "archived" && <p className={styles.lockNotice}>Project đã lưu trữ. Owner có thể mở lại Project trong phần thiết lập.</p>}
           {project.status === "completed" && <p className={styles.lockNotice}>Project đã hoàn thành. Đổi trạng thái Project về “Đang thực hiện” để tiếp tục cập nhật Tasks.</p>}
 
           {!taskResult.error && (
             <section className={styles.summary} aria-label="Tổng quan công việc">
-              <article><span>TỔNG TASK</span><strong>{tasks.length}</strong></article>
-              <article><span>ĐANG THỰC HIỆN</span><strong>{tasks.filter((task) => task.status === "in_progress").length}</strong></article>
-              <article><span>BỊ CHẶN</span><strong>{tasks.filter((task) => task.status === "blocked").length}</strong></article>
-              <article><span>HOÀN THÀNH</span><strong>{tasks.filter((task) => task.status === "done").length}</strong></article>
+              <article><span>TỔNG TASK</span><strong>{visibleTasks.length}</strong></article>
+              <article><span>ĐANG THỰC HIỆN</span><strong>{visibleTasks.filter((task) => task.status === "in_progress").length}</strong></article>
+              <article><span>BỊ CHẶN</span><strong>{visibleTasks.filter((task) => task.status === "blocked").length}</strong></article>
+              <article><span>HOÀN THÀNH</span><strong>{visibleTasks.filter((task) => task.status === "done").length}</strong></article>
             </section>
           )}
 
@@ -212,7 +270,8 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                 <label>Hạn dự kiến<input name="due_date" type="date" defaultValue={project.due_date ?? ""} /></label>
                 <label className={styles.fullWidth}>Mô tả<textarea name="description" rows={2} maxLength={2000} defaultValue={project.description ?? ""} /></label>
                 <label>Trạng thái<select name="status" defaultValue={project.status}>
-                  <option value="active">{project.status === "archived" ? "Mở lại Project" : "Đang thực hiện"}</option><option value="completed">Hoàn thành</option>
+                  <option value="active">{project.status !== "active" ? "Mở lại Project" : "Đang thực hiện"}</option>
+                  {project.status !== "archived" && <option value="completed">Hoàn thành</option>}
                   {isOwner && <option value="archived">Lưu trữ</option>}
                 </select></label>
                 {isOwner && project.status !== "archived" && <label className={styles.confirmLabel}><input type="checkbox" name="confirm_archive_project" value="yes" /> Xác nhận lưu trữ nếu chọn trạng thái “Lưu trữ”.</label>}
@@ -221,6 +280,22 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
             </details>
           )}
 
+          {canRestoreProject && (
+            <details className={styles.projectSettings}>
+              <summary>Thiết lập Project <span aria-hidden="true">⌄</span></summary>
+              <form action={updateWorkspaceProjectAction} className={styles.settingsForm}>
+                <input type="hidden" name="expected_user_id" value={user.id} />
+                <input type="hidden" name="workspace_id" value={workspaceId} />
+                <input type="hidden" name="project_id" value={projectId} />
+                <input type="hidden" name="name" value={project.name} />
+                <input type="hidden" name="description" value={project.description ?? ""} />
+                <input type="hidden" name="due_date" value={project.due_date ?? ""} />
+                <p className={styles.lockNotice}>Project đang lưu trữ. Chỉ Owner có thể mở lại để tiếp tục quản lý công việc.</p>
+                <label>Trạng thái<select name="status" defaultValue="active"><option value="active">Mở lại Project</option></select></label>
+                <div className={styles.formActions}><button className={styles.primaryButton} type="submit">Lưu thiết lập</button></div>
+              </form>
+            </details>
+          )}
           {canEditTasks && (
             <details className={styles.createTask}>
               <summary><span>Thêm công việc</span><span aria-hidden="true">＋</span></summary>
@@ -229,9 +304,14 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                 <input type="hidden" name="workspace_id" value={workspaceId} />
                 <input type="hidden" name="project_id" value={projectId} />
                 <label className={styles.fullWidth}>Tên công việc<input name="title" required maxLength={160} placeholder="Ví dụ: Hoàn thiện trang đăng ký" /></label>
-                <label>Ưu tiên<select name="priority" defaultValue="normal"><option value="low">Thấp</option><option value="normal">Bình thường</option><option value="high">Cao</option><option value="urgent">Khẩn cấp</option></select></label>
-                <label>Người phụ trách<select name="assignee_user_id" defaultValue=""><option value="">Chưa phân công</option>{members.map((member) => <option key={member.user_id} value={member.user_id}>{member.display_name || member.user_id.slice(0, 8)} · {member.role === "owner" ? "Owner" : "Member"}</option>)}</select></label>
-                <label>Hạn hoàn thành<input name="due_date" type="date" /></label>
+                {isOwner ? <>
+                  <label>Ưu tiên<select name="priority" defaultValue="normal"><option value="low">Thấp</option><option value="normal">Bình thường</option><option value="high">Cao</option><option value="urgent">Khẩn cấp</option></select></label>
+                  <label>Người phụ trách<select name="assignee_user_id" defaultValue=""><option value="">Chưa phân công</option>{members.map((member) => <option key={member.user_id} value={member.user_id}>{member.display_name || member.user_id.slice(0, 8)} · {member.role === "owner" ? "Owner" : "Member"}</option>)}</select></label>
+                  <label>Hạn hoàn thành<input name="due_date" type="date" /></label>
+                </> : <>
+                  <input type="hidden" name="assignee_user_id" value={user.id} />
+                  <p className={`${styles.fullWidth} ${styles.memberCreateHint}`}>Công việc mới sẽ được gán cho bạn với mức ưu tiên Bình thường. Owner sẽ điều phối người phụ trách, ưu tiên và hạn hoàn thành.</p>
+                </>}
                 <label className={styles.fullWidth}>Mô tả<textarea name="description" rows={2} maxLength={4000} placeholder="Thông tin cần thiết để hoàn thành công việc..." /></label>
                 <div className={styles.formActions}><button className={styles.primaryButton} type="submit">Tạo Task <span aria-hidden="true">↗</span></button></div>
               </form>
@@ -241,19 +321,51 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
           {!taskResult.error && (
             <>
           <div className={styles.boardHeading}>
-            <div><span className={styles.eyebrow}>KANBAN</span><h2>{showingArchived ? "Công việc lưu trữ" : "Bảng công việc"}</h2></div>
+            <div><span className={styles.eyebrow}>BẢNG CÔNG VIỆC</span><h2>{showingArchived ? "Công việc lưu trữ" : "Tiến độ Project"}</h2></div>
             <div className={styles.boardTools}>
-              <span>{tasks.length} công việc đang hiển thị</span>
+              <span>{visibleTasks.length} công việc đang hiển thị</span>
+              {isOwner && project.status === "active" && openTaskCount === 0 && !showingArchived && (
+                <form action={updateWorkspaceProjectAction}>
+                  <input type="hidden" name="expected_user_id" value={user.id} />
+                  <input type="hidden" name="workspace_id" value={workspaceId} />
+                  <input type="hidden" name="project_id" value={projectId} />
+                  <input type="hidden" name="name" value={project.name} />
+                  <input type="hidden" name="description" value={project.description ?? ""} />
+                  <input type="hidden" name="due_date" value={project.due_date ?? ""} />
+                  <input type="hidden" name="status" value="completed" />
+                  <button className={styles.projectCompleteButton} type="submit">✓ Hoàn thành Project</button>
+                </form>
+              )}
+              {isOwner && project.status === "active" && openTaskCount > 0 && !showingArchived && (
+                <small className={styles.projectLifecycleHint}>Còn {openTaskCount} công việc chưa hoàn thành</small>
+              )}
+              {isOwner && project.status !== "active" && !showingArchived && (
+                <form action={updateWorkspaceProjectAction}>
+                  <input type="hidden" name="expected_user_id" value={user.id} />
+                  <input type="hidden" name="workspace_id" value={workspaceId} />
+                  <input type="hidden" name="project_id" value={projectId} />
+                  <input type="hidden" name="name" value={project.name} />
+                  <input type="hidden" name="description" value={project.description ?? ""} />
+                  <input type="hidden" name="due_date" value={project.due_date ?? ""} />
+                  <input type="hidden" name="status" value="active" />
+                  <button className={styles.projectReopenButton} type="submit">↶ Mở lại Project</button>
+                </form>
+              )}
               <Link className={styles.secondaryButton} href={showingArchived ? `/workspaces/${workspaceId}/projects/${projectId}` : `?archived=1`}>
                 {showingArchived ? "Quay lại bảng chính" : "Xem công việc lưu trữ"}
               </Link>
             </div>
           </div>
+          {!showingArchived && <nav className={styles.viewFilters} aria-label="Lọc công việc">
+            <Link className={currentView === "all" ? styles.filterActive : styles.filterButton} href={boardPath}>Tất cả</Link>
+            {role !== "viewer" && <Link className={currentView === "mine" ? styles.filterActive : styles.filterButton} href={`${boardPath}?view=mine`}>Việc của tôi</Link>}
+            {isOwner && <Link className={currentView === "unassigned" ? styles.filterActive : styles.filterButton} href={`${boardPath}?view=unassigned`}>Chưa phân công</Link>}
+          </nav>}
           <section className={styles.board} aria-label="Bảng Kanban công việc">
             {columns.map((column) => {
-              const columnTasks = tasks.filter((task) => task.status === column.id && (showingArchived ? task.archived_at !== null : task.archived_at === null));
+              const columnTasks = visibleTasks.filter((task) => task.status === column.id && (showingArchived ? task.archived_at !== null : task.archived_at === null));
               return (
-                <section className={styles.column} key={column.id} aria-labelledby={`column-${column.id}`}>
+                <section className={`${styles.column} ${column.id === "done" && !showingArchived ? styles.columnDone : ""}`} key={column.id} aria-labelledby={`column-${column.id}`}>
                   <header className={styles.columnHeader}>
                     <div><h3 id={`column-${column.id}`}>{column.title}</h3><p>{column.hint}</p></div>
                     <span>{columnTasks.length}</span>
@@ -261,18 +373,31 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                   <div className={styles.taskList}>
                     {columnTasks.length === 0 && <p className={styles.columnEmpty}>Chưa có công việc</p>}
                     {columnTasks.map((task) => (
-                      <article className={styles.taskCard} key={task.task_id}>
+                      <article className={`${styles.taskCard} ${task.status === "done" && !showingArchived ? styles.taskCardDone : ""}`} key={task.task_id}>
                         <div className={styles.taskTopline}>
                           <span className={`${styles.priority} ${styles[task.priority]}`}>{priorityLabel(task.priority)}</span>
-                          {task.due_date && <time dateTime={task.due_date}>{dateLabel(task.due_date)}</time>}
+                          {task.due_date && <time dateTime={task.due_date}>Hạn {dateLabel(task.due_date)}</time>}
+                          {task.status === "done" && !showingArchived && <span className={styles.completedMark}>✓ Đã xong</span>}
                         </div>
                         <h4>{task.title}</h4>
                         {task.description && <p className={styles.taskDescription}>{task.description}</p>}
+                        {task.status === "done" && task.completed_at && !showingArchived && <small className={styles.completedAt}>Hoàn tất {completedAtLabel(task.completed_at)}</small>}
                         <div className={styles.taskMeta}>
                           <span className={styles.assigneeAvatar} aria-hidden="true">{(task.assignee_display_name || "?").slice(0, 1).toUpperCase()}</span>
                           <span>{task.assignee_display_name || "Chưa phân công"}</span>
                         </div>
-                        {canEditTasks && !showingArchived && (
+                        {isOwner && canEditTasks && !showingArchived && (
+                          <div className={styles.ownerTaskControls}>
+                          <form action={updateWorkspaceTaskProgressAction} className={styles.quickCompleteForm}>
+                            <input type="hidden" name="expected_user_id" value={user.id} />
+                            <input type="hidden" name="workspace_id" value={workspaceId} />
+                            <input type="hidden" name="project_id" value={projectId} />
+                            <input type="hidden" name="task_id" value={task.task_id} />
+                            <input type="hidden" name="status" value={task.status === "done" ? "in_progress" : "done"} />
+                            <button type="submit" className={task.status === "done" ? styles.reopenTaskButton : styles.completeTaskButton}>
+                              {task.status === "done" ? "↶ Mở lại công việc" : "✓ Đánh dấu hoàn thành"}
+                            </button>
+                          </form>
                           <details className={styles.taskEditor}>
                             <summary>Chỉnh sửa</summary>
                             <form action={updateWorkspaceTaskAction} className={styles.editForm}>
@@ -297,8 +422,21 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
                               <button type="submit" className={styles.dangerButton}>Lưu trữ Task</button>
                             </form>
                           </details>
+                          </div>
                         )}
-                        {canEditTasks && showingArchived && task.archived_at && (
+                        {role === "member" && canEditTasks && !showingArchived && task.assignee_user_id === user.id && (
+                          <form action={updateWorkspaceTaskProgressAction} className={styles.progressForm}>
+                            <input type="hidden" name="expected_user_id" value={user.id} />
+                            <input type="hidden" name="workspace_id" value={workspaceId} />
+                            <input type="hidden" name="project_id" value={projectId} />
+                            <input type="hidden" name="task_id" value={task.task_id} />
+                            <label>Tiến độ của bạn<select name="status" defaultValue={task.status}>
+                              {columns.map((option) => <option key={option.id} value={option.id}>{option.title}</option>)}
+                            </select></label>
+                            <button type="submit" className={styles.primaryButton}>Cập nhật tiến độ</button>
+                          </form>
+                        )}
+                        {isOwner && canEditTasks && showingArchived && task.archived_at && (
                           <form action={restoreWorkspaceTaskAction} className={styles.archiveForm}>
                             <input type="hidden" name="expected_user_id" value={user.id} />
                             <input type="hidden" name="workspace_id" value={workspaceId} />
@@ -315,7 +453,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
               );
             })}
           </section>
-          <footer className={styles.footerNote}>Task lưu trữ không bị xóa vật lý và có thể được khôi phục. Assignee chỉ có thể là Owner hoặc Member đang thuộc Workspace; khi bị gỡ hoặc chuyển thành Viewer, task tự bỏ phân công.</footer>
+          <footer className={styles.footerNote}>Phân biệt hai trạng thái: <strong>Hoàn thành</strong> nghĩa là công việc đã xong và vẫn nằm ở cột Hoàn thành; <strong>Lưu trữ</strong> là đưa công việc ra khỏi bảng chính, không xóa dữ liệu và chỉ Owner được khôi phục. Member chỉ cập nhật tiến độ công việc được giao cho mình.</footer>
             </>
           )}
         </div>

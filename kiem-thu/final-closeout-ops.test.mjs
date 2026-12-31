@@ -29,13 +29,15 @@ test("Hosted migration filename, source test and closeout documentation are alig
   const security = await read("docs/SECURITY.md");
   const quality = await read("docs/QUALITY-AND-ACCEPTANCE.md");
   const aggregator = await read("kiem-thu/chay-toan-bo.test.mjs");
-  const pendingWorkspaceTasksMigration = "20261230100000_workspace_projects_tasks.sql";
+  const deployedWorkspaceTasksMigration = "20261230100000_workspace_projects_tasks.sql";
+  const pendingRoleBoundaryMigration = "20261231120000_projects_tasks_role_boundaries.sql";
   const pendingDeletionClaimMigration = migrationFiles.find((name) => /^\d{14}_fix_account_deletion_claim_output_column_ambiguity\.sql$/.test(name));
   const hostedAlignedMigrationFiles = migrationFiles.filter((name) =>
-    name !== pendingWorkspaceTasksMigration && !/^\d{14}_fix_account_deletion_claim_output_column_ambiguity\.sql$/.test(name)
+    name !== pendingRoleBoundaryMigration && !/^\d{14}_fix_account_deletion_claim_output_column_ambiguity\.sql$/.test(name)
   );
-  assert.equal(hostedAlignedMigrationFiles.length, 14, "Expected the 14 source migrations aligned with the verified Hosted checkpoint.");
-  assert.ok(migrationFiles.includes(pendingWorkspaceTasksMigration), "Expected Projects & Tasks migration to exist locally as pending source.");
+  assert.equal(hostedAlignedMigrationFiles.length, 15, "Expected the 15 source migrations aligned with the verified Hosted checkpoint.");
+  assert.ok(migrationFiles.includes(deployedWorkspaceTasksMigration), "Expected the initial Projects & Tasks migration to be present and Hosted-aligned.");
+  assert.ok(migrationFiles.includes(pendingRoleBoundaryMigration), "Expected the role-boundary follow-up migration to remain pending locally.");
   assert.ok(pendingDeletionClaimMigration, "Expected the local Account Deletion ambiguity fix migration to exist as pending source.");
   const featureDocs = await read("docs/WORKSPACE-TASKS-PROJECTS.md");
   assert.match(featureDocs, /20261230100000_workspace_projects_tasks\.sql/);
@@ -49,18 +51,18 @@ test("Hosted migration filename, source test and closeout documentation are alig
   assert.doesNotMatch(accountTest, /20261227161500_account_deletion_atomic_claim\.sql/);
   assert.match(entrypointTest, /20261228064651_account_deletion_atomic_claim\.sql/);
   assert.doesNotMatch(entrypointTest, /20261227161500_account_deletion_atomic_claim\.sql/);
-  assert.ok(releaseAcceptanceTest.includes("assert.match(db, /14\\/14 source migrations khớp Hosted history/);"));
-  assert.ok(releaseAcceptanceTest.includes("assert.match(security, /14\\/14/);"));
-  assert.ok(releaseAcceptanceTest.includes("assert.match(security, /40 public SECURITY DEFINER functions/);"));
-  const newDbAnchor = String.raw`assert.match(db, /14\/14 source migrations khớp Hosted history/);`;
-  const newSecurityCountAnchor = String.raw`assert.match(security, /40\/40/);`;
+  assert.ok(releaseAcceptanceTest.includes("assert.match(db, /15\\/15 source migrations khớp Hosted history/);"));
+  assert.ok(releaseAcceptanceTest.includes("assert.match(security, /15\\/15/);"));
+  assert.ok(releaseAcceptanceTest.includes("assert.match(security, /48 public SECURITY DEFINER functions/);"));
+  const newDbAnchor = String.raw`assert.match(db, /15\/15 source migrations khớp Hosted history/);`;
+  const newSecurityCountAnchor = String.raw`assert.match(security, /48\/48/);`;
   assert.equal(releaseAcceptanceTest.split(newDbAnchor).length - 1, 2);
   assert.equal(releaseAcceptanceTest.split(newSecurityCountAnchor).length - 1, 2);
-  assert.ok(releaseAcceptanceTest.includes("assert.match(security, /40\\/40/);"));
-  assert.match(db, /14\/14 source migrations khớp Hosted history/);
+  assert.ok(releaseAcceptanceTest.includes("assert.match(security, /48\\/48/);"));
+  assert.match(db, /15\/15 source migrations khớp Hosted history/);
   assert.match(db, /20261228064651[\s\S]*account_deletion_atomic_claim/);
-  assert.match(security, /40 public SECURITY DEFINER functions/);
-  assert.match(security, /40\/40 pinned empty search_path/);
+  assert.match(security, /48 public SECURITY DEFINER functions/);
+  assert.match(security, /48\/48 pinned empty search_path/);
   assert.match(quality, /Final closeout — verified 28\/12\/2026/);
   assert.match(quality, /exclude managed Auth users\/sessions\/MFA and Storage metadata\/object binaries/);
   assert.equal((aggregator.match(/import "\.\/final-closeout-ops\.test\.mjs";/g) ?? []).length, 1);

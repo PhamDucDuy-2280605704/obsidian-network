@@ -175,6 +175,7 @@ test("Workspace Projects & Tasks Server Actions are inventoried as User-guarded"
     "updateWorkspaceProjectAction",
     "createWorkspaceTaskAction",
     "updateWorkspaceTaskAction",
+    "updateWorkspaceTaskProgressAction",
     "archiveWorkspaceTaskAction",
     "restoreWorkspaceTaskAction",
   ]);
@@ -182,15 +183,27 @@ test("Workspace Projects & Tasks Server Actions are inventoried as User-guarded"
   assert.match(source, /supabase\.auth\.getUser\(\)/);
   assert.match(source, /expected_user_id/);
   assert.match(source, /current_user_is_platform_admin/);
+  assert.match(source, /async function requireWorkspaceOwner\s*\(/);
+  const ownerOnlyActions = new Set([
+    "createWorkspaceProjectAction",
+    "updateWorkspaceProjectAction",
+    "updateWorkspaceTaskAction",
+    "archiveWorkspaceTaskAction",
+    "restoreWorkspaceTaskAction",
+  ]);
   for (const action of actions) {
     assert.equal(classifyServerAction("src/app/actions/workspace-tasks.ts", action.name, action.body), "user-guarded", action.name);
-    assert.match(action.body, /requireWorkspaceWriter\s*\(/, action.name);
+    if (ownerOnlyActions.has(action.name)) {
+      assert.match(action.body, /requireWorkspaceOwner\s*\(/, `${action.name} must require Workspace Owner`);
+    } else {
+      assert.match(action.body, /requireWorkspaceWriter\s*\(/, `${action.name} must require an eligible Workspace member`);
+    }
   }
 });
 
 test("source audit report inventories Server Actions and Route Handlers without promoting unknowns to PASS", async () => {
   const report = await buildSecurityEntrypointReport(root);
-  assert.equal(report.summary.serverActions, 39);
+  assert.equal(report.summary.serverActions, 40);
   assert.equal(report.summary.routeHandlers, 9);
   assert.equal(report.summary.reviewNeeded, 0);
   assert.match(report.markdown, /not a runtime penetration test/i);

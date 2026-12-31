@@ -16,13 +16,13 @@ Module Projects & Tasks mở rộng bên trong từng Workspace hiện hữu. M�
 
 ## Phân quyền
 
-| Workspace role | Đọc Project/Task | Tạo/cập nhật Project | Tạo/cập nhật Task | Lưu trữ/mở lại Project |
-|---|---|---|---|---|
-| Owner | Có | Có | Có | Có |
-| Member | Có | Có | Có | Không |
-| Viewer | Có | Không | Không | Không |
+| Workspace role | Quản lý Project | Tạo công việc | Chỉnh chi tiết / phân công | Cập nhật tiến độ | Lưu trữ / khôi phục |
+|---|---|---|---|---|---|
+| Owner | Tạo, sửa tên/mô tả/hạn, hoàn thành, mở lại và lưu trữ Project | Tạo cho bất kỳ Owner/Member | Sửa mọi trường, giao lại người, đặt ưu tiên và hạn | Mọi công việc | Có, với Task và Project |
+| Member | Không sửa thiết lập Project | Tạo công việc tự giao cho mình, ưu tiên mặc định và chưa đặt hạn | Không sửa nội dung, ưu tiên, người phụ trách hoặc hạn | Chỉ công việc đang được giao cho chính mình | Không |
+| Viewer | Chỉ xem | Không | Không | Không | Không |
 
-Chỉ Owner và Member đang thuộc đúng Workspace có thể được gán Task. Chuyển thành viên thành Viewer tự gỡ các assignee của người đó trên cả Task đang mở và Task đã lưu trữ; gỡ thành viên khỏi Workspace cũng tự gỡ assignee nhờ FK `ON DELETE SET NULL` chỉ trên cột assignee.
+**Quy ước trách nhiệm:** Owner là người điều phối Project; Member là người thực hiện. Member có thể tự tạo việc và tự cập nhật trạng thái việc được giao, nhưng không thể đổi người phụ trách hoặc thông số điều phối. Viewer chỉ theo dõi. Chuyển thành viên thành Viewer tự gỡ các assignee của người đó trên cả Task đang mở và Task đã lưu trữ; gỡ thành viên khỏi Workspace cũng tự gỡ assignee nhờ FK `ON DELETE SET NULL` chỉ trên cột assignee.
 
 Mọi RPC kiểm tra `auth.uid()`, membership và trạng thái Workspace/Project ở PostgreSQL. Server Actions kiểm tra User session và `expected_user_id`, sau đó chỉ gọi RPC có tên cố định. Không dùng service-role key cho luồng người dùng. RLS cho phép `authenticated` đọc Project/Task theo membership; direct INSERT/UPDATE/DELETE bị thu hồi và mọi ghi dữ liệu đi qua RPC.
 
@@ -32,7 +32,9 @@ Mọi RPC kiểm tra `auth.uid()`, membership và trạng thái Workspace/Projec
 - Task lưu cả `workspace_id` và `project_id`; composite foreign key buộc Project tham chiếu phải thuộc cùng Workspace.
 - Assignment có composite FK tới membership cùng Workspace.
 - Workspace archived hoặc Project archived/completed sẽ khóa cập nhật Task; Project completed có thể được Owner/Member đưa về active, Project archived chỉ Owner mở lại.
-- Task archive là soft archive; task có thể được khôi phục khi Workspace và Project vẫn active.
+- Task `done` là **Hoàn thành**: vẫn hiển thị ở cột Hoàn thành, giữ `completed_at` và được tính vào tiến độ Project. Đưa về trạng thái khác sẽ xóa `completed_at`.
+- Task archive là **Lưu trữ**: tách khỏi bảng chính, không bị xóa vật lý, chỉ Owner được khôi phục khi Workspace và Project vẫn active; phân công được giữ lại trừ khi thành viên bị hạ thành Viewer hoặc rời Workspace.
+- Project chỉ được đánh dấu completed khi mọi Task chưa lưu trữ đều ở trạng thái `done`; Project completed khóa ghi Task cho đến khi Owner mở lại.
 - Không có thao tác physical DELETE cho Project hoặc Task.
 
 ## Route
@@ -43,7 +45,7 @@ Mọi RPC kiểm tra `auth.uid()`, membership và trạng thái Workspace/Projec
 
 ## Migration và kiểm thử
 
-Migration additive: `supabase/migrations/20261230100000_workspace_projects_tasks.sql`. Không sửa migration cũ và không tự chạy migration trên Supabase Hosted.
+Migration nền `supabase/migrations/20261230100000_workspace_projects_tasks.sql` đã được áp dụng Hosted. Follow-up `supabase/migrations/20261231120000_projects_tasks_role_boundaries.sql` đang pending và chưa áp dụng; đây là điều kiện bắt buộc trước khi đưa giao diện Owner/Member mới lên Production. Không sửa migration cũ và không tự chạy migration trên Supabase Hosted.
 
 Kiểm thử:
 

@@ -39,18 +39,20 @@ Rate limiting, retention/anonymization, backup erasure và legal hold cần quy�
 
 ## Projects & Tasks implementation boundary
 
-`workspace_projects` và `workspace_tasks` được thêm bằng migration source `20261230100000_workspace_projects_tasks.sql`. Cho đến khi migration được review và apply riêng, chúng chưa phải schema production. Khi được triển khai, hai bảng bật RLS; `authenticated` chỉ có SELECT theo Workspace membership, direct DML bị thu hồi; mọi write qua RPC `SECURITY DEFINER` với `search_path = ''` và grant EXECUTE tường minh. Không dùng `service_role` trong User Portal actions.
+`workspace_projects` và `workspace_tasks` được tạo bởi migration `20261230100000_workspace_projects_tasks.sql`, hiện đã áp dụng trên Hosted. Cả hai bảng bật RLS; `authenticated` chỉ có SELECT theo Workspace membership, direct DML bị thu hồi; mọi write qua RPC `SECURITY DEFINER` với `search_path = ''` và grant EXECUTE tường minh. Follow-up `20261231120000_projects_tasks_role_boundaries.sql` vẫn pending: cho đến khi migration này được duyệt và áp dụng, không coi quyền Owner-only/Member-progress-only trong source local là quyền đã có trên Hosted. Không dùng `service_role` trong User Portal actions.
 
-## Supabase Hosted — read-only recheck 30/12/2026
+## Supabase Hosted — verified follow-up 31/12/2026
 
 Project `bgmyndhwlkglqrvfunsx`, PostgreSQL 17.12, region `ap-southeast-2`, status `ACTIVE_HEALTHY`.
 
-- Hosted migration history currently contains 14 versions through `20261228064651_account_deletion_atomic_claim`; source tree contains 16 migrations. The `20261230002850` Account Deletion claim fix and `20261230100000` Projects & Tasks migrations remain pending review and have not been applied.
-- Read-only catalog checks found no `workspace_projects` or `workspace_tasks` tables and no `list_workspace_projects` RPC on Hosted. The Projects & Tasks pages now show a deployment-gated status instead of presenting working controls when that RPC/schema is absent.
-- Hosted `claim_account_deletion_request(text)` and `retry_account_deletion_claim(text)` still have the pre-fix function definitions. Do not perform Account Deletion acceptance on Hosted until the first pending migration is separately reviewed and applied.
-- Current critical Advisor findings: none. Warning findings include Leaked Password Protection disabled and 31 authenticated-callable `SECURITY DEFINER` functions. These RPCs are individually authorization-guarded and covered by source/pgTAP tests; do not bulk-revoke their EXECUTE grants based solely on this aggregate warning.
+- Hosted migration history contains **15 versions** through `20261230100000_workspace_projects_tasks`; **15/15 source migrations khớp Hosted history**; source tree contains **17 migrations**. The `20261230002850` Account Deletion claim fix and `20261231120000` Projects & Tasks role-boundary migration remain pending review and have not been applied.
+- The base Project/Task schema now exists on Hosted: `workspace_projects`, `workspace_tasks`, `list_workspace_projects` and the base Project/Task RPCs are present. Both new tables have RLS enabled; authenticated clients have SELECT only and no direct table DML.
+- The follow-up role-boundary migration is not applied. The stricter local Owner/Member controls and `update_workspace_task_progress` RPC are not yet the Hosted authorization contract; do not deploy the v5 UI before the migration is reviewed and applied.
+- The Hosted base Project/Task migration added eight SECURITY DEFINER RPCs. The current catalog aggregate is **48 public SECURITY DEFINER functions**, with **48/48 pinned empty search_path**; **39** are executable by `authenticated`, **0** by `anon`, and **8** by `service_role`. These counts describe grants/search-path, not proof of authorization semantics; keep negative tests per role.
+- Hosted `claim_account_deletion_request(text)` and `retry_account_deletion_claim(text)` still have the pre-fix function definitions. Do not perform Account Deletion acceptance on Hosted until the `20261230002850` migration is separately reviewed and applied.
+- Current critical Advisor findings: none. Warning findings include Leaked Password Protection disabled and the authenticated-callable SECURITY DEFINER aggregate; do not bulk-revoke EXECUTE based solely on that warning.
 - The app's server-side client prefers the modern `SUPABASE_SECRET_KEY` (`sb_secret_...`) and retains a strictly validated, unexpired legacy `service_role` JWT fallback. Never put either key in `NEXT_PUBLIC_*`, client code, source control, ZIPs or logs.
-- This recheck was read-only. No Hosted schema, data, grants, RLS, Auth settings or credentials were changed.
+- This documentation follow-up did not apply the two pending migrations or modify Hosted data/settings.
 
 The detailed local-to-Hosted setup and pending deployment boundary are recorded in `docs/HOSTED-RECOVERY-2026-12-30.md`.
 

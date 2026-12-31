@@ -60,7 +60,7 @@ test("Product scope contains the six approved modules and explicitly excludes ou
   assert.match(scope, /Không triển khai chat\/DM/);
 });
 
-test("ERD documents exactly the currently verified sixteen public tables", async () => {
+test("ERD documents exactly the currently verified eighteen public tables", async () => {
   const erd = await read("docs/ERD.md");
   for (const table of [
     "profiles",
@@ -76,6 +76,8 @@ test("ERD documents exactly the currently verified sixteen public tables", async
     "workspace_members",
     "workspace_invitations",
     "workspace_audit_logs",
+    "workspace_projects",
+    "workspace_tasks",
     "workspace_notification_events",
     "notifications",
     "notification_preferences",
@@ -94,9 +96,9 @@ test("Development standard prohibits unapproved Hosted mutations and destructive
 
 test("Database documentation matches the verified Hosted migration history and keeps Local SQL tests opt-in", async () => {
   const db = await read("docs/DATABASE-MIGRATIONS.md");
-  assert.match(db, /14\/14 source migrations khớp Hosted history/);
+  assert.match(db, /15\/15 source migrations khớp Hosted history/);
   assert.match(db, /\|\s*`20261227063319`\s*\|\s*`system_notification_read_markers_server_managed`\s*\|/);
-  assert.match(db, /Không có migration đang chờ apply/);
+  assert.match(db, /Hai migration source đang chờ review\/approval/);
   assert.doesNotMatch(db, /12\/13 source migrations|PENDING \/ NOT APPLIED/);
   assert.match(db, /`supabase\/migrations\/` là migration source duy nhất/);
   assert.match(db, /Không chạy trên Supabase Hosted/);
@@ -108,7 +110,7 @@ test("Database documentation matches the verified Hosted migration history and k
 
 test("Security document records least-privilege findings without recommending bulk revoke", async () => {
   const security = await read("docs/SECURITY.md");
-  assert.match(security, /40\/40/);
+  assert.match(security, /48\/48/);
   assert.match(security, /EXECUTE cho `anon`[\s\S]*?0/);
   assert.match(security, /Không bulk-revoke/);
   assert.match(security, /Không có DDL, DML/);
@@ -123,9 +125,9 @@ test("Historical patch and checkpoint files are not the future project instructi
 
 test("Security document records current Hosted grants and read-marker isolation", async () => {
   const security = await read("docs/SECURITY.md");
-  assert.match(security, /14\/14/);
-  assert.match(security, /40 public SECURITY DEFINER functions/);
-  assert.match(security, /40\/40/);
+  assert.match(security, /15\/15/);
+  assert.match(security, /48 public SECURITY DEFINER functions/);
+  assert.match(security, /48\/48/);
   assert.match(security, /EXECUTE cho `anon`[\s\S]*?0/);
   assert.match(security, /authenticated chỉ có SELECT/);
   assert.match(security, /6 RLS-enabled tables without policies/);
@@ -135,5 +137,5 @@ test("Security document records current Hosted grants and read-marker isolation"
   const notificationDocs = await read("docs/NOTIFICATIONS.md");
   assert.match(notificationDocs, /20261227063319_system_notification_read_markers_server_managed/);
   const db = await read("docs/DATABASE-MIGRATIONS.md");
-  assert.match(db, /14\/14 source migrations khớp Hosted history/);
+  assert.match(db, /15\/15 source migrations khớp Hosted history/);
 });

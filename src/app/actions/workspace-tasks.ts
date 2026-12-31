@@ -14,6 +14,7 @@ type WorkspaceContext = {
   userId: string;
   workspaceId: string;
   projectPath: string;
+  role: "owner" | "member";
 };
 
 function textField(formData: FormData, key: string): string {
@@ -71,7 +72,13 @@ async function requireWorkspaceWriter(formData: FormData): Promise<WorkspaceCont
   }
   if (workspace.status !== "active") redirect(`${projectPath}?status=workspace-archived`);
 
-  return { supabase, userId: user.id, workspaceId, projectPath };
+  return { supabase, userId: user.id, workspaceId, projectPath, role: membership.role as "owner" | "member" };
+}
+
+async function requireWorkspaceOwner(formData: FormData): Promise<WorkspaceContext> {
+  const context = await requireWorkspaceWriter(formData);
+  if (context.role !== "owner") redirect(`${context.projectPath}?status=owner-only`);
+  return context;
 }
 
 function refreshWorkspaceTaskPaths(workspaceId: string, projectId?: string) {
@@ -82,7 +89,7 @@ function refreshWorkspaceTaskPaths(workspaceId: string, projectId?: string) {
 }
 
 export async function createWorkspaceProjectAction(formData: FormData) {
-  const context = await requireWorkspaceWriter(formData);
+  const context = await requireWorkspaceOwner(formData);
   const name = textField(formData, "name");
   const description = textField(formData, "description") || null;
   const dueDate = optionalDate(formData, "due_date");
@@ -105,7 +112,7 @@ export async function createWorkspaceProjectAction(formData: FormData) {
 }
 
 export async function updateWorkspaceProjectAction(formData: FormData) {
-  const context = await requireWorkspaceWriter(formData);
+  const context = await requireWorkspaceOwner(formData);
   const projectId = idField(formData, "project_id");
   const name = textField(formData, "name");
   const description = textField(formData, "description") || null;
@@ -128,7 +135,10 @@ export async function updateWorkspaceProjectAction(formData: FormData) {
     p_due_date: dueDate,
     p_status: status,
   });
-  if (error) redirect(`${detailPath}?status=update-project-error`);
+  if (error) {
+    if (error.message?.includes("Project has unfinished tasks")) redirect(`${detailPath}?status=project-open-tasks`);
+    redirect(`${detailPath}?status=update-project-error`);
+  }
 
   refreshWorkspaceTaskPaths(context.workspaceId, projectId);
   redirect(`${detailPath}?status=project-updated`);
@@ -167,7 +177,7 @@ export async function createWorkspaceTaskAction(formData: FormData) {
 }
 
 export async function updateWorkspaceTaskAction(formData: FormData) {
-  const context = await requireWorkspaceWriter(formData);
+  const context = await requireWorkspaceOwner(formData);
   const projectId = idField(formData, "project_id");
   const taskId = idField(formData, "task_id");
   const title = textField(formData, "title");
@@ -199,8 +209,29 @@ export async function updateWorkspaceTaskAction(formData: FormData) {
   redirect(`${detailPath}?status=task-updated`);
 }
 
-export async function archiveWorkspaceTaskAction(formData: FormData) {
+export async function updateWorkspaceTaskProgressAction(formData: FormData) {
   const context = await requireWorkspaceWriter(formData);
+  const projectId = idField(formData, "project_id");
+  const taskId = idField(formData, "task_id");
+  const status = textField(formData, "status");
+  if (!projectId || !taskId || !TASK_STATUSES.includes(status as typeof TASK_STATUSES[number])) {
+    redirect(`${context.projectPath}?status=invalid-task`);
+  }
+
+  const detailPath = `${context.projectPath}/${projectId}`;
+  const { error } = await context.supabase.rpc("update_workspace_task_progress", {
+    p_workspace_id: context.workspaceId,
+    p_task_id: taskId,
+    p_status: status,
+  });
+  if (error) redirect(`${detailPath}?status=update-progress-error`);
+
+  refreshWorkspaceTaskPaths(context.workspaceId, projectId);
+  redirect(`${detailPath}?status=progress-updated`);
+}
+
+export async function archiveWorkspaceTaskAction(formData: FormData) {
+  const context = await requireWorkspaceOwner(formData);
   const projectId = idField(formData, "project_id");
   const taskId = idField(formData, "task_id");
   if (!projectId || !taskId) redirect(`${context.projectPath}?status=invalid-task`);
@@ -219,7 +250,7 @@ export async function archiveWorkspaceTaskAction(formData: FormData) {
 
 
 export async function restoreWorkspaceTaskAction(formData: FormData) {
-  const context = await requireWorkspaceWriter(formData);
+  const context = await requireWorkspaceOwner(formData);
   const projectId = idField(formData, "project_id");
   const taskId = idField(formData, "task_id");
   if (!projectId || !taskId) redirect(`${context.projectPath}?status=invalid-task`);

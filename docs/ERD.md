@@ -1,24 +1,24 @@
 # ERD — OBSIDIAN NETWORK
 
-**Snapshot:** 27/12/2026. Nội dung dưới đây được đối chiếu read-only với Supabase Hosted `bgmyndhwlkglqrvfunsx` bằng truy vấn catalog chỉ đọc và danh sách bảng verbose.
+**Snapshot:** 31/12/2026. Nội dung hiện tại phản ánh Hosted catalog sau khi migration Projects & Tasks nền được áp dụng; migration role-boundary vẫn pending.
 
 ## Inventory hiện tại
 
-Schema `public` có **16 bảng** và cả 16 đều bật Row Level Security (RLS). `auth.users` thuộc schema `auth`, không nằm trong con số 16.
+Schema `public` có **18 bảng** và cả 18 đều bật Row Level Security (RLS). `auth.users` thuộc schema `auth`, không nằm trong con số 18.
 
 | Nhóm | Bảng |
 |---|---|
 | Account | `profiles`, `account_deletion_requests`, `account_deletion_confirmations` |
 | Platform Admin | `platform_admins`, `platform_admin_access_logs`, `platform_admin_action_logs`, `system_settings` |
 | System notifications | `system_notifications`, `system_notification_reads` |
-| Workspace | `workspaces`, `workspace_members`, `workspace_invitations`, `workspace_audit_logs` |
+| Workspace | `workspaces`, `workspace_members`, `workspace_invitations`, `workspace_audit_logs`, `workspace_projects`, `workspace_tasks` |
 | Workspace notifications | `workspace_notification_events`, `notifications`, `notification_preferences` |
 
 Không có bảng `admin_audit_logs` hoặc `security_events` trong schema `public` hiện tại. Audit cấp Platform Admin được lưu trong `platform_admin_action_logs`; audit theo Workspace được lưu trong `workspace_audit_logs`.
 
-## Pending local source migration — Projects & Tasks
+## Projects & Tasks — bảng nền đã triển khai; role-boundary đang chờ
 
-Migration source mới `supabase/migrations/20261230100000_workspace_projects_tasks.sql` bổ sung hai bảng `workspace_projects` và `workspace_tasks`. Đây là **source-only cho đến khi migration được review và apply riêng**; hai bảng này chưa được tính vào snapshot Hosted 16 bảng nêu trên. Không suy luận rằng production đã có hai bảng chỉ từ việc file migration tồn tại trong repository.
+Migration `20261230100000_workspace_projects_tasks.sql` đã được áp dụng trên Supabase Hosted. Hai bảng `workspace_projects` và `workspace_tasks` hiện thuộc schema `public`, bật RLS và được giới hạn đọc theo membership. Migration follow-up `20261231120000_projects_tasks_role_boundaries.sql` vẫn pending; các quy tắc Owner-only/Member-progress-only trong source local chưa được coi là quyền đang hoạt động trên Hosted cho đến khi migration này được review và apply riêng.
 
 - `workspaces` → `workspace_projects`: một Workspace có nhiều Project.
 - `workspace_projects` → `workspace_tasks`: một Project có nhiều Task; composite FK `(project_id, workspace_id)` buộc Task và Project thuộc cùng Workspace.
@@ -35,9 +35,9 @@ Migration source mới `supabase/migrations/20261230100000_workspace_projects_ta
 - `auth.users` — `workspace_members`: membership thuộc user; FK Restrict bảo vệ quan hệ đang hoạt động.
 - `workspaces` — `workspace_invitations`: nhiều invitation; FK Restrict.
 - `workspaces` — `workspace_audit_logs`: nhiều log; FK Restrict.
-- `workspaces` — `workspace_projects`: nhiều Project (pending source migration).
-- `workspace_projects` — `workspace_tasks`: nhiều Task; composite FK bảo đảm tenant đồng nhất (pending source migration).
-- `workspace_members` — `workspace_tasks`: assignee thuộc đúng membership; xóa membership làm NULL assignee (pending source migration).
+- `workspaces` — `workspace_projects`: nhiều Project (đã triển khai Hosted).
+- `workspace_projects` — `workspace_tasks`: nhiều Task; composite FK bảo đảm tenant đồng nhất (đã triển khai Hosted).
+- `workspace_members` — `workspace_tasks`: assignee thuộc đúng membership; xóa membership làm NULL assignee (đã triển khai Hosted).
 - `workspace_audit_logs` — `workspace_notification_events`: notification event tham chiếu audit event.
 - `workspace_notification_events` — `notifications`: một event có nhiều recipient delivery; xóa event cascade delivery.
 - `auth.users` — `notifications`: mỗi delivery có recipient user.
@@ -89,11 +89,11 @@ erDiagram
 - Gỡ thành viên chỉ tác động membership của đúng Workspace; không xóa Auth user, profile hoặc membership ở Workspace khác.
 - Invitation chỉ tạo qua RPC, chỉ cấp `member`/`viewer`, lưu token hash, hạn 7 ngày và accept sau khi xác minh email khớp.
 
-### Projects & Tasks — pending local source migration
+### Projects & Tasks — deployed schema, role-boundary follow-up pending
 
-- Owner/Member tạo và cập nhật Project/Task; Viewer chỉ đọc. Chỉ Owner archive hoặc mở lại Project.
-- Task chỉ được gán cho Owner/Member trong cùng Workspace; chuyển sang Viewer hoặc gỡ membership sẽ bỏ assignee.
-- Task chuyển `done` có `completed_at`; chuyển khỏi `done` xóa timestamp. Task archive/restore là soft state, không physical-delete.
+- Migration nền `20261230100000` đã triển khai các bảng, RLS, trigger và 8 RPC Project/Task trên Hosted. Base RPC hiện vẫn cho Owner/Member tạo và cập nhật Project/Task; Viewer chỉ đọc; Project archive/reopen do Owner.
+- Follow-up `20261231120000` chưa áp dụng. Khi được duyệt và áp dụng, quyền mục tiêu là Owner quản lý Project/Task; Member chỉ tự tạo Task chuẩn cho mình và cập nhật trạng thái Task được giao; Viewer chỉ đọc; archive/restore Task chỉ Owner.
+- Task chuyển `done` có `completed_at`; chuyển khỏi `done` xóa timestamp. Task archive/restore là soft state, không physical-delete. Project chỉ được hoàn thành khi tất cả Task chưa lưu trữ đã `done`.
 - Các RPC ghim `search_path = ''`, thu hồi direct table DML và chỉ cấp execute cho `authenticated`; RLS giới hạn SELECT theo membership. Negative pgTAP được đặt trong `supabase/tests/workspace_projects_tasks.test.sql`.
 
 ### Platform Admin
@@ -119,7 +119,7 @@ erDiagram
 
 ## RLS và table access snapshot
 
-- 16/16 bảng `public` có `relrowsecurity = true` (Hosted snapshot 27/12/2026; chưa bao gồm hai bảng trong pending source migration).
+- 18/18 bảng `public` có `relrowsecurity = true` (Hosted snapshot 31/12/2026; bao gồm `workspace_projects` và `workspace_tasks`).
 - 6 bảng không có policy: `account_deletion_confirmations`, `platform_admin_access_logs`, `platform_admin_action_logs`, `platform_admins`, `system_settings`, `workspace_invitations`.
 - Kiểm tra ACL read-only xác nhận sáu bảng này không có quyền SELECT/INSERT/UPDATE/DELETE trực tiếp cho `anon` hoặc `authenticated`; chúng là bảng server/RPC-managed.
 - Không thêm policy rộng để làm biến mất Advisor finding. Nếu thiết kế truy cập thay đổi, phải review threat model, grants và test trước.
@@ -129,4 +129,4 @@ erDiagram
 ERD là inventory quan hệ, không phải bản sao đầy đủ mọi column/index/constraint. Catalog có thể thay đổi sau checkpoint; trước khi viết migration phải kiểm tra lại Hosted và source. Không dùng tài liệu này làm căn cứ tự động sửa database.
 
 
-Trạng thái 16/16 tables RLS và 12/12 migrations matching được ghi nhận trong lần rà soát read-only ngày 27/12; kiểm tra mới nhất luôn ưu tiên catalog/Hosted thay vì snapshot tài liệu.
+Trạng thái 16/16 tables RLS và 12/12 migrations matching là snapshot lịch sử ngày 27/12. Snapshot Hosted follow-up 31/12 hiện có 18/18 tables RLS và 15/15 migrations source khớp history; role-boundary migration vẫn pending.

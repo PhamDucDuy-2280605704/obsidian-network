@@ -60,6 +60,7 @@ import "./bao-cao-rpc-security-audit.test.mjs";
 import "./rpc-callsite-audit.test.mjs";
 import "./security-entrypoint-audit.test.mjs";
 import "./supabase-key-environment.test.mjs";
+import "./workspace-projects-tasks-role-boundaries.test.mjs";
 import "./workspace-projects-tasks.test.mjs";
 const importedSuiteFiles = [
   "bao-ve-cong-quan-tri.test.mjs",
@@ -115,6 +116,7 @@ const importedSuiteFiles = [
   "rpc-callsite-audit.test.mjs",
   "security-entrypoint-audit.test.mjs",
   "supabase-key-environment.test.mjs",
+  "workspace-projects-tasks-role-boundaries.test.mjs",
   "workspace-projects-tasks.test.mjs",
 ];
 

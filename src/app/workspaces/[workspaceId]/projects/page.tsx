@@ -40,6 +40,7 @@ const notices: Record<string, { text: string; kind: "success" | "error" | "info"
   "invalid-project": { text: "Tên, mô tả hoặc hạn Project chưa hợp lệ.", kind: "error" },
   "access-denied": { text: "Không thể xác minh quyền truy cập Workspace.", kind: "error" },
   "read-only": { text: "Vai trò Viewer chỉ có quyền xem Projects & Tasks.", kind: "info" },
+  "owner-only": { text: "Chỉ Owner của Workspace được tạo hoặc thay đổi thiết lập Project.", kind: "info" },
   "workspace-archived": { text: "Workspace đang lưu trữ; các thao tác ghi đã bị khóa.", kind: "info" },
   "session-changed": { text: "Phiên đăng nhập đã thay đổi. Hãy tải lại trang trước khi thao tác.", kind: "error" },
   "auth-unavailable": { text: "Không thể xác minh vai trò tài khoản lúc này. Hãy thử lại sau ít phút.", kind: "error" },
@@ -115,7 +116,7 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
   const workspace = workspaceResult.data;
   const role = membershipResult.data.role as "owner" | "member" | "viewer";
   const projects = (projectsResult.data ?? []) as ProjectRow[];
-  const canWrite = !projectsResult.error && workspace.status === "active" && (role === "owner" || role === "member");
+  const canManageProjects = !projectsResult.error && workspace.status === "active" && role === "owner";
   const activeCount = projects.filter((project) => project.status === "active").length;
   const completedCount = projects.filter((project) => project.status === "completed").length;
   const totalTasks = projects.reduce((sum, project) => sum + Number(project.task_count ?? 0), 0);
@@ -162,7 +163,7 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
             <span className={styles.rolePill}>{role.toUpperCase()}</span>
           </div>
 
-          {canWrite && (
+          {canManageProjects && (
             <details className={styles.createPanel} open={projects.length === 0}>
               <summary><span>Tạo Project mới</span><span aria-hidden="true">＋</span></summary>
               <form action={createWorkspaceProjectAction} className={styles.formGrid}>
@@ -181,7 +182,7 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
               <span aria-hidden="true">◈</span>
               <h3>Workspace chưa có Project</h3>
               <p>Tạo Project đầu tiên để gom các công việc liên quan và theo dõi tiến độ.</p>
-              {!canWrite && <small>Viewer có thể xem khi Owner hoặc Member tạo Project.</small>}
+              {!canManageProjects && <small>Chỉ Owner của Workspace được tạo Project. Member tập trung vào công việc được giao.</small>}
             </section>
           ) : (
             <section className={styles.projectGrid} aria-label="Danh sách Project">
@@ -210,7 +211,7 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
               })}
             </section>
           )}
-          <footer className={styles.footerNote}>Dữ liệu chỉ hiển thị trong Workspace hiện tại. Vai trò Viewer không thể tạo hoặc sửa Projects và Tasks.</footer>
+          <footer className={styles.footerNote}>Dữ liệu chỉ hiển thị trong Workspace hiện tại. Owner quản lý Project; Member phối hợp thực hiện công việc; Viewer chỉ xem.</footer>
         </div>
       </main>
     </>

@@ -1,24 +1,24 @@
 # Database migrations — OBSIDIAN NETWORK
 
-**Checkpoint read-only:** 30/12/2026  
+**Checkpoint read-only:** 31/12/2026  
 **Supabase project:** `bgmyndhwlkglqrvfunsx` · **Region:** `ap-southeast-2` · **PostgreSQL:** `17.12.0.002` · **Status:** `ACTIVE_HEALTHY`
 
-## 1. Trạng thái hiện tại — read-only recheck 30/12/2026
+## 1. Trạng thái hiện tại — verified follow-up 31/12/2026
 
 Đối chiếu source hiện có trong archive với Supabase Hosted migration history:
 
-- `supabase/migrations/` có **16 migration source**.
-- Tại checkpoint ngày 28/12/2026, 14/14 source migrations khớp Hosted history; Không có migration đang chờ apply ở thời điểm đó. Hai source mới được bổ sung ngày 30/12 và hiện đang chờ review/approval.
-- Supabase Hosted đã áp dụng **14 migration**, đến `20261228064651_account_deletion_atomic_claim`.
+- `supabase/migrations/` có **17 migration source**: 15 version đã khớp Hosted và 2 migration follow-up còn pending.
+- Sau khi migration Projects & Tasks nền được áp dụng riêng theo phê duyệt, **15/15 source migrations khớp Hosted history**. Hai migration mới hơn vẫn đang chờ review/approval và chưa áp dụng.
+- Supabase Hosted đã áp dụng **15 migration**, đến `20261230100000_workspace_projects_tasks`.
 - Hai migration source đang chờ review/approval, **chưa áp dụng trên Hosted**:
   - `20261230002850_fix_account_deletion_claim_output_column_ambiguity` — sửa ambiguity trong output-column của Account Deletion claim/retry RPC.
-  - `20261230100000_workspace_projects_tasks` — bổ sung bảng Project/Task, RLS, trigger và RPC.
-- Truy vấn read-only xác nhận `public.workspace_projects`, `public.workspace_tasks`, `list_workspace_projects` và các RPC Project/Task tương ứng **chưa tồn tại trên Hosted**.
+  - `20261231120000_projects_tasks_role_boundaries` — siết quyền Owner/Member, thêm progress-only RPC cho Member và điều kiện hoàn thành Project.
+- `public.workspace_projects`, `public.workspace_tasks` và các RPC nền Project/Task đã tồn tại trên Hosted; cả hai bảng bật RLS. Migration role-boundary mới chưa được áp dụng, do đó quy tắc Owner-only/Member-progress-only trong source local chưa có hiệu lực trên Hosted.
 - Truy vấn read-only xác nhận Hosted `claim_account_deletion_request(text)` và `retry_account_deletion_claim(text)` vẫn ở bản trước migration `20261230002850`.
 - Không có lệnh `db push`, apply migration, DDL, DML, GRANT/REVOKE, RLS hoặc thay đổi Auth settings nào được thực hiện trong lần rà soát này.
-- Không được coi Projects & Tasks hoặc Account Deletion claim fix là đã triển khai trên Hosted chỉ vì source/migration tồn tại trong repository.
+- Projects & Tasks base migration đã được áp dụng riêng theo phê duyệt; Account Deletion claim fix và role-boundary follow-up vẫn chưa được áp dụng chỉ vì source/migration tồn tại trong repository.
 
-Migration history equality không thay thế kiểm tra schema, function body, constraints hoặc runtime acceptance. Chi tiết security catalog duy trì trong `docs/SECURITY.md`. Ứng dụng local có thể kết nối Hosted bằng URL/publishable key và server-only secret key; chức năng phụ thuộc hai migration chờ duyệt vẫn chưa sẵn sàng cho đến khi migration được review và apply riêng.
+Migration history equality không thay thế kiểm tra schema, function body, constraints hoặc runtime acceptance. Chi tiết security catalog duy trì trong `docs/SECURITY.md`. Ứng dụng local có thể kết nối Hosted bằng URL/publishable key và server-only secret key; chức năng phụ thuộc hai migration còn chờ duyệt vẫn chưa sẵn sàng cho đến khi các migration được review và apply riêng.
 
 ## 2. Migration inventory
 
@@ -39,11 +39,12 @@ Migration history equality không thay thế kiểm tra schema, function body, c
 | `20261227063319` | `system_notification_read_markers_server_managed` | Browser chỉ SELECT read markers; mọi ghi đi qua recipient-scoped RPC |
 | `20261228064651` | `account_deletion_atomic_claim` | Atomic claim/retry/renew/release trước Auth deletion; recovery lease và finalizer server-only |
 | `20261230002850` | `fix_account_deletion_claim_output_column_ambiguity` | Sửa ambiguity do output-column trùng tên trong claim/retry RPC (pending Hosted) |
-| `20261230100000` | `workspace_projects_tasks` | Projects, Tasks, tenant-scoped RLS, assignee cleanup, archive/restore và RPC (pending Hosted) |
+| `20261230100000` | `workspace_projects_tasks` | Projects, Tasks, tenant-scoped RLS, assignee cleanup, archive/restore và RPC (đã áp dụng Hosted) |
+| `20261231120000` | `projects_tasks_role_boundaries` | Owner quản lý Project/Task; Member tự tạo việc và chỉ cập nhật tiến độ việc được giao; hoàn thành Project có điều kiện (pending Hosted) |
 
 ## 3. Schema source và Hosted
 
-- Hosted catalog checkpoint có 16 public tables; 16/16 bật RLS. Hai bảng Projects/Tasks chỉ tồn tại trong source migration đang chờ apply.
+- Hosted catalog follow-up có 18 public tables; 18/18 bật RLS, gồm `workspace_projects` và `workspace_tasks` sau migration `20261230100000`.
 - ERD và quan hệ dữ liệu: `docs/ERD.md`.
 - Security Definer, grants, policies, Advisor findings: `docs/SECURITY.md`.
 - Workspace/Invitation constraints và RPC: `docs/WORKSPACES.md`.

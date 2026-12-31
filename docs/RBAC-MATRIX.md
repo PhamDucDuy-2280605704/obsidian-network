@@ -11,9 +11,12 @@ Platform Admin và Workspace role là hai hệ quyền độc lập. `User` là 
 | Truy cập Admin Portal | — | — | — | — | — | ✓ |
 | Đọc Workspace/content theo membership | — | — | ✓ | ✓ | ✓ | ✓, read-only toàn nền tảng |
 | Đọc Projects & Tasks qua Workspace module | — | — | ✓ | ✓ | ✓ | — (chưa có Admin read projection cho module này) |
-| Tạo/cập nhật Project và Task | — | — | ✓ | ✓ | — | — |
-| Archive/reopen Project | — | — | ✓ | — | — | — |
-| Archive/restore Task (soft archive) | — | — | ✓ | ✓ | — | — |
+| Tạo Project / sửa thiết lập Project | — | — | ✓ | — | — | — |
+| Hoàn thành / mở lại / lưu trữ Project (chỉ khi mọi Task đang mở đã xong mới được hoàn thành) | — | — | ✓ | — | — | — |
+| Tạo Task | — | — | ✓ | ✓ (tự giao cho mình) | — | — |
+| Sửa tiêu đề, mô tả, người phụ trách, ưu tiên và hạn Task | — | — | ✓ | — | — | — |
+| Cập nhật trạng thái Task | — | — | ✓ (mọi Task) | ✓ (chỉ Task được giao cho mình) | — | — |
+| Lưu trữ / khôi phục Task (soft archive) | — | — | ✓ | — | — | — |
 | Đọc Workspace không thuộc mình | — | — | — | — | — | ✓, read-only |
 | Sửa name/description/slug Workspace qua User Portal | — | — | ✓ | — | — | — |
 | Xem danh sách thành viên theo Workspace | — | — | ✓ | ✓ | ✓ | ✓, read-only |
@@ -34,6 +37,10 @@ Platform Admin và Workspace role là hai hệ quyền độc lập. `User` là 
 | Xem Admin action/access/audit logs | — | — | — | — | — | ✓ |
 | Gửi self-service account deletion request từ User Portal | — | ✓ | ✓ | ✓ | ✓ | — (Admin session riêng; không đi vào User Portal) |
 | Admin review/approve/reject account deletion request | — | — | — | — | — | — (không có review queue trong source) |
+
+**Lưu ý về Projects & Tasks:** Owner trong bảng này là Workspace Owner, đồng thời là người điều phối Project; không tồn tại một role Project Owner tách biệt. Member là người thực hiện: được tự tạo Task tiêu chuẩn cho mình và cập nhật trạng thái Task được giao, nhưng không được sửa chi tiết hoặc phân công người khác. Viewer chỉ xem. `done` là Hoàn thành và vẫn hiện trên bảng; `archived_at` là Lưu trữ, đưa Task khỏi bảng chính và chỉ Owner khôi phục được. Project chỉ được hoàn thành khi mọi Task chưa lưu trữ đã `done`.
+
+**Trạng thái triển khai Projects & Tasks:** ma trận quyền mới là target được thực thi bởi migration `20261231120000_projects_tasks_role_boundaries.sql`; migration này hiện pending Hosted. Không đưa giao diện/Server Actions v5 lên Production trước khi migration được review, áp dụng và xác minh ACL/RPC.
 
 **Lưu ý về Platform Admin:** quyền đọc Workspace toàn nền tảng không biến Platform Admin thành Owner. Các thao tác như archive/restore từ Admin Portal là hành động cấp nền tảng riêng, được kiểm tra trong trusted Admin path và audit; không được gọi các RPC mutation thông thường của Workspace thay cho Owner. Projects & Tasks hiện đi qua Workspace membership route/RPC; không có Admin read projection riêng cho hai bảng mới.
 

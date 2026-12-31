@@ -1,6 +1,6 @@
-> **Current closeout snapshot (30/12/2026):** the latest verified evidence is in [`docs/CLOSEOUT-2026-12-30.md`](./CLOSEOUT-2026-12-30.md). It supersedes older commit/deployment checkpoints in the historical sections below. Do not promote historical `NOT RUN`, `SKIP` or PASS evidence to the current HEAD without a matching rerun.
+> **Historical closeout snapshot (30/12/2026):** the latest verified evidence is in [`docs/CLOSEOUT-2026-12-30.md`](./CLOSEOUT-2026-12-30.md). It supersedes older commit/deployment checkpoints in the historical sections below. Do not promote historical `NOT RUN`, `SKIP` or PASS evidence to the current HEAD without a matching rerun.
 
-> **Hosted recheck 30/12/2026 (read-only):** Hosted remains `ACTIVE_HEALTHY` with 14 applied migrations through `20261228064651`; the current source archive has 16 migrations. `20261230002850` (Account Deletion claim fix) and `20261230100000` (Workspace Projects & Tasks) are not applied. The latter's tables/RPCs are absent on Hosted. No Hosted mutations were performed. See [`docs/HOSTED-RECOVERY-2026-12-30.md`](./HOSTED-RECOVERY-2026-12-30.md).
+> **Hosted follow-up 31/12/2026:** after the separately approved Projects & Tasks base migration, Hosted has 15 applied migrations and 18 public tables with RLS; the source tree has 17 migration files. `20261230002850` (Account Deletion claim fix) and `20261231120000` (Projects & Tasks role-boundary hardening) remain pending. The v5 local Owner/Member UI must not be deployed until the role-boundary migration is reviewed and applied. No pending migration was applied by this UX repair.
 
 <!-- CLOSEOUT-BATCH-07-2026-12-30 -->
 # Quality & Acceptance — OBSIDIAN NETWORK
