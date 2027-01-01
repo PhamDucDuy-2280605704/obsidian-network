@@ -66,3 +66,37 @@ test("Dashboard dùng tông tím/cyan và heading theo token chung", async () =>
   assert.match(css, /\.verified \{[^}]*rgba\(103, 232, 249/);
   assert.match(type, /\.welcome h1\s*\{[^}]*font-size:\s*clamp\(34px, 4vw, 48px\)/s);
 });
+
+test("User Portal navigation uses the shared icon registry and keeps every primary label visible", async () => {
+  const topbar = await read("src/components/private/private-topbar.tsx");
+  const icons = await read("src/components/ui/icon.tsx");
+  for (const [name, label, href] of [
+    ["dashboard", "Tổng quan", "/overview"],
+    ["workspace", "Workspace", "/workspace"],
+    ["bell", "Thông báo", "/notifications"],
+  ]) {
+    assert.ok(topbar.includes(`name="${name}"`), `thiếu icon ${name}`);
+    assert.ok(topbar.includes(`<span>${label}</span>`), `thiếu nhãn ${label}`);
+    assert.ok(topbar.includes(`href="${href}"`), `thiếu lối vào ${href}`);
+  }
+  assert.match(icons, /export type IconName/);
+  assert.match(icons, /aria-hidden="true"/);
+  assert.match(topbar, /<Suspense fallback=\{null\}>\s*<UnreadBadge \/>/);
+});
+
+test("Admin Portal navigation is grouped and exposes direct audit, access and settings routes", async () => {
+  const shell = await read("src/components/admin/admin-shell.tsx");
+  for (const [group, href] of [
+    ["TRUNG TÂM", "/admin"],
+    ["QUẢN LÝ", "/admin/users"],
+    ["GIÁM SÁT & BẢO MẬT", "/admin/audit"],
+    ["HỆ THỐNG", "/admin/settings"],
+  ]) {
+    assert.ok(shell.includes(group), `thiếu nhóm ${group}`);
+    assert.ok(shell.includes(`href: "${href}"`), `thiếu route ${href}`);
+  }
+  assert.ok(shell.includes('href: "/admin/access-log"'));
+  assert.ok(shell.includes('href: "/admin/workspaces"'));
+  assert.match(shell, /aria-current=\{section === item\.key \? "page" : undefined\}/);
+  assert.match(shell, /href="\/login">Cổng người dùng/);
+});

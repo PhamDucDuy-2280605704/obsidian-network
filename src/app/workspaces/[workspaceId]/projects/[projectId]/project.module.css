@@ -101,3 +101,35 @@
 
 /* Nút cập nhật tiến độ cùng kiểu với các nút chính khác */
 button.primaryButton { background: var(--on-grad); color: #fff; }
+
+/* v1.0.5: a distinct, compact archive list (not a second Kanban board). */
+.archiveActionHint { margin:0; color:#9ca6bb; font-size:var(--on-size-caption); line-height:1.5; }
+.archivedList { display:grid; gap:12px; margin-top:14px; }
+.archivedTaskCard { min-width:0; padding:18px; border:1px solid rgba(165,177,208,.16); border-radius:15px; background:linear-gradient(145deg,rgba(29,35,53,.97),rgba(19,25,40,.98)); }
+.archivedTaskHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.archiveBadges { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+.archiveStatus { display:inline-flex; padding:4px 8px; border:1px solid rgba(181,140,255,.24); border-radius:7px; background:rgba(181,140,255,.1); color:#d9caff; font-size:10px; font-weight:800; }
+.archivedTaskHeader time { color:#9aa4ba; font-size:var(--on-size-caption); }
+.archivedTaskTitle { margin:12px 0 5px; color:#fff; font-size:var(--on-size-body); line-height:1.45; overflow-wrap:anywhere; }
+.archivedTaskDescription { margin:0 0 12px; color:#a0a9bd; font-size:var(--on-size-caption); line-height:1.6; overflow-wrap:anywhere; white-space:pre-wrap; }
+.archivedTaskMeta { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:13px 0 0; padding-top:13px; border-top:1px solid rgba(255,255,255,.08); }
+.archivedTaskMeta div { display:grid; align-content:start; gap:5px; min-width:0; }
+.archivedTaskMeta dt { color:#8994ac; font-size:10px; font-weight:750; text-transform:uppercase; letter-spacing:.04em; }
+.archivedTaskMeta dd { margin:0; color:#d9deeb; font-size:var(--on-size-caption); overflow-wrap:anywhere; }
+.archivedRestoreForm { display:flex; justify-content:flex-end; margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,.08); }
+.archiveEmpty { padding:26px; border:1px dashed rgba(181,140,255,.3); border-radius:15px; background:rgba(20,24,39,.65); color:#d5d0e5; text-align:center; }
+.archiveEmpty strong { display:block; color:#fff; font-size:var(--on-size-body); }
+.archiveEmpty p { margin:7px 0 0; color:#aab2c5; font-size:var(--on-size-caption); line-height:1.6; }
+@media (max-width:900px) { .archivedTaskMeta { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:520px) { .archivedTaskCard { padding:14px; } .archivedTaskHeader { align-items:flex-start; flex-direction:column; } .archivedTaskMeta { grid-template-columns:1fr 1fr; gap:12px 8px; } .archivedRestoreForm { justify-content:stretch; } .archivedRestoreForm button { width:100%; } }
+
+/* v1.0.5-r4: make completed-Project reactivation visible where the lock is explained. */
+.projectReactivateNotice { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:15px 0 0; padding:15px 17px; border:1px solid rgba(144,167,255,.3); border-radius:13px; background:linear-gradient(115deg,rgba(55,76,126,.2),rgba(29,37,61,.82)); }
+.projectReactivateNotice > div { min-width:0; }
+.projectReactivateNotice strong { display:block; color:#dce6ff; font-size:var(--on-size-support); font-weight:850; }
+.projectReactivateNotice p { margin:5px 0 0; color:#b6c3e2; font-size:var(--on-size-caption); line-height:1.6; }
+.projectReactivateForm { display:flex; flex:0 0 auto; justify-content:flex-end; margin:0; }
+.projectReactivateButton { display:grid; gap:3px; min-height:44px; padding:9px 13px; border:1px solid rgba(181,140,255,.38); border-radius:10px; background:linear-gradient(115deg,rgba(157,124,255,.22),rgba(110,158,246,.16)); color:#f0eaff; text-align:left; font-size:var(--on-size-caption); font-weight:850; cursor:pointer; }
+.projectReactivateButton small { color:#c4b8ed; font-size:10px; font-weight:650; }
+.projectReactivateButton:hover { border-color:rgba(181,140,255,.68); background:linear-gradient(115deg,rgba(157,124,255,.32),rgba(110,158,246,.25)); }
+@media (max-width:720px) { .projectReactivateNotice { align-items:stretch; flex-direction:column; } .projectReactivateForm,.projectReactivateButton { width:100%; } }

@@ -196,8 +196,8 @@ async function main() {
   }
   const workspaceProjectsPath = "/workspaces/e0e385cc-5621-44b7-b7fb-afc1c6391448/projects";
   const workspaceProjectBoardPath = `${workspaceProjectsPath}/00000000-0000-4000-8000-000000000001`;
-  await expectProtectedLogin(workspaceProjectsPath, checks, { expectedNext: workspaceProjectsPath });
-  await expectProtectedLogin(workspaceProjectBoardPath, checks, { expectedNext: workspaceProjectBoardPath });
+  await expectProtectedLogin(workspaceProjectsPath, checks, { expectedNext: "/workspace/e0e385cc-5621-44b7-b7fb-afc1c6391448/projects" });
+  await expectProtectedLogin(workspaceProjectBoardPath, checks, { expectedNext: "/workspace/e0e385cc-5621-44b7-b7fb-afc1c6391448/projects/00000000-0000-4000-8000-000000000001" });
   await expectProtectedLogin("/admin/notifications", checks, { loginPath: "/admin/login" });
   await expectProtectedLogin(
     "/workspace-invitations/accept?token=invalid-short-token",

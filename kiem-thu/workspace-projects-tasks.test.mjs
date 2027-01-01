@@ -127,8 +127,8 @@ test("Projects directory and Kanban board are membership-scoped and Viewer is re
   assert.match(board, /"done"/);
   assert.match(board, /archiveWorkspaceTaskAction/);
   assert.match(board, /restoreWorkspaceTaskAction/);
-  assert.match(board, /p_include_archived: query\.archived === "1"/);
-  assert.match(board, /Xem công việc lưu trữ/);
+  assert.match(board, /p_include_archived: true/);
+  assert.match(board, /archivedTaskCount > 0/);
   assert.match(board, /name="confirm_archive" value="yes" required/);
   assert.match(board, /members\.map\(\(member\)/);
 });
@@ -140,7 +140,7 @@ test("Workspace navigation exposes Projects & Tasks without changing existing me
   } catch {
     page = await read("docs/WORKSPACE-TASKS-PROJECTS.md");
   }
-  assert.match(page, /\/workspaces\/\$\{workspaceId\}\/projects|workspace navigation/i);
+  assert.match(page, /\/workspace\/\$\{workspaceId\}\/projects|workspace navigation/i);
   assert.match(page, /Projects & Tasks/);
   assert.match(page, /workspace-members|workspace-invitations|member/i);
   assert.match(page, /workspace-invitations/);
@@ -204,4 +204,35 @@ test("Project Owner, Member and Viewer responsibilities are enforced by a follow
   assert.match(board, /✓ Hoàn thành Project/);
   assert.match(board, /↶ Mở lại Project/);
   assert.match(directory, /role === "owner"/);
+});
+// TASK_ARCHIVE_UX_HOTFIX_2027_01_01
+
+test("Task archive action is visible outside the collapsed editor and remains Owner-only", async () => {
+  const board = await read("src/app/workspaces/[workspaceId]/projects/[projectId]/page.tsx");
+  const actions = await read("src/app/actions/workspace-tasks.ts");
+  const migration = await read("supabase/migrations/20261231120000_projects_tasks_role_boundaries.sql");
+  const editorStart = board.indexOf('<details className={styles.taskEditor}>');
+  const editorEnd = board.indexOf("</details>", editorStart);
+  const archiveForm = board.indexOf('<form action={archiveWorkspaceTaskAction} className={styles.archiveForm}>');
+  assert.ok(editorStart >= 0 && editorEnd > editorStart, "Task editor disclosure must exist");
+  assert.ok(archiveForm > editorEnd, "Task archive form must be visible outside the collapsed editor");
+  assert.match(board, /isOwner && canEditTasks && !showingArchived/);
+  assert.match(actions, /export async function archiveWorkspaceTaskAction[\s\S]*?requireWorkspaceOwner/);
+  assert.match(migration, /Only Workspace Owner can archive a Task/);
+});
+
+test("Archived Task entry point is conditional, and an empty archive view is explained", async () => {
+  const board = await read("src/app/workspaces/[workspaceId]/projects/[projectId]/page.tsx");
+  assert.match(board, /p_include_archived: true/);
+  assert.match(board, /const archivedTaskCount = tasks\.filter\(\(task\) => task\.archived_at !== null\)\.length/);
+  assert.match(board, /archivedTaskCount > 0/);
+  assert.match(board, /Chưa có công việc lưu trữ/);
+  assert.match(board, /chế độ chỉ xem[\s\S]*?Chỉ Owner/);
+  assert.match(board, /Chỉ Owner của Workspace có thể mở lại Project; công việc hiện ở chế độ chỉ xem/);
+});
+
+
+test("Archived Workspace cards do not promise restoration to Member or Viewer", async () => {
+  const list = await read("src/components/workspaces/workspace-list.tsx");
+  assert.match(list, /workspace\.status === "archived" \? \(workspace\.role === "owner" \? "Xem và khôi phục" : "Xem Workspace đã lưu trữ"\)/);
 });

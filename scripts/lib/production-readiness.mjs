@@ -65,8 +65,8 @@ export function auditInvitationPrivacyHeaders(headers) {
 
 export function canonicalProtectedTarget(pathname) {
   if (pathname === "/workspaces") return "/workspace";
-  const legacyWorkspaceDetail = pathname.match(/^\/workspaces\/([^/]+)\/?$/);
-  if (legacyWorkspaceDetail) return `/workspace/${legacyWorkspaceDetail[1]}`;
+  const legacyWorkspaceDetail = pathname.match(/^\/workspaces\/([^/]+)(\/.*[^/])?\/?$/);
+  if (legacyWorkspaceDetail) return `/workspace/${legacyWorkspaceDetail[1]}${legacyWorkspaceDetail[2] ?? ""}`;
   return null;
 }
 

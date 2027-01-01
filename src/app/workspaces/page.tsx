@@ -90,7 +90,7 @@ async function WorkspacesPageContent({ searchParams }: PageProps) {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    redirect("/login?next=%2Fworkspaces");
+    redirect("/login?next=%2Fworkspace");
   }
 
   // Hai truy vấn độc lập nên chạy song song.

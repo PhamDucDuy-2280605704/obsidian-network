@@ -473,3 +473,29 @@
 
 /* Điện thoại: thẻ số liệu xếp 2 cột cho đỡ phải cuộn dài */
 @media (max-width: 560px) { ul.stats, div.stats, dl.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* NAVIGATION REFACTOR 2027-01-01 — GROUPED ADMIN PORTAL */
+.sidebarNav { overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding-right: 2px; }
+.navGroup { display: grid; gap: 5px; margin-bottom: 14px; }
+.navGroupLabel { padding: 5px 10px 3px; color: #777184; font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.navGroupItems { display: grid; gap: 4px; }
+.sidebarLink { gap: 10px; }
+.sidebarLink > svg { flex: 0 0 18px; color: #9687b1; }
+.sidebarLinkActive > svg { color: #d8c5ff; }
+.sidebarLink > span { width: auto; min-width: 0; text-align: left; }
+.sidebarLinks { display: flex; flex-wrap: wrap; gap: 7px 12px; padding-top: 4px; }
+.sidebarLinks a { color: #aaa3b8; font-size: 11px; text-decoration: underline; text-decoration-color: rgba(181,140,255,.35); text-underline-offset: 3px; }
+.sidebarLinks a:hover { color: #eee6ff; }
+.adminBell { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid rgba(181,140,255,.2); border-radius: 9px; color: #cdb8f5; }
+.adminBell:hover { background: rgba(181,140,255,.1); color: #f2eaff; }
+@media (max-width: 980px) {
+  .sidebar { padding-inline: 12px; }
+  .sidebarLink { padding-inline: 9px; font-size: 13px; }
+}
+@media (max-width: 600px) {
+  .sidebarNav { align-items: stretch; }
+  .navGroup { display: grid; flex: 0 0 auto; gap: 2px; margin: 0; }
+  .navGroupLabel { display: none; }
+  .navGroupItems { display: flex; gap: 5px; }
+  .sidebarLink, .sidebarLinkActive { display: inline-flex; flex: 0 0 auto; }
+}

@@ -106,3 +106,14 @@
   }
 }
 /* OBSIDIAN UI/UX POLISH BATCH 01 — USER PORTAL NAVIGATION END */
+
+/* NAVIGATION REFACTOR 2027-01-01 — ICON-LED USER PORTAL */
+.nav { gap: 6px; }
+.link { gap: 9px; }
+.link > svg { flex: 0 0 auto; color: #a99ac6; }
+.linkActive > svg { color: #d8c5ff; }
+.link > span { white-space: nowrap; }
+@media (max-width: 580px) {
+  .nav { width: 100%; }
+  .link { justify-content: center; }
+}

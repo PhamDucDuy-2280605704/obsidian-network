@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { Icon } from "@/components/ui/icon";
 import styles from "./workspace-switcher.module.css";
 
 export type WorkspaceSwitcherItem = {
@@ -54,23 +55,23 @@ export function WorkspaceSwitcher({
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className={styles.mark} aria-hidden="true">W</span>
+        <span className={styles.mark} aria-hidden="true"><Icon name="workspace" size={18} /></span>
         <span className={styles.currentCopy}>
           <span className={styles.eyebrow}>WORKSPACE HIỆN TẠI</span>
           <strong>{title}</strong>
           <small>{subtitle}</small>
         </span>
-        <span className={`${styles.chevron} ${open ? styles.chevronOpen : ""}`} aria-hidden="true">⌄</span>
+        <span className={`${styles.chevron} ${open ? styles.chevronOpen : ""}`} aria-hidden="true"><Icon name="chevron-down" size={15} /></span>
       </button>
       {open && (
         <nav className={styles.menu} id={menuId} aria-label="Chuyển Workspace">
           <Link
-            href="/workspaces"
+            href="/workspace"
             className={`${styles.menuItem} ${!current ? styles.menuItemCurrent : ""}`}
             aria-current={!current ? "page" : undefined}
             onClick={() => setOpen(false)}
           >
-            <span className={styles.menuGlyph} aria-hidden="true">⌂</span>
+            <span className={styles.menuGlyph} aria-hidden="true"><Icon name="grid" size={17} /></span>
             <span><strong>Tất cả Workspace</strong><small>Danh sách và trạng thái</small></span>
           </Link>
           {workspaces.map((workspace) => {
@@ -78,22 +79,22 @@ export function WorkspaceSwitcher({
             return (
               <Link
                 key={workspace.id}
-                href={`/workspaces/${workspace.id}`}
+                href={`/workspace/${workspace.id}`}
                 className={`${styles.menuItem} ${selected ? styles.menuItemCurrent : ""}`}
                 aria-current={selected ? "page" : undefined}
                 onClick={() => setOpen(false)}
               >
-                <span className={styles.menuGlyph} aria-hidden="true">W</span>
+                <span className={styles.menuGlyph} aria-hidden="true"><Icon name="workspace" size={17} /></span>
                 <span>
                   <strong>{workspace.name}</strong>
                   <small>/{workspace.slug} · {workspace.role.toUpperCase()} · {workspace.status === "active" ? "Đang hoạt động" : "Đã lưu trữ"}</small>
                 </span>
-                {selected && <span className={styles.selectedMark} aria-label="Đang chọn">✓</span>}
+                {selected && <span className={styles.selectedMark} aria-label="Đang chọn"><Icon name="check" size={15} /></span>}
               </Link>
             );
           })}
           {workspaces.length === 0 && <p className={styles.empty}>Bạn chưa tham gia Workspace nào.</p>}
-          <Link href="/workspaces#tao-workspace" className={styles.createLink} onClick={() => setOpen(false)}>＋ Tạo Workspace mới</Link>
+          <Link href="/workspace#tao-workspace" className={styles.createLink} onClick={() => setOpen(false)}>＋ Tạo Workspace mới</Link>
         </nav>
       )}
     </div>

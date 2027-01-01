@@ -26,7 +26,7 @@ export function SiteHeader({ authenticated = false }: { authenticated?: boolean 
 
         <div className="header-actions">
           {authenticated ? (
-            <Link className="button button--small button--light" href="/workspaces">
+            <Link className="button button--small button--light" href="/workspace">
               Vào Workspace <span aria-hidden="true">↗</span>
             </Link>
           ) : (
@@ -53,7 +53,7 @@ export function SiteHeader({ authenticated = false }: { authenticated?: boolean 
               </Link>
             ))}
             {authenticated ? (
-              <Link href="/workspaces">Vào Workspace</Link>
+              <Link href="/workspace">Vào Workspace</Link>
             ) : (
               <>
                 <Link href="/login">Đăng nhập</Link>

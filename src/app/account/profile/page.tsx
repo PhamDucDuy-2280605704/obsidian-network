@@ -48,7 +48,7 @@ async function AccountProfileContent({ searchParams }: ProfilePageProps) {
           <h1>Hồ sơ của bạn.</h1>
           <p>Thông tin cá nhân chỉ được truy cập bởi tài khoản đang đăng nhập.</p>
           <div className="auth-form-links">
-            <Link href="/workspaces">← Quay về Workspace</Link>
+            <Link href="/workspace">← Quay về Workspace</Link>
           </div>
         </header>
 

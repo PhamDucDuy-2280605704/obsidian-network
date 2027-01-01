@@ -259,7 +259,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
                     <p>{notification.body}</p>
                     <div className={styles.itemMeta}>
                       {canLinkToWorkspace(notification) ? (
-                        <Link className="text-link" href={`/workspaces/${notification.workspace_id}`}>{notification.workspace_name}</Link>
+                        <Link className="text-link" href={`/workspace/${notification.workspace_id}`}>{notification.workspace_name}</Link>
                       ) : (
                         <span>{notification.workspace_name}</span>
                       )}

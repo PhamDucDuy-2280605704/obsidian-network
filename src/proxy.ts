@@ -84,8 +84,8 @@ function isUserProtectedPath(pathname: string) {
 function canonicalUserPath(pathname: string, search: string) {
   if (pathname === "/dashboard") return `/overview${search}`;
   if (pathname === "/workspaces") return `/workspace${search}`;
-  const legacyWorkspaceDetail = pathname.match(/^\/workspaces\/([^/]+)\/?$/);
-  if (legacyWorkspaceDetail) return `/workspace/${legacyWorkspaceDetail[1]}${search}`;
+  const legacyWorkspaceDetail = pathname.match(/^\/workspaces\/([^/]+)(\/.*[^/])?\/?$/);
+  if (legacyWorkspaceDetail) return `/workspace/${legacyWorkspaceDetail[1]}${legacyWorkspaceDetail[2] ?? ""}${search}`;
   if (pathname === "/account/profile") return `/profile${search}`;
   return null;
 }

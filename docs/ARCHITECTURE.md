@@ -11,7 +11,7 @@
 ```text
 src/
   app/          # Next.js routes, layouts, Server Actions, Route Handlers
-  components/   # UI components theo module
+  components/   # UI components theo module; ui/icon.tsx là icon registry dùng chung
   lib/          # Auth, Supabase clients, validation và domain helpers
   proxy.ts      # Session refresh, canonical routes và protected-route guards
 supabase/
@@ -24,7 +24,7 @@ kiem-thu/          # Node.js source/regression tests
 docs/           # Tài liệu chuẩn
 ```
 
-Không tạo trước các thư mục `features/`, `types/`, API, dependency hoặc service chỉ để lấp cấu trúc. Chỉ thêm khi một use case trong sáu module được duyệt yêu cầu.
+Không tạo trước các thư mục `features/`, `types/`, API, dependency hoặc service chỉ để lấp cấu trúc. Chỉ thêm khi một use case trong bảy module được duyệt yêu cầu.
 
 ## Luồng tin cậy
 

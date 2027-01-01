@@ -123,7 +123,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return <main tabIndex={-1} id="main-content" className="account-page"><div className="container account-card"><SupabaseSetupNotice /></div></main>;
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) redirect(`/login?next=${encodeURIComponent(`/workspaces/${workspaceId}`)}`);
+  if (authError || !user) redirect(`/login?next=${encodeURIComponent(`/workspace/${workspaceId}`)}`);
 
   // Năm truy vấn độc lập nên chạy song song. Quyền truy cập vẫn được kiểm tra ngay sau đó (notFound) và
   // list_workspace_members tự từ chối người không phải thành viên ở phía database (lỗi 42501, kết quả bị bỏ).
@@ -162,7 +162,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
                 "Không thể tải Workspace lúc này. Hãy thử lại sau ít phút.",
               )}
             </p>
-            <p><Link href="/workspaces">← Danh sách Workspace</Link></p>
+            <p><Link href="/workspace">← Danh sách Workspace</Link></p>
           </div>
         </main>
       </>
@@ -216,7 +216,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
               <span className={styles.railIcon} aria-hidden="true">⌂</span>
               <span>Tổng quan</span>
             </a>
-            <Link className={styles.railLink} href={`/workspaces/${workspaceId}/projects`}>
+            <Link className={styles.railLink} href={`/workspace/${workspaceId}/projects`}>
               <span className={styles.railIcon} aria-hidden="true">◇</span>
               <span>Projects & Tasks</span>
             </Link>
@@ -253,7 +253,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
           <div className={styles.railFooter}>
             <span className={styles.railFooterLabel}>VAI TRÒ CỦA BẠN</span>
             <strong>{isOwner ? "Owner" : membership.role === "member" ? "Member" : "Viewer"}</strong>
-            <Link href="/workspaces">Danh sách Workspace <span aria-hidden="true">↗</span></Link>
+            <Link href="/workspace">Danh sách Workspace <span aria-hidden="true">↗</span></Link>
           </div>
         </aside>
 
@@ -266,7 +266,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
           </div>
           <div className={styles.headerActions}>
             <span className={workspace.status === "active" ? styles.activeStatus : styles.archivedStatus}>{workspace.status === "active" ? "ĐANG HOẠT ĐỘNG" : "ĐÃ LƯU TRỮ"}</span>
-            <Link href="/workspaces" className="button button--outline button--small">Tất cả Workspace</Link>
+            <Link href="/workspace" className="button button--outline button--small">Tất cả Workspace</Link>
           </div>
         </header>
 
@@ -413,7 +413,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
           </section>
         )}
 
-          <footer className={styles.footer}><Link href="/workspaces">← Danh sách Workspace</Link><Link href="/dashboard">Tổng quan tài khoản</Link></footer>
+          <footer className={styles.footer}><Link href="/workspace">← Danh sách Workspace</Link><Link href="/dashboard">Tổng quan tài khoản</Link></footer>
         </div>
 
         <aside className={styles.rightRail} aria-label="Thông tin và quyền truy cập Workspace">

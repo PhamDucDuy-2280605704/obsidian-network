@@ -95,3 +95,13 @@ Quy tắc áp dụng:
 - Các breakpoint tiếp tục theo layout module hiện hành; kiểm tra màn hình hẹp và nội dung tiếng Việt/email dài.
 
 **Giới hạn nghiệm thu:** CSS/source regression assertions không thay thế browser acceptance. Authenticated Workspace/Admin browser checks cần test accounts riêng; LCP/INP/CLS vẫn phải được đo thực tế trước khi đánh dấu Performance PASS.
+
+## 9. Icon registry dùng chung
+
+`src/components/ui/icon.tsx` là nguồn biểu tượng duy nhất cho điều hướng và các biểu tượng chức năng dùng chung. Không thêm dependency icon chỉ để tạo glyph cho menu.
+
+- Dùng cùng nét SVG, `currentColor`, kích thước theo ngữ cảnh và `aria-hidden="true"` cho icon trang trí.
+- Nhãn chữ luôn đi cùng icon trong menu chính; không dùng icon-only navigation trên desktop/tablet/mobile.
+- Icon-only shortcut phải có accessible name cụ thể qua `aria-label`.
+- `FeatureIcon` ánh xạ về registry chung thay vì tự định nghĩa path trùng lặp.
+- Dấu trạng thái (đang chọn, chưa đọc, lỗi) không được biểu đạt chỉ bằng màu.

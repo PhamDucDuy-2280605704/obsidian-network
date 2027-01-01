@@ -77,3 +77,30 @@ test("route inventory gồm các route cốt lõi của luồng auth và khu v�
     assert.ok(routes.includes(expected), `thiếu route ${expected}`);
   }
 });
+
+test("Projects & Tasks has canonical routes under Workspace and legacy URLs retain a nested 308 redirect", async () => {
+  const routes = (await appRoutePatterns()).map((route) => route.source);
+  for (const expected of [
+    "/workspace/[workspaceId]/projects",
+    "/workspace/[workspaceId]/projects/[projectId]",
+  ]) {
+    assert.ok(routes.includes(expected), `thiếu route chuẩn ${expected}`);
+  }
+
+  const proxy = await readFile(path.join(root, "src/proxy.ts"), "utf8");
+  assert.match(proxy, /legacyWorkspaceDetail = pathname\.match/);
+  assert.match(proxy, /legacyWorkspaceDetail\[2\] \?\? ""/);
+
+  const workspaceList = await readFile(path.join(root, "src/components/workspaces/workspace-list.tsx"), "utf8");
+  const switcher = await readFile(path.join(root, "src/components/workspaces/workspace-switcher.tsx"), "utf8");
+  const dashboard = await readFile(path.join(root, "src/components/dashboard/dashboard-shell.tsx"), "utf8");
+  const publicHeader = await readFile(path.join(root, "src/components/site/site-header.tsx"), "utf8");
+  const notifications = await readFile(path.join(root, "src/app/notifications/page.tsx"), "utf8");
+  const deletionRequest = await readFile(path.join(root, "src/app/account/deletion-request/page.tsx"), "utf8");
+  assert.match(workspaceList, /href=\{`\/workspace\/\$\{workspace\.id\}`\}/);
+  assert.match(switcher, /href=\{`\/workspace\/\$\{workspace\.id\}`\}/);
+  assert.match(dashboard, /const projectsOf = \(id: string\) => `\/workspace\/\$\{id\}\/projects`/);
+  assert.ok(publicHeader.includes('href="/workspace"'), "public header phải vào route Workspace chuẩn");
+  assert.match(notifications, /href=\{`\/workspace\/\$\{notification\.workspace_id\}`\}/);
+  assert.ok(deletionRequest.includes('href="/workspace"'), "lối quay về Workspace phải dùng route chuẩn");
+});

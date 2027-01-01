@@ -2,17 +2,39 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { AdminSignOutForm } from "@/components/admin/admin-sign-out-form";
+import { Icon, type IconName } from "@/components/ui/icon";
 import styles from "./admin.module.css";
 
 export type AdminSection = "overview" | "users" | "workspaces" | "notifications" | "settings" | "logs" | "audit" | "access";
 
-const NAV_ITEMS: ReadonlyArray<{ key: AdminSection; href: string; label: string; glyph: string }> = [
-  { key: "overview", href: "/admin", label: "Tổng quan", glyph: "◈" },
-  { key: "users", href: "/admin/users", label: "Người dùng", glyph: "◎" },
-  { key: "workspaces", href: "/admin/workspaces", label: "Workspace", glyph: "◇" },
-  { key: "notifications", href: "/admin/notifications", label: "Thông báo", glyph: "◉" },
-  { key: "settings", href: "/admin/settings", label: "Cấu hình", glyph: "⚙" },
-  { key: "logs", href: "/admin/logs", label: "Nhật ký", glyph: "≋" },
+type AdminNavItem = { key: AdminSection; href: string; label: string; icon: IconName };
+type AdminNavGroup = { label: string; items: readonly AdminNavItem[] };
+
+const NAV_GROUPS: readonly AdminNavGroup[] = [
+  {
+    label: "TRUNG TÂM",
+    items: [{ key: "overview", href: "/admin", label: "Tổng quan", icon: "dashboard" }],
+  },
+  {
+    label: "QUẢN LÝ",
+    items: [
+      { key: "users", href: "/admin/users", label: "Người dùng", icon: "users" },
+      { key: "workspaces", href: "/admin/workspaces", label: "Workspace", icon: "workspace" },
+      { key: "notifications", href: "/admin/notifications", label: "Thông báo hệ thống", icon: "megaphone" },
+    ],
+  },
+  {
+    label: "GIÁM SÁT & BẢO MẬT",
+    items: [
+      { key: "logs", href: "/admin/logs", label: "Nhật ký quản trị", icon: "activity" },
+      { key: "audit", href: "/admin/audit", label: "Kiểm toán Workspace", icon: "clipboard-list" },
+      { key: "access", href: "/admin/access-log", label: "Nhật ký truy cập", icon: "shield-check" },
+    ],
+  },
+  {
+    label: "HỆ THỐNG",
+    items: [{ key: "settings", href: "/admin/settings", label: "Cấu hình hệ thống", icon: "settings" }],
+  },
 ];
 
 type AdminShellProps = {
@@ -25,7 +47,6 @@ type AdminShellProps = {
 };
 
 export function AdminShell({ section, userId, email, title, description, children }: AdminShellProps) {
-  const activeKey: AdminSection = section === "audit" || section === "access" ? "logs" : section;
   return (
     <div className={styles.adminRoot}>
       <aside className={styles.sidebar}>
@@ -35,22 +56,34 @@ export function AdminShell({ section, userId, email, title, description, childre
         </Link>
         <div className={styles.sidebarDivider} />
         <span className={styles.sidebarCaption}>QUẢN TRỊ NỀN TẢNG</span>
-        <nav className={styles.sidebarNav} aria-label="Điều hướng Admin">
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.key}
-              href={item.href}
-              className={activeKey === item.key ? `${styles.sidebarLink} ${styles.sidebarLinkActive}` : styles.sidebarLink}
-              title={item.label}
-              aria-current={activeKey === item.key ? "page" : undefined}
-            >
-              <span aria-hidden="true">{item.glyph}</span>{item.label}
-            </Link>
+        <nav className={styles.sidebarNav} aria-label="Điều hướng Admin Portal">
+          {NAV_GROUPS.map((group) => (
+            <div className={styles.navGroup} key={group.label}>
+              <span className={styles.navGroupLabel}>{group.label}</span>
+              <div className={styles.navGroupItems}>
+                {group.items.map((item) => (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    className={section === item.key ? `${styles.sidebarLink} ${styles.sidebarLinkActive}` : styles.sidebarLink}
+                    title={item.label}
+                    aria-current={section === item.key ? "page" : undefined}
+                  >
+                    <Icon name={item.icon} size={18} />
+                    <span>{item.label}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
         <div className={styles.sidebarFooter}>
           <span className={styles.adminStatus}><i /> ADMIN SESSION ACTIVE</span>
           <span>Quyền quản trị được kiểm tra phía máy chủ.</span>
+          <div className={styles.sidebarLinks}>
+            <Link href="/">Trang công khai</Link>
+            <Link href="/login">Cổng người dùng</Link>
+          </div>
         </div>
       </aside>
 
@@ -61,13 +94,15 @@ export function AdminShell({ section, userId, email, title, description, childre
             <span>OBSIDIAN ADMIN <span aria-hidden="true">/</span> CONTROL PLANE</span>
           </div>
           <div className={styles.topbarActions}>
-            <Link className={styles.adminBell} href="/admin/notifications" aria-label="Thông báo hệ thống"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></Link>
+            <Link className={styles.adminBell} href="/admin/notifications" aria-label="Mở thông báo hệ thống">
+              <Icon name="bell" size={19} />
+            </Link>
           </div>
           <details className={styles.accountMenu}>
             <summary aria-label={email ? `Mở menu Platform Admin: ${email}` : "Mở menu Platform Admin"}>
               <span className={styles.accountAvatar}>A</span>
               <span className={styles.accountIdentity}><strong>{email ?? "Admin"}</strong><small>Platform Administrator</small></span>
-              <span aria-hidden="true">▾</span>
+              <span aria-hidden="true"><Icon name="chevron-down" size={15} /></span>
             </summary>
             <div className={styles.accountDropdown}>
               <span className={styles.dropdownEmail}>{email ?? "Admin"}</span>

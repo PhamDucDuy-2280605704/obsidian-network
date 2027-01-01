@@ -77,7 +77,7 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
   }
 
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) redirect(`/login?next=${encodeURIComponent(`/workspaces/${workspaceId}/projects`)}`);
+  if (authError || !user) redirect(`/login?next=${encodeURIComponent(`/workspace/${workspaceId}/projects`)}`);
 
   const [workspaceResult, membershipResult, projectsResult] = await Promise.all([
     supabase.from("workspaces").select("id,name,slug,status").eq("id", workspaceId).maybeSingle(),
@@ -107,7 +107,7 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
                 Chưa thể tạo hoặc xem Project. Cần review và áp dụng migration riêng trước khi sử dụng.
               </span>
             </div>
-            <p><Link href={`/workspaces/${workspaceId}`}>Quay lại Workspace</Link></p>
+            <p><Link href={`/workspace/${workspaceId}`}>Quay lại Workspace</Link></p>
           </div>
         </main>
       </>
@@ -130,8 +130,8 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
       <main id="main-content" tabIndex={-1} className={`account-page ${styles.page}`}>
         <div className={styles.container}>
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-            <Link href="/workspaces">Workspaces</Link><span aria-hidden="true">/</span>
-            <Link href={`/workspaces/${workspaceId}`}>{workspace.name}</Link><span aria-hidden="true">/</span>
+            <Link href="/workspace">Workspaces</Link><span aria-hidden="true">/</span>
+            <Link href={`/workspace/${workspaceId}`}>{workspace.name}</Link><span aria-hidden="true">/</span>
             <span aria-current="page">Projects & Tasks</span>
           </nav>
 
@@ -145,7 +145,7 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
               <span className={workspace.status === "active" ? styles.activeBadge : styles.archivedBadge}>
                 {workspace.status === "active" ? "WORKSPACE ACTIVE" : "WORKSPACE ARCHIVED"}
               </span>
-              <Link className={styles.secondaryButton} href={`/workspaces/${workspaceId}`}>Quay lại Workspace</Link>
+              <Link className={styles.secondaryButton} href={`/workspace/${workspaceId}`}>Quay lại Workspace</Link>
             </div>
           </header>
 
@@ -199,13 +199,13 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
                       </span>
                       <span className={styles.cardDate}>{dateLabel(project.due_date)}</span>
                     </div>
-                    <h3><Link href={`/workspaces/${workspaceId}/projects/${project.project_id}`}>{project.name}</Link></h3>
+                    <h3><Link href={`/workspace/${workspaceId}/projects/${project.project_id}`}>{project.name}</Link></h3>
                     <p>{project.description || "Chưa có mô tả cho Project này."}</p>
                     <div className={styles.progressMeta}><span>{completed}/{taskCount} công việc hoàn thành</span><strong>{progress}%</strong></div>
                     <div className={styles.progressTrack} role="progressbar" aria-label={`Tiến độ ${project.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div>
                     <div className={styles.cardFooter}>
                       <span>Cập nhật {new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(new Date(project.updated_at))}</span>
-                      <Link href={`/workspaces/${workspaceId}/projects/${project.project_id}`}>Mở Project <span aria-hidden="true">↗</span></Link>
+                      <Link href={`/workspace/${workspaceId}/projects/${project.project_id}`}>Mở Project <span aria-hidden="true">↗</span></Link>
                     </div>
                   </article>
                 );

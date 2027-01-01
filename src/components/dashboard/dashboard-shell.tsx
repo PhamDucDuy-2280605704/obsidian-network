@@ -46,7 +46,7 @@ export function DashboardShell({
   const active = workspaces.filter((w) => w.status === "active");
   const first = active[0];
   const task = tasks?.[0];
-  const projectsOf = (id: string) => `/workspaces/${id}/projects`;
+  const projectsOf = (id: string) => `/workspace/${id}/projects`;
 
   // Chỉ chọn MỘT việc quan trọng nhất để người dùng biết bắt đầu từ đâu.
   const next = workspaceLoadError

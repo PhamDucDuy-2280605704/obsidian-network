@@ -84,7 +84,7 @@ User thường không được cấp Platform Admin bằng metadata hoặc clien
 Mỗi page có dữ liệu riêng phải xử lý loading, empty, error, unauthorized và responsive state. Screen chính:
 - Public: home, auth, legal, not-found/error.
 - Account: profile, recovery, deletion request.
-- Workspace: list/create/switch, detail/settings, members, invitation, ownership transfer, archive/restore.
+- Workspace: list/create/switch, detail/settings, members, invitation, ownership transfer, archive/restore; Project list và Kanban Tasks nằm trong context Workspace.
 - Notifications: inbox, unread/read, filter, pagination, preferences.
 - Admin: overview, users, Workspace detail/operations, System Notifications, settings, audit/access logs và Admin profile.
 

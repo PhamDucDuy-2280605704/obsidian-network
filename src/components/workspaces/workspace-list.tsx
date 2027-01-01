@@ -73,8 +73,8 @@ export function WorkspaceList({ workspaces }: { workspaces: WorkspaceListItem[] 
               <h3>{workspace.name}</h3>
               <p className={styles.slug}>/{workspace.slug}</p>
               <p className={styles.description}>{workspace.description || "Chưa có mô tả cho Workspace này."}</p>
-              <Link href={`/workspaces/${workspace.id}`} className={styles.openLink}>
-                {workspace.status === "archived" ? "Xem và khôi phục" : "Mở Workspace"} <span aria-hidden="true">↗</span>
+              <Link href={`/workspace/${workspace.id}`} className={styles.openLink}>
+                {workspace.status === "archived" ? (workspace.role === "owner" ? "Xem và khôi phục" : "Xem Workspace đã lưu trữ") : "Mở Workspace"} <span aria-hidden="true">↗</span>
               </Link>
             </article>
           ))}

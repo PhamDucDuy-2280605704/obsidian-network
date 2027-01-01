@@ -75,8 +75,8 @@ test("Production HTTP runner is GET-only and covers public, protected, canonical
   assert.match(source, /\/workspace-invitations\/accept\?token=invalid-short-token/);
   assert.match(source, /\/admin\/notifications/);
   assert.match(source, /const workspaceProjectsPath = "\/workspaces\/e0e385cc-5621-44b7-b7fb-afc1c6391448\/projects"/);
-  assert.match(source, /expectProtectedLogin\(workspaceProjectsPath, checks, \{ expectedNext: workspaceProjectsPath \}\)/);
-  assert.match(source, /expectProtectedLogin\(workspaceProjectBoardPath, checks, \{ expectedNext: workspaceProjectBoardPath \}\)/);
+  assert.match(source, /expectProtectedLogin\(workspaceProjectsPath, checks, \{ expectedNext: "\/workspace\/e0e385cc-5621-44b7-b7fb-afc1c6391448\/projects" \}\)/);
+  assert.match(source, /expectProtectedLogin\(workspaceProjectBoardPath, checks, \{ expectedNext: "\/workspace\/e0e385cc-5621-44b7-b7fb-afc1c6391448\/projects\/00000000-0000-4000-8000-000000000001" \}\)/);
   assert.match(source, /checkCanonicalRedirect\("\/dashboard", "\/overview"\)/);
   assert.match(source, /checkNotFound\(\)/);
   assert.doesNotMatch(source, /\.post\(|\.insert\(|\.delete\(|admin\.deleteUser/);
@@ -108,12 +108,12 @@ test("Acceptance runbook separates automated PASS from manual/destructive NOT RU
 });
 
 
-test("legacy plural Workspace root and detail routes canonicalize without rewriting Projects & Tasks", async () => {
+test("legacy plural Workspace routes, including Projects & Tasks, canonicalize to singular routes", async () => {
   assert.equal(canonicalProtectedTarget("/workspaces"), "/workspace");
   assert.equal(canonicalProtectedTarget("/workspaces/123"), "/workspace/123");
   assert.equal(canonicalProtectedTarget("/workspaces/123/"), "/workspace/123");
-  assert.equal(canonicalProtectedTarget("/workspaces/123/projects"), null);
-  assert.equal(canonicalProtectedTarget("/workspaces/123/projects/456"), null);
+  assert.equal(canonicalProtectedTarget("/workspaces/123/projects"), "/workspace/123/projects");
+  assert.equal(canonicalProtectedTarget("/workspaces/123/projects/456"), "/workspace/123/projects/456");
   assert.equal(canonicalProtectedTarget("/workspace"), null);
 
   const proxySource = await read("src/proxy.ts");

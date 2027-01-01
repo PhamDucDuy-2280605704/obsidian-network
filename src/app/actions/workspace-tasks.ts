@@ -34,7 +34,7 @@ function optionalDate(formData: FormData, key: string): string | null | undefine
 
 function workspaceIdFromForm(formData: FormData): string {
   const value = textField(formData, "workspace_id");
-  if (!UUID_PATTERN.test(value)) redirect("/workspaces?status=invalid-workspace");
+  if (!UUID_PATTERN.test(value)) redirect("/workspace?status=invalid-workspace");
   return value;
 }
 
@@ -46,7 +46,7 @@ function idField(formData: FormData, key: string): string {
 
 async function requireWorkspaceWriter(formData: FormData): Promise<WorkspaceContext> {
   const workspaceId = workspaceIdFromForm(formData);
-  const projectPath = `/workspaces/${workspaceId}/projects`;
+  const projectPath = `/workspace/${workspaceId}/projects`;
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/login?status=setup");
 
@@ -82,9 +82,9 @@ async function requireWorkspaceOwner(formData: FormData): Promise<WorkspaceConte
 }
 
 function refreshWorkspaceTaskPaths(workspaceId: string, projectId?: string) {
-  revalidatePath(`/workspaces/${workspaceId}`);
-  revalidatePath(`/workspaces/${workspaceId}/projects`);
-  if (projectId) revalidatePath(`/workspaces/${workspaceId}/projects/${projectId}`);
+  revalidatePath(`/workspace/${workspaceId}`);
+  revalidatePath(`/workspace/${workspaceId}/projects`);
+  if (projectId) revalidatePath(`/workspace/${workspaceId}/projects/${projectId}`);
   revalidatePath("/dashboard");
 }
 

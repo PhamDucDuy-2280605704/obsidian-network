@@ -1,6 +1,6 @@
 # OBSIDIAN NETWORK
 
-OBSIDIAN NETWORK là nền tảng quản lý Workspace với sáu module: Public Home/Design System, Account/Auth, Dashboard, Workspace Management, In-app Notifications và Platform Admin.
+OBSIDIAN NETWORK là nền tảng quản lý Workspace với bảy module: Public Home/Design System, Account/Auth, Dashboard, Workspace Management, In-app Notifications, Platform Admin và Workspace Projects & Tasks.
 
 ## Stack
 
@@ -19,6 +19,7 @@ OBSIDIAN NETWORK là nền tảng quản lý Workspace với sáu module: Public
 | Workspace Management | Workspace, Owner/Member/Viewer, invitation, chuyển Owner, archive/restore |
 | In-app Notifications | Inbox cá nhân, read state, filter, pagination và preferences |
 | Platform Admin | Admin Portal riêng, users, Workspace operations, System Notifications, settings và audit/access logs |
+| Workspace Projects & Tasks | Project theo Workspace, Task theo Project, Kanban, assignment, priority và due date |
 
 Platform Admin là quyền cấp nền tảng, không phải Workspace role. User Portal và Admin Portal có session riêng. Chi tiết sản phẩm nằm trong `docs/PRODUCT-SCOPE.md`.
 
@@ -56,7 +57,7 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 & '.\scripts\RUN-VALIDATION.ps1'
 ```
 
-Lệnh trên thực hiện `npm test`, TypeScript, ESLint, `npm audit --audit-level=high`, production build và local production smoke.
+Lệnh trên thực hiện `npm test`, TypeScript, ESLint, `npm audit --audit-level=moderate`, production build và local production smoke.
 
 Các lệnh thành phần:
 
@@ -64,7 +65,7 @@ Các lệnh thành phần:
 npm test
 npm run typecheck
 npm run lint
-npm audit --audit-level=high
+npm audit --audit-level=moderate
 npm run build
 npm run test:smoke
 ```

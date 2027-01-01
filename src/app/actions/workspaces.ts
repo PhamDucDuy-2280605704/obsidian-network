@@ -9,7 +9,7 @@ import { invitationDeliveryErrorCode, sendWorkspaceInvitationEmail } from "@/lib
 import { isValidWorkspaceSlug, workspaceSlugFromName } from "@/lib/workspaces/slug";
 import { resolvePublicApplicationBaseUrl } from "@/lib/app-url";
 
-async function requireCurrentUser(nextPath = "/workspaces") {
+async function requireCurrentUser(nextPath = "/workspace") {
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/login?status=setup");
   const { data: { user }, error } = await supabase.auth.getUser();
@@ -31,7 +31,7 @@ function requireExpectedUser(formData: FormData, userId: string, path: string) {
   }
 }
 
-function requireWorkspaceId(formData: FormData, path = "/workspaces"): string {
+function requireWorkspaceId(formData: FormData, path = "/workspace"): string {
   const id = textField(formData, "workspace_id");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
     redirect(`${path}?status=invalid-workspace`);
@@ -41,21 +41,21 @@ function requireWorkspaceId(formData: FormData, path = "/workspaces"): string {
 
 function refreshWorkspacePaths(workspaceId?: string) {
   revalidatePath("/dashboard");
-  revalidatePath("/workspaces");
-  if (workspaceId) revalidatePath(`/workspaces/${workspaceId}`);
+  revalidatePath("/workspace");
+  if (workspaceId) revalidatePath(`/workspace/${workspaceId}`);
 }
 
 export async function createWorkspaceAction(formData: FormData) {
   const { supabase, user } = await requireCurrentUser();
-  requireExpectedUser(formData, user.id, "/workspaces");
-  if (!user.email_confirmed_at) redirect("/workspaces?status=email-unverified");
+  requireExpectedUser(formData, user.id, "/workspace");
+  if (!user.email_confirmed_at) redirect("/workspace?status=email-unverified");
 
   const name = textField(formData, "name");
   const description = textField(formData, "description") || null;
   const providedSlug = textField(formData, "slug");
   const slug = workspaceSlugFromName(providedSlug || name);
   if (!name || Array.from(name).length > 100 || (description && Array.from(description).length > 500) || !isValidWorkspaceSlug(slug)) {
-    redirect("/workspaces?status=invalid-workspace");
+    redirect("/workspace?status=invalid-workspace");
   }
 
   const { data, error } = await supabase.rpc("create_workspace", {
@@ -65,17 +65,17 @@ export async function createWorkspaceAction(formData: FormData) {
   });
   if (error || typeof data !== "string") {
     const status = error?.code === "23505" ? "slug-taken" : "create-error";
-    redirect(`/workspaces?status=${status}`);
+    redirect(`/workspace?status=${status}`);
   }
 
   refreshWorkspacePaths(data);
-  redirect(`/workspaces/${data}?status=created`);
+  redirect(`/workspace/${data}?status=created`);
 }
 
 export async function updateWorkspaceDetailsAction(formData: FormData) {
   const { supabase, user } = await requireCurrentUser();
-  const workspaceId = requireWorkspaceId(formData, "/workspaces");
-  const path = `/workspaces/${workspaceId}`;
+  const workspaceId = requireWorkspaceId(formData, "/workspace");
+  const path = `/workspace/${workspaceId}`;
   requireExpectedUser(formData, user.id, path);
   const name = textField(formData, "name");
   const description = textField(formData, "description") || null;
@@ -92,8 +92,8 @@ export async function updateWorkspaceDetailsAction(formData: FormData) {
 
 export async function changeWorkspaceSlugAction(formData: FormData) {
   const { supabase, user } = await requireCurrentUser();
-  const workspaceId = requireWorkspaceId(formData, "/workspaces");
-  const path = `/workspaces/${workspaceId}`;
+  const workspaceId = requireWorkspaceId(formData, "/workspace");
+  const path = `/workspace/${workspaceId}`;
   requireExpectedUser(formData, user.id, path);
   const slug = textField(formData, "slug").toLowerCase();
   if (!isValidWorkspaceSlug(slug)) redirect(`${path}?status=invalid-slug`);
@@ -106,7 +106,7 @@ export async function changeWorkspaceSlugAction(formData: FormData) {
 export async function changeWorkspaceMemberRoleAction(formData: FormData) {
   const { supabase, user } = await requireCurrentUser();
   const workspaceId = requireWorkspaceId(formData);
-  const path = `/workspaces/${workspaceId}`;
+  const path = `/workspace/${workspaceId}`;
   requireExpectedUser(formData, user.id, path);
   const targetUserId = textField(formData, "target_user_id");
   const role = textField(formData, "role");
@@ -124,7 +124,7 @@ export async function changeWorkspaceMemberRoleAction(formData: FormData) {
 export async function removeWorkspaceMemberAction(formData: FormData) {
   const { supabase, user } = await requireCurrentUser();
   const workspaceId = requireWorkspaceId(formData);
-  const path = `/workspaces/${workspaceId}`;
+  const path = `/workspace/${workspaceId}`;
   requireExpectedUser(formData, user.id, path);
   if (formData.get("confirm_remove") !== "yes") redirect(`${path}?status=confirmation-required`);
   const targetUserId = textField(formData, "target_user_id");
@@ -141,7 +141,7 @@ export async function removeWorkspaceMemberAction(formData: FormData) {
 export async function transferWorkspaceOwnerAction(formData: FormData) {
   const { supabase, user } = await requireCurrentUser();
   const workspaceId = requireWorkspaceId(formData);
-  const path = `/workspaces/${workspaceId}`;
+  const path = `/workspace/${workspaceId}`;
   requireExpectedUser(formData, user.id, path);
   if (formData.get("confirm_transfer") !== "yes") redirect(`${path}?status=confirmation-required`);
   const targetUserId = textField(formData, "target_user_id");
@@ -158,7 +158,7 @@ export async function transferWorkspaceOwnerAction(formData: FormData) {
 export async function archiveWorkspaceAction(formData: FormData) {
   const { supabase, user } = await requireCurrentUser();
   const workspaceId = requireWorkspaceId(formData);
-  const path = `/workspaces/${workspaceId}`;
+  const path = `/workspace/${workspaceId}`;
   requireExpectedUser(formData, user.id, path);
   if (formData.get("confirm_archive") !== "yes") redirect(`${path}?status=confirmation-required`);
   const { error } = await supabase.rpc("archive_workspace", { p_workspace_id: workspaceId });
@@ -170,7 +170,7 @@ export async function archiveWorkspaceAction(formData: FormData) {
 export async function restoreWorkspaceAction(formData: FormData) {
   const { supabase, user } = await requireCurrentUser();
   const workspaceId = requireWorkspaceId(formData);
-  const path = `/workspaces/${workspaceId}`;
+  const path = `/workspace/${workspaceId}`;
   requireExpectedUser(formData, user.id, path);
   const { error } = await supabase.rpc("restore_workspace", { p_workspace_id: workspaceId });
   if (error) redirect(`${path}?status=restore-error`);
@@ -239,7 +239,7 @@ async function currentWorkspaceName(supabase: NonNullable<Awaited<ReturnType<typ
 
 export async function createWorkspaceInvitationAction(formData: FormData) {
   const workspaceId = requireWorkspaceId(formData);
-  const path = `/workspaces/${workspaceId}`;
+  const path = `/workspace/${workspaceId}`;
   const { supabase, user } = await requireCurrentUser(path);
   requireExpectedUser(formData, user.id, path);
   if (!user.email_confirmed_at || !user.email) redirect(`${path}?status=email-unverified`);
@@ -269,7 +269,7 @@ export async function createWorkspaceInvitationAction(formData: FormData) {
 
 export async function resendWorkspaceInvitationAction(formData: FormData) {
   const workspaceId = requireWorkspaceId(formData);
-  const path = `/workspaces/${workspaceId}`;
+  const path = `/workspace/${workspaceId}`;
   const { supabase, user } = await requireCurrentUser(path);
   requireExpectedUser(formData, user.id, path);
   if (formData.get("confirm_resend") !== "yes") redirect(`${path}?status=confirmation-required`);
@@ -297,7 +297,7 @@ export async function resendWorkspaceInvitationAction(formData: FormData) {
 
 export async function revokeWorkspaceInvitationAction(formData: FormData) {
   const workspaceId = requireWorkspaceId(formData);
-  const path = `/workspaces/${workspaceId}`;
+  const path = `/workspace/${workspaceId}`;
   const { supabase, user } = await requireCurrentUser(path);
   requireExpectedUser(formData, user.id, path);
   if (formData.get("confirm_revoke") !== "yes") redirect(`${path}?status=confirmation-required`);
@@ -325,6 +325,6 @@ export async function acceptWorkspaceInvitationAction(formData: FormData) {
   const { data, error } = await supabase.rpc("accept_workspace_invitation", { p_token_hash: tokenHash });
   if (error || typeof data !== "string") redirect("/workspace-invitations/accept?status=invalid");
   revalidatePath("/dashboard");
-  revalidatePath("/workspaces");
-  redirect(`/workspaces/${data}?status=invitation-accepted`);
+  revalidatePath("/workspace");
+  redirect(`/workspace/${data}?status=invitation-accepted`);
 }
