@@ -41,7 +41,7 @@ jobs:
         run: npm run lint
 
       - name: Dependency vulnerability audit
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=moderate
 
       - name: Production build
         run: npm run build

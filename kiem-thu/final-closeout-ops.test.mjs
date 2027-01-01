@@ -19,55 +19,72 @@ const installerSourceTestOptions = installerSourcePath
   ? {}
   : { skip: "installer source is temporary and is inspected during the one-pass installer run" };
 
-test("Hosted migration filename, source test and closeout documentation are aligned", async () => {
-  const migration = await read("supabase/migrations/20261228064651_account_deletion_atomic_claim.sql");
-  const migrationFiles = (await readdir(path.join(root, "supabase/migrations"))).filter((name) => name.endsWith(".sql"));
-  const accountTest = await read("kiem-thu/quy-trinh-xoa-tai-khoan.test.mjs");
-  const entrypointTest = await read("kiem-thu/security-entrypoint-audit.test.mjs");
-  const releaseAcceptanceTest = await read("kiem-thu/san-sang-phat-hanh.test.mjs");
+test("Hosted migrations and current documentation match the verified 01/01/2027 checkpoint", async () => {
+  const migrationDirectory = path.join(root, "supabase/migrations");
+  const migrationFiles = (await readdir(migrationDirectory)).filter((name) => name.endsWith(".sql")).sort();
+  const expectedMigrations = [
+    "20261122131621_profiles_and_account_deletion_requests.sql",
+    "20261122155346_backfill_existing_user_profiles.sql",
+    "20261123163755_workspace_core.sql",
+    "20261124162332_workspace_invitations.sql",
+    "20261125130000_in_app_notifications.sql",
+    "20261212120000_platform_admin_readonly_console.sql",
+    "20261223120000_separate_admin_portal.sql",
+    "20261223130000_deletion_email_confirmation.sql",
+    "20261224102827_admin_system_notification_audit_atomic.sql",
+    "20261224114431_admin_profiles_service_role_read.sql",
+    "20261224124352_foreign_key_supporting_indexes.sql",
+    "20261224124408_account_deletion_finalization.sql",
+    "20261227063319_system_notification_read_markers_server_managed.sql",
+    "20261228064651_account_deletion_atomic_claim.sql",
+    "20261230002850_fix_account_deletion_claim_output_column_ambiguity.sql",
+    "20261230100000_workspace_projects_tasks.sql",
+    "20261231120000_projects_tasks_role_boundaries.sql",
+    "20261231234246_projects_tasks_and_account_deletion_fk_indexes.sql",
+  ];
+  assert.deepEqual(migrationFiles, expectedMigrations, "The source migration inventory must contain the 18 reviewed migrations exactly once.");
+
+  const indexMigration = await read("supabase/migrations/20261231234246_projects_tasks_and_account_deletion_fk_indexes.sql");
+  const pgTap = await read("supabase/tests/projects_tasks_and_account_deletion_fk_indexes.test.sql");
+  const roleBoundary = await read("supabase/migrations/20261231120000_projects_tasks_role_boundaries.sql");
+  const deletionClaimFix = await read("supabase/migrations/20261230002850_fix_account_deletion_claim_output_column_ambiguity.sql");
   const db = await read("docs/DATABASE-MIGRATIONS.md");
   const security = await read("docs/SECURITY.md");
   const quality = await read("docs/QUALITY-AND-ACCEPTANCE.md");
   const aggregator = await read("kiem-thu/chay-toan-bo.test.mjs");
-  const deployedWorkspaceTasksMigration = "20261230100000_workspace_projects_tasks.sql";
-  const pendingRoleBoundaryMigration = "20261231120000_projects_tasks_role_boundaries.sql";
-  const pendingDeletionClaimMigration = migrationFiles.find((name) => /^\d{14}_fix_account_deletion_claim_output_column_ambiguity\.sql$/.test(name));
-  const hostedAlignedMigrationFiles = migrationFiles.filter((name) =>
-    name !== pendingRoleBoundaryMigration && !/^\d{14}_fix_account_deletion_claim_output_column_ambiguity\.sql$/.test(name)
-  );
-  assert.equal(hostedAlignedMigrationFiles.length, 15, "Expected the 15 source migrations aligned with the verified Hosted checkpoint.");
-  assert.ok(migrationFiles.includes(deployedWorkspaceTasksMigration), "Expected the initial Projects & Tasks migration to be present and Hosted-aligned.");
-  assert.ok(migrationFiles.includes(pendingRoleBoundaryMigration), "Expected the role-boundary follow-up migration to remain pending locally.");
-  assert.ok(pendingDeletionClaimMigration, "Expected the local Account Deletion ambiguity fix migration to exist as pending source.");
-  const featureDocs = await read("docs/WORKSPACE-TASKS-PROJECTS.md");
-  assert.match(featureDocs, /20261230100000_workspace_projects_tasks\.sql/);
-  assert.match(featureDocs, /không tự chạy migration trên Supabase Hosted/i);
-  const localDbFixDocs = await read("docs/LOCAL-DATABASE-TEST-REMEDIATION.md");
-  assert.match(localDbFixDocs, /không áp dụng lên Supabase Hosted/i);
-  assert.match(localDbFixDocs, /fix_account_deletion_claim_output_column_ambiguity/);
-  assert.ok(migrationFiles.includes("20261228064651_account_deletion_atomic_claim.sql"));
-  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.claim_account_deletion_request/);
-  assert.match(accountTest, /20261228064651_account_deletion_atomic_claim\.sql/);
-  assert.doesNotMatch(accountTest, /20261227161500_account_deletion_atomic_claim\.sql/);
-  assert.match(entrypointTest, /20261228064651_account_deletion_atomic_claim\.sql/);
-  assert.doesNotMatch(entrypointTest, /20261227161500_account_deletion_atomic_claim\.sql/);
-  assert.ok(releaseAcceptanceTest.includes("assert.match(db, /15\\/15 source migrations khớp Hosted history/);"));
-  assert.ok(releaseAcceptanceTest.includes("assert.match(security, /15\\/15/);"));
-  assert.ok(releaseAcceptanceTest.includes("assert.match(security, /48 public SECURITY DEFINER functions/);"));
-  const newDbAnchor = String.raw`assert.match(db, /15\/15 source migrations khớp Hosted history/);`;
-  const newSecurityCountAnchor = String.raw`assert.match(security, /48\/48/);`;
-  assert.equal(releaseAcceptanceTest.split(newDbAnchor).length - 1, 2);
-  assert.equal(releaseAcceptanceTest.split(newSecurityCountAnchor).length - 1, 2);
-  assert.ok(releaseAcceptanceTest.includes("assert.match(security, /48\\/48/);"));
-  assert.match(db, /15\/15 source migrations khớp Hosted history/);
-  assert.match(db, /20261228064651[\s\S]*account_deletion_atomic_claim/);
-  assert.match(security, /48 public SECURITY DEFINER functions/);
-  assert.match(security, /48\/48 pinned empty search_path/);
-  assert.match(quality, /Final closeout — verified 28\/12\/2026/);
-  assert.match(quality, /exclude managed Auth users\/sessions\/MFA and Storage metadata\/object binaries/);
+  const dbStart = db.indexOf("## 1. Trạng thái hiện tại — verified read-only 01/01/2027");
+  const dbEnd = db.indexOf("## 2. Migration inventory", dbStart + 1);
+  assert.ok(dbStart >= 0 && dbEnd > dbStart, "Current database checkpoint section must exist.");
+  const currentDb = db.slice(dbStart, dbEnd);
+  const securityStart = security.indexOf("## Supabase Hosted — verified read-only security review 01/01/2027");
+  const securityEnd = security.indexOf("Historical Hosted checkpoints bên dưới", securityStart + 1);
+  assert.ok(securityStart >= 0 && securityEnd > securityStart, "Current security checkpoint section must exist.");
+  const currentSecurity = security.slice(securityStart, securityEnd);
+
+  assert.match(currentDb, /18 migration source/);
+  assert.match(currentDb, /18 migration đã áp dụng/);
+  assert.match(currentDb, /18\/18 version và tên migration/);
+  assert.match(currentDb, /20261231234246_projects_tasks_and_account_deletion_fk_indexes/);
+  assert.doesNotMatch(currentDb, /pending Hosted|đang chờ review\/approval/i);
+  assert.match(indexMigration, /CREATE INDEX IF NOT EXISTS account_deletion_requests_user_id_idx/);
+  assert.match(indexMigration, /CREATE INDEX IF NOT EXISTS workspace_tasks_project_workspace_fk_idx/);
+  assert.doesNotMatch(indexMigration, /\b(DROP|TRUNCATE|DELETE FROM|UPDATE|GRANT|REVOKE)\b/i);
+  assert.match(pgTap, /SELECT plan\(8\)/);
+  assert.match(roleBoundary, /update_workspace_task_progress/);
+  assert.match(roleBoundary, /Only Workspace Owner/);
+  assert.match(roleBoundary, /Members can create only self-assigned standard Tasks/);
+  assert.match(deletionClaimFix, /CREATE OR REPLACE FUNCTION public\.claim_account_deletion_request/);
+  assert.match(currentSecurity, /18\/18 source migrations/);
+  assert.match(currentSecurity, /18\/18 public tables have RLS enabled/);
+  assert.match(currentSecurity, /49 public SECURITY DEFINER functions/);
+  assert.match(currentSecurity, /unindexed_foreign_keys/);
+  assert.match(currentSecurity, /do not bulk-revoke EXECUTE/i);
+  assert.match(quality, /GitHub Actions Quality #28/);
+  assert.match(quality, /NOT RUN/);
   assert.equal((aggregator.match(/import "\.\/final-closeout-ops\.test\.mjs";/g) ?? []).length, 1);
   assert.equal((aggregator.match(/"final-closeout-ops\.test\.mjs"/g) ?? []).length, 1);
 });
+
 
 test("Hosted backup is pinned, remote-only, scope-limited, and protected from repository output", async () => {
   const backup = await read("scripts/Backup-Supabase-Hosted-Database.ps1");
@@ -259,28 +276,29 @@ test("Closeout documentation distinguishes prepared work from unexecuted operati
   assert.match(incident, /do not change Production/);
 });
 
-test("Release-acceptance test migration updates repeated Hosted counts without rewriting historical Quality evidence", () => {
-  const oldDb = String.raw`assert.match(db, /13\/13 source migrations khớp Hosted history/);`;
-  const newDb = String.raw`assert.match(db, /14\/14 source migrations khớp Hosted history/);`;
-  const oldSecurityMigration = String.raw`assert.match(security, /13\/13/);`;
-  const newSecurityMigration = String.raw`assert.match(security, /14\/14/);`;
-  const oldFunctionCount = String.raw`assert.match(security, /36 public SECURITY DEFINER functions/);`;
-  const newFunctionCount = String.raw`assert.match(security, /40 public SECURITY DEFINER functions/);`;
-  const oldSearchPathCount = String.raw`assert.match(security, /36\/36/);`;
-  const newSearchPathCount = String.raw`assert.match(security, /40\/40/);`;
-  let source = [oldDb, oldDb, oldSecurityMigration, oldFunctionCount, oldSearchPathCount, oldSearchPathCount, '"13/13",'].join("\n");
-  assert.equal(source.split(oldDb).length - 1, 2);
-  assert.equal(source.split(oldSearchPathCount).length - 1, 2);
-  source = source.replaceAll(oldDb, newDb)
-    .replace(oldSecurityMigration, newSecurityMigration)
-    .replace(oldFunctionCount, newFunctionCount)
-    .replaceAll(oldSearchPathCount, newSearchPathCount);
-  assert.equal(source.split(newDb).length - 1, 2);
-  assert.equal(source.split(newSearchPathCount).length - 1, 2);
-  assert.ok(source.includes('"13/13",'), "historical Quality evidence must remain unchanged");
-  assert.ok(!source.includes(oldDb) && !source.includes(oldSecurityMigration));
-  assert.ok(!source.includes(oldFunctionCount) && !source.includes(oldSearchPathCount));
+test("Release-acceptance assertions track the current Hosted checkpoint without rewriting dated history", async () => {
+  const releaseAcceptanceTest = await read("kiem-thu/san-sang-phat-hanh.test.mjs");
+  const db = await read("docs/DATABASE-MIGRATIONS.md");
+  const security = await read("docs/SECURITY.md");
+  const currentDbStart = db.indexOf("## 1. Trạng thái hiện tại — verified read-only 01/01/2027");
+  const currentDbEnd = db.indexOf("## 2. Migration inventory", currentDbStart + 1);
+  const currentSecurityStart = security.indexOf("## Supabase Hosted — verified read-only security review 01/01/2027");
+  const currentSecurityEnd = security.indexOf("Historical Hosted checkpoints bên dưới", currentSecurityStart + 1);
+  assert.ok(currentDbStart >= 0 && currentDbEnd > currentDbStart);
+  assert.ok(currentSecurityStart >= 0 && currentSecurityEnd > currentSecurityStart);
+  const currentDb = db.slice(currentDbStart, currentDbEnd);
+  const currentSecurity = security.slice(currentSecurityStart, currentSecurityEnd);
+
+  assert.match(releaseAcceptanceTest, /18 migration đã áp dụng/);
+  assert.match(releaseAcceptanceTest, /18\/18 version và tên migration/);
+  assert.match(releaseAcceptanceTest, /49 public SECURITY DEFINER functions/);
+  assert.match(currentDb, /18\/18 version và tên migration/);
+  assert.match(currentSecurity, /49\/49 have `search_path = ''`/);
+  assert.match(currentSecurity, /\*\*40\*\* are executable by `authenticated`/);
+  assert.match(releaseAcceptanceTest, /do not bulk-revoke EXECUTE/i);
+  assert.doesNotMatch(releaseAcceptanceTest, /15\/15 source migrations khớp Hosted history|48 public SECURITY DEFINER functions|48\/48/);
 });
+
 
 test("Installed PowerShell helper scripts and active installer use UTF-8 BOM for Windows PowerShell 5.1", async () => {
   const scripts = [

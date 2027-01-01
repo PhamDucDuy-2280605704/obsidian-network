@@ -1,7 +1,18 @@
-> **Historical closeout snapshot (30/12/2026):** the latest verified evidence is in [`docs/CLOSEOUT-2026-12-30.md`](./CLOSEOUT-2026-12-30.md). It supersedes older commit/deployment checkpoints in the historical sections below. Do not promote historical `NOT RUN`, `SKIP` or PASS evidence to the current HEAD without a matching rerun.
+> **Current audit — 01/01/2027 (read-only):** GitHub `master` HEAD is `2e13c3e6dd9a244798a296404dc76d08552e6f3b`. GitHub Actions Quality #28 (`52962207852`): **SUCCESS**; TypeScript, ESLint, dependency audit, production build and smoke test completed successfully. Vercel Production deployment `dpl_FM1P9fNN4ZTMdgwYgEcG8arcS3y6` is **READY** from that commit; the selected 7-day runtime error query found no runtime errors.
+>
+> **Supabase Hosted:** `ACTIVE_HEALTHY`; **18/18** source migrations are applied through `20261231234246_projects_tasks_and_account_deletion_fk_indexes`; **18/18** public tables have RLS. Catalog checks found no direct table SELECT for `anon` and no direct table INSERT/UPDATE/DELETE for `authenticated`. The seven supporting FK indexes are present and Performance Advisor no longer reports unindexed foreign keys.
+>
+> **Security remainder:** 49/49 public SECURITY DEFINER functions use an empty `search_path`; 40 are executable by authenticated and 0 by anon. Keep per-function guards and do not bulk-revoke. Six no-policy tables are server-managed with no browser table privileges. Thirteen unused-index INFO findings are workload snapshots, not instructions to drop indexes. Leaked Password Protection is only available on Supabase Pro and above; the current organization is Free.
+>
+> **Local final closeout:** this release installer re-runs the Windows full validation, strict moderate-severity dependency audit, Production HTTP/browser GET-only acceptance and static security reports. The previous local checkpoint was **346 total / 341 PASS / 0 FAIL / 5 SKIP**; the five SKIP are not PASS. The Windows validation was not run on their machine for this final lockfile/index checkpoint; the installer records a fresh result below only after the current run succeeds. The earlier validation log was not the final lockfile/index checkpoint. This bundle will rerun it on the user's machine.
+>
+> **Still NOT RUN:** isolated PostgreSQL/pgTAP suites on a dedicated target, destructive Account Deletion E2E, two-user targeted System Notification recipient isolation, and full authenticated Owner/Member/Viewer/Admin browser acceptance unless the explicit dedicated-test-account permission matrix is configured. Full CSP review and backup/restore drill also remain separate release gates. **SKIP is not PASS.**
 
-> **Hosted follow-up 31/12/2026:** after the separately approved Projects & Tasks base migration, Hosted has 15 applied migrations and 18 public tables with RLS; the source tree has 17 migration files. `20261230002850` (Account Deletion claim fix) and `20261231120000` (Projects & Tasks role-boundary hardening) remain pending. The v5 local Owner/Member UI must not be deployed until the role-boundary migration is reviewed and applied. No pending migration was applied by this UX repair.
 
+
+> **Windows final closeout — 01/01/2027 (installer transcript: $([IO.Path]::GetFileName(D:\Dowloads\obsidian-network-final-release-reports-20270101-071027\INSTALL-LOG.txt))):** 
+pm test result **not parsed total / not parsed PASS / not parsed FAIL / not parsed SKIP**. The script continued only after full Run-Final-Closeout.ps1 success; TypeScript, ESLint, strict 
+pm audit --audit-level=moderate, production build, local smoke, Production HTTP/browser GET-only acceptance and static source-security reports passed. Authenticated permission matrix: **NOT RUN / SKIP if dedicated identities and explicit opt-in are not configured**. SKIP is not PASS.
 <!-- CLOSEOUT-BATCH-07-2026-12-30 -->
 # Quality & Acceptance — OBSIDIAN NETWORK
 

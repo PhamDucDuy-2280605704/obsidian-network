@@ -39,22 +39,25 @@ Rate limiting, retention/anonymization, backup erasure và legal hold cần quy�
 
 ## Projects & Tasks implementation boundary
 
-`workspace_projects` và `workspace_tasks` được tạo bởi migration `20261230100000_workspace_projects_tasks.sql`, hiện đã áp dụng trên Hosted. Cả hai bảng bật RLS; `authenticated` chỉ có SELECT theo Workspace membership, direct DML bị thu hồi; mọi write qua RPC `SECURITY DEFINER` với `search_path = ''` và grant EXECUTE tường minh. Follow-up `20261231120000_projects_tasks_role_boundaries.sql` vẫn pending: cho đến khi migration này được duyệt và áp dụng, không coi quyền Owner-only/Member-progress-only trong source local là quyền đã có trên Hosted. Không dùng `service_role` trong User Portal actions.
+`workspace_projects` và `workspace_tasks` được tạo bởi migration `20261230100000_workspace_projects_tasks.sql`; migration role-boundary `20261231120000_projects_tasks_role_boundaries.sql` cũng đã được áp dụng trên Hosted. Cả hai bảng bật RLS; `authenticated` chỉ có SELECT theo Workspace membership và không có direct table DML. Mọi thao tác ghi đi qua RPC `SECURITY DEFINER` với `search_path = ''` và grant EXECUTE tường minh. Owner quản lý Project và chi tiết Task; Member chỉ được tạo Task tiêu chuẩn tự giao cho mình và cập nhật trạng thái tiến độ của Task được giao cho chính mình; Viewer chỉ đọc. Các RPC kiểm tra actor bằng `auth.uid()` và role của membership trong đúng Workspace. Không dùng `service_role` trong User Portal actions.
 
-## Supabase Hosted — verified follow-up 31/12/2026
+## Supabase Hosted — verified read-only security review 01/01/2027
 
-Project `bgmyndhwlkglqrvfunsx`, PostgreSQL 17.12, region `ap-southeast-2`, status `ACTIVE_HEALTHY`.
+Project `bgmyndhwlkglqrvfunsx`, PostgreSQL 17.12, region `ap-southeast-2`, status `ACTIVE_HEALTHY` (organization plan: Free).
 
-- Hosted migration history contains **15 versions** through `20261230100000_workspace_projects_tasks`; **15/15 source migrations khớp Hosted history**; source tree contains **17 migrations**. The `20261230002850` Account Deletion claim fix and `20261231120000` Projects & Tasks role-boundary migration remain pending review and have not been applied.
-- The base Project/Task schema now exists on Hosted: `workspace_projects`, `workspace_tasks`, `list_workspace_projects` and the base Project/Task RPCs are present. Both new tables have RLS enabled; authenticated clients have SELECT only and no direct table DML.
-- The follow-up role-boundary migration is not applied. The stricter local Owner/Member controls and `update_workspace_task_progress` RPC are not yet the Hosted authorization contract; do not deploy the v5 UI before the migration is reviewed and applied.
-- The Hosted base Project/Task migration added eight SECURITY DEFINER RPCs. The current catalog aggregate is **48 public SECURITY DEFINER functions**, with **48/48 pinned empty search_path**; **39** are executable by `authenticated`, **0** by `anon`, and **8** by `service_role`. These counts describe grants/search-path, not proof of authorization semantics; keep negative tests per role.
-- Hosted `claim_account_deletion_request(text)` and `retry_account_deletion_claim(text)` still have the pre-fix function definitions. Do not perform Account Deletion acceptance on Hosted until the `20261230002850` migration is separately reviewed and applied.
-- Current critical Advisor findings: none. Warning findings include Leaked Password Protection disabled and the authenticated-callable SECURITY DEFINER aggregate; do not bulk-revoke EXECUTE based solely on that warning.
-- The app's server-side client prefers the modern `SUPABASE_SECRET_KEY` (`sb_secret_...`) and retains a strictly validated, unexpired legacy `service_role` JWT fallback. Never put either key in `NEXT_PUBLIC_*`, client code, source control, ZIPs or logs.
-- This documentation follow-up did not apply the two pending migrations or modify Hosted data/settings.
+- Hosted migration history có **18/18 source migrations đã áp dụng**, mới nhất `20261231234246_projects_tasks_and_account_deletion_fk_indexes`.
+- Catalog confirms **18/18 public tables have RLS enabled**; no public table grants direct `SELECT` to `anon`; no public table grants direct `INSERT`, `UPDATE` or `DELETE` to `authenticated` (0 such tables).
+- There are **49 public SECURITY DEFINER functions**; **49/49 have `search_path = ''`** (49/49 ghim empty search_path); **40** are executable by `authenticated`, **0** by `anon`, **8** by `service_role`. There are **40 authenticated-callable SECURITY DEFINER functions** flagged by Advisor. Đây là thống kê ACL/search_path, không tự chứng minh logic authorization; giữ negative authorization tests theo từng RPC và Do not bulk-revoke EXECUTE.
+- Các RPC quản trị tạo/xóa System Notification vẫn server-role-only; actor được xác minh qua `platform_admins`, audit và mutation nằm trong cùng transaction. Inbox/read-marker chỉ trả và ghi broadcast hoặc notification target tới `auth.uid()`.
+- Sau migration index, Supabase Performance Advisor không còn finding `unindexed_foreign_keys` (unindexed foreign keys). Các FK còn lại đều có supporting index hợp lệ; FK assignee nullable được hỗ trợ bởi partial index `(workspace_id, assignee_user_id)` với predicate `assignee_user_id IS NOT NULL`.
+- Performance Advisor còn 13 `unused_index` findings INFO. Một số index vừa tạo sẽ tiếp tục chưa có usage khi workload ít; không drop chỉ nhằm giảm số cảnh báo.
+- Security Advisor còn 40 authenticated-callable SECURITY DEFINER WARN; đây là RPC được thiết kế cho authenticated nhưng phải giữ per-function guard và negative authorization tests. There are **6 RLS-enabled tables without policies**; đây là bảng server-managed. Catalog does not grant direct table SELECT to `anon` or direct table INSERT/UPDATE/DELETE to `authenticated`. `authenticated chỉ có SELECT` theo các luồng table đã mở; **0 bảng có browser INSERT/UPDATE/DELETE**. Không thêm policy rộng hoặc thu hồi quyền hàng loạt.
+- **Leaked Password Protection disabled** là cảnh báo Auth còn lại. Tính năng Pwned Passwords/HaveIBeenPwned chỉ có từ Supabase Pro trở lên; organization hiện Free nên không thể bật ở plan này. Không tự nâng cấp plan hoặc phát sinh chi phí. Xem [Supabase Password security](https://supabase.com/docs/guides/auth/password-security).
+- Các index mới chỉ thay đổi cấu trúc tối ưu truy vấn; không thay đổi rows, grants, RLS, policies, functions, triggers, Auth config hoặc secrets.
 
-The detailed local-to-Hosted setup and pending deployment boundary are recorded in `docs/HOSTED-RECOVERY-2026-12-30.md`.
+Security Advisor findings không thay thế pentest. Do not run destructive acceptance tests against real users. Account Deletion end-to-end, targeted notification hai-user isolation, authenticated browser role matrix, full CSP review và backup/restore drill vẫn cần test target/identities chuyên biệt.
+
+Historical Hosted checkpoints bên dưới được giữ nguyên như bằng chứng có ngày; dùng mục này và `docs/DATABASE-MIGRATIONS.md` làm trạng thái mới nhất.
 
 ## Supabase Hosted — verified review 28/12/2026 (read-only catalog and Advisor)
 

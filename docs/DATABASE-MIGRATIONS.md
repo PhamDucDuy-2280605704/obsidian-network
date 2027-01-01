@@ -1,24 +1,21 @@
 # Database migrations — OBSIDIAN NETWORK
 
-**Checkpoint read-only:** 31/12/2026  
+**Checkpoint read-only:** 01/01/2027  
 **Supabase project:** `bgmyndhwlkglqrvfunsx` · **Region:** `ap-southeast-2` · **PostgreSQL:** `17.12.0.002` · **Status:** `ACTIVE_HEALTHY`
 
-## 1. Trạng thái hiện tại — verified follow-up 31/12/2026
+## 1. Trạng thái hiện tại — verified read-only 01/01/2027
 
-Đối chiếu source hiện có trong archive với Supabase Hosted migration history:
+Đối chiếu source `supabase/migrations/` với migration history Hosted và catalog PostgreSQL:
 
-- `supabase/migrations/` có **17 migration source**: 15 version đã khớp Hosted và 2 migration follow-up còn pending.
-- Sau khi migration Projects & Tasks nền được áp dụng riêng theo phê duyệt, **15/15 source migrations khớp Hosted history**. Hai migration mới hơn vẫn đang chờ review/approval và chưa áp dụng.
-- Supabase Hosted đã áp dụng **15 migration**, đến `20261230100000_workspace_projects_tasks`.
-- Hai migration source đang chờ review/approval, **chưa áp dụng trên Hosted**:
-  - `20261230002850_fix_account_deletion_claim_output_column_ambiguity` — sửa ambiguity trong output-column của Account Deletion claim/retry RPC.
-  - `20261231120000_projects_tasks_role_boundaries` — siết quyền Owner/Member, thêm progress-only RPC cho Member và điều kiện hoàn thành Project.
-- `public.workspace_projects`, `public.workspace_tasks` và các RPC nền Project/Task đã tồn tại trên Hosted; cả hai bảng bật RLS. Migration role-boundary mới chưa được áp dụng, do đó quy tắc Owner-only/Member-progress-only trong source local chưa có hiệu lực trên Hosted.
-- Truy vấn read-only xác nhận Hosted `claim_account_deletion_request(text)` và `retry_account_deletion_claim(text)` vẫn ở bản trước migration `20261230002850`.
-- Không có lệnh `db push`, apply migration, DDL, DML, GRANT/REVOKE, RLS hoặc thay đổi Auth settings nào được thực hiện trong lần rà soát này.
-- Projects & Tasks base migration đã được áp dụng riêng theo phê duyệt; Account Deletion claim fix và role-boundary follow-up vẫn chưa được áp dụng chỉ vì source/migration tồn tại trong repository.
+- Repository có **18 migration source**; Supabase Hosted có **18 migration đã áp dụng**, khớp **18/18 version và tên migration**. Migration mới nhất: `20261231234246_projects_tasks_and_account_deletion_fk_indexes`.
+- Migration `20261231234246` chỉ bổ sung 7 B-tree indexes cho FK; không sửa hàng dữ liệu, grants, policies, functions hoặc Auth settings.
+- Bảy index đã xác minh trên Hosted: `account_deletion_requests(user_id)`, `workspace_projects(created_by)`, `workspace_projects(updated_by)`, `workspace_tasks(archived_by)`, `workspace_tasks(created_by)`, `workspace_tasks(project_id, workspace_id)`, `workspace_tasks(updated_by)`.
+- Không còn migration source nào đang chờ áp dụng. Hai migration `20261230002850_fix_account_deletion_claim_output_column_ambiguity` và `20261231120000_projects_tasks_role_boundaries` đều đã có trong Hosted history trước migration index này.
+- Catalog xác nhận **18/18 public tables bật RLS**; không có direct `SELECT` grant cho `anon`, không có direct `INSERT/UPDATE/DELETE` grant cho `authenticated`.
+- Performance Advisor sau migration không còn finding `unindexed_foreign_keys`. FK assignee nullable được cover bởi partial index `(workspace_id, assignee_user_id) WHERE assignee_user_id IS NOT NULL`; index chỉ bỏ qua rows assignee NULL, vốn không phải reference trong FK.
+- Còn 13 finding `unused_index` mức INFO trong snapshot workload hiện tại. Không drop index chỉ vì chưa được dùng trong thời gian ngắn; cần đo workload và query plan trước.
 
-Migration history equality không thay thế kiểm tra schema, function body, constraints hoặc runtime acceptance. Chi tiết security catalog duy trì trong `docs/SECURITY.md`. Ứng dụng local có thể kết nối Hosted bằng URL/publishable key và server-only secret key; chức năng phụ thuộc hai migration còn chờ duyệt vẫn chưa sẵn sàng cho đến khi các migration được review và apply riêng.
+Migration history equality không thay thế kiểm tra schema, function body, policies, ACL hoặc runtime acceptance. Các kiểm thử pgTAP cần PostgreSQL target cô lập; không chạy `supabase/tests/*.sql` trên Supabase Hosted.
 
 ## 2. Migration inventory
 
@@ -38,9 +35,10 @@ Migration history equality không thay thế kiểm tra schema, function body, c
 | `20261224124408` | `account_deletion_finalization` | Service-role-only finalizer cho retained deletion request |
 | `20261227063319` | `system_notification_read_markers_server_managed` | Browser chỉ SELECT read markers; mọi ghi đi qua recipient-scoped RPC |
 | `20261228064651` | `account_deletion_atomic_claim` | Atomic claim/retry/renew/release trước Auth deletion; recovery lease và finalizer server-only |
-| `20261230002850` | `fix_account_deletion_claim_output_column_ambiguity` | Sửa ambiguity do output-column trùng tên trong claim/retry RPC (pending Hosted) |
+| `20261230002850` | `fix_account_deletion_claim_output_column_ambiguity` | Sửa ambiguity do output-column trùng tên trong claim/retry RPC (đã áp dụng Hosted) |
 | `20261230100000` | `workspace_projects_tasks` | Projects, Tasks, tenant-scoped RLS, assignee cleanup, archive/restore và RPC (đã áp dụng Hosted) |
-| `20261231120000` | `projects_tasks_role_boundaries` | Owner quản lý Project/Task; Member tự tạo việc và chỉ cập nhật tiến độ việc được giao; hoàn thành Project có điều kiện (pending Hosted) |
+| `20261231120000` | `projects_tasks_role_boundaries` | Owner quản lý Project/Task; Member tự tạo việc và chỉ cập nhật tiến độ việc được giao; hoàn thành Project có điều kiện (đã áp dụng Hosted) |
+| `20261231234246` | `projects_tasks_and_account_deletion_fk_indexes` | Bổ sung 7 B-tree supporting indexes cho các foreign key còn thiếu |
 
 ## 3. Schema source và Hosted
 

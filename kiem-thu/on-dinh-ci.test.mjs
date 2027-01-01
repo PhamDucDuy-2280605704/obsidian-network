@@ -26,7 +26,7 @@ test("CI workflow runs tests, typecheck, lint, audit, production build, and smok
     "run: npm test",
     "run: npm run typecheck",
     "run: npm run lint",
-    "run: npm audit --audit-level=high",
+    "run: npm audit --audit-level=moderate",
     "run: npm run build",
     "run: npm run test:smoke",
   ]) {

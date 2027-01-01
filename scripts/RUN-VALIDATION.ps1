@@ -26,7 +26,7 @@ try {
     Invoke-NpmStep -Name "Unit / source tests" -Arguments @("test")
     Invoke-NpmStep -Name "TypeScript typecheck" -Arguments @("run", "typecheck")
     Invoke-NpmStep -Name "ESLint" -Arguments @("run", "lint")
-    Invoke-NpmStep -Name "Dependency vulnerability audit" -Arguments @("audit", "--audit-level=high")
+    Invoke-NpmStep -Name "Dependency vulnerability audit" -Arguments @("audit", "--audit-level=moderate")
     Invoke-NpmStep -Name "Production build" -Arguments @("run", "build")
     Invoke-NpmStep -Name "Production smoke test" -Arguments @("run", "test:smoke")
 

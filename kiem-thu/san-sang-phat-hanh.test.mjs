@@ -13,6 +13,14 @@ function assertContainsAll(source, phrases, label) {
   }
 }
 
+function sectionBetween(source, startHeading, endHeading) {
+  const start = source.indexOf(startHeading);
+  assert.ok(start >= 0, `missing section: ${startHeading}`);
+  const end = endHeading ? source.indexOf(endHeading, start + startHeading.length) : source.length;
+  assert.ok(end > start, `cannot locate end of section: ${startHeading}`);
+  return source.slice(start, end);
+}
+
 test("README points to the canonical project documents only", async () => {
   const readme = await read("README.md");
   assert.match(readme, /DEVELOPMENT-STANDARD\.md/);
@@ -26,25 +34,23 @@ test("README points to the canonical project documents only", async () => {
   }
 });
 
-test("Quality document distinguishes current user-confirmed Production acceptance from manual gates", async () => {
+test("Quality document separates current CI/deployment evidence from manual acceptance gates", async () => {
   const quality = await read("docs/QUALITY-AND-ACCEPTANCE.md");
-  assertContainsAll(quality, [
-    "HEAD `0d163e2e8396e39e7b19e0ef8be38a726f2564bc`",
-    "Quality #19 (`52067695337`): **SUCCESS**",
-    "dpl_HVXFwHbaowgXfdsNzZNjaBfgcQxn",
-    "217 tổng / 214 PASS / 0 FAIL / 3 SKIP",
-    "13/13",
-    "PRODUCTION HTTP ACCEPTANCE PASSED",
-    "BROWSER ACCEPTANCE PASSED for public pages and tested viewports",
-    "24/24 PASS",
-    "CSP Report-Only browser events:",
-    "authenticated Workspace/Admin",
+  const current = sectionBetween(quality, "> **Current audit — 01/01/2027 (read-only):**", "<!-- CLOSEOUT-BATCH-07-2026-12-30 -->");
+  assertContainsAll(current, [
+    "GitHub `master` HEAD is `2e13c3e6dd9a244798a296404dc76d08552e6f3b`",
+    "Quality #28 (`52962207852`): **SUCCESS**",
+    "dpl_FM1P9fNN4ZTMdgwYgEcG8arcS3y6",
+    "18/18",
+    "PostgreSQL/pgTAP suites",
     "NOT RUN",
-    "SKIP không được tính là PASS",
-  ], "Quality and acceptance");
-  assert.match(quality, /không phải toàn bộ Workspace\/Admin authenticated screens/i);
+  ], "Current quality checkpoint");
+  const normalizedCurrent = current.replace(/[ `*_]/g, "").replace(/\s+/g, " ");
+  assert.match(normalizedCurrent, /SKIP.{0,160}PASS|PASS.{0,160}SKIP/i);
+  assert.match(current, /was not run on their machine/i);
   assert.match(quality, /Backup\/restore drill/);
 });
+
 
 test("Product scope contains the six approved modules and explicitly excludes out-of-scope features", async () => {
   const scope = await read("docs/PRODUCT-SCOPE.md");
@@ -94,12 +100,22 @@ test("Development standard prohibits unapproved Hosted mutations and destructive
   assert.match(standard, /Không commit\/push thay người dùng/);
 });
 
-test("Database documentation matches the verified Hosted migration history and keeps Local SQL tests opt-in", async () => {
+test("Database documentation matches all currently applied Hosted migrations and keeps Local SQL tests opt-in", async () => {
   const db = await read("docs/DATABASE-MIGRATIONS.md");
-  assert.match(db, /15\/15 source migrations khớp Hosted history/);
+  const current = sectionBetween(db, "## 1. Trạng thái hiện tại — verified read-only 01/01/2027", "## 2. Migration inventory");
+  assertContainsAll(current, [
+    "18 migration source",
+    "18 migration đã áp dụng",
+    "18/18 version và tên migration",
+    "20261231120000_projects_tasks_role_boundaries",
+    "20261231234246_projects_tasks_and_account_deletion_fk_indexes",
+    "Không còn migration source nào",
+  ], "Hosted migration checkpoint");
+  assert.doesNotMatch(current, /pending Hosted|đang chờ review\/approval/i);
   assert.match(db, /\|\s*`20261227063319`\s*\|\s*`system_notification_read_markers_server_managed`\s*\|/);
-  assert.match(db, /Hai migration source đang chờ review\/approval/);
-  assert.doesNotMatch(db, /12\/13 source migrations|PENDING \/ NOT APPLIED/);
+  assert.match(db, /\|\s*`20261230002850`\s*\|\s*`fix_account_deletion_claim_output_column_ambiguity`\s*\|[^\r\n]*đã áp dụng Hosted/);
+  assert.match(db, /\|\s*`20261231120000`\s*\|\s*`projects_tasks_role_boundaries`\s*\|[^\r\n]*đã áp dụng Hosted/);
+  assert.match(db, /\|\s*`20261231234246`\s*\|\s*`projects_tasks_and_account_deletion_fk_indexes`\s*\|/);
   assert.match(db, /`supabase\/migrations\/` là migration source duy nhất/);
   assert.match(db, /Không chạy trên Supabase Hosted/);
   const gitignore = await read(".gitignore");
@@ -108,13 +124,25 @@ test("Database documentation matches the verified Hosted migration history and k
   assert.match(gitignore, /\.env\*/);
 });
 
-test("Security document records least-privilege findings without recommending bulk revoke", async () => {
+
+test("Security document records current catalog counts and preserves least-privilege review", async () => {
   const security = await read("docs/SECURITY.md");
-  assert.match(security, /48\/48/);
-  assert.match(security, /EXECUTE cho `anon`[\s\S]*?0/);
-  assert.match(security, /Không bulk-revoke/);
-  assert.match(security, /Không có DDL, DML/);
+  const current = sectionBetween(security, "## Supabase Hosted — verified read-only security review 01/01/2027", "Historical Hosted checkpoints bên dưới");
+  assertContainsAll(current, [
+    "18/18 source migrations",
+    "18/18 public tables have RLS enabled",
+    "49 public SECURITY DEFINER functions",
+    "49/49 have `search_path = ''`",
+    "**40** are executable by `authenticated`",
+    "**0** by `anon`",
+    "**8** by `service_role`",
+    "40 authenticated-callable SECURITY DEFINER functions",
+    "Leaked Password Protection disabled",
+  ], "Current Supabase security checkpoint");
+  assert.match(current, /do not bulk-revoke EXECUTE/i);
+  assert.match(current, /run destructive acceptance tests/i);
 });
+
 
 test("Historical patch and checkpoint files are not the future project instructions", async () => {
   const standard = await read("docs/DEVELOPMENT-STANDARD.md");
@@ -123,19 +151,17 @@ test("Historical patch and checkpoint files are not the future project instructi
   assert.match(standard, /Quy ước test — một nơi cho mỗi trách nhiệm/);
 });
 
-test("Security document records current Hosted grants and read-marker isolation", async () => {
+test("Security document records current Hosted grants and notification read-marker isolation", async () => {
   const security = await read("docs/SECURITY.md");
-  assert.match(security, /15\/15/);
-  assert.match(security, /48 public SECURITY DEFINER functions/);
-  assert.match(security, /48\/48/);
-  assert.match(security, /EXECUTE cho `anon`[\s\S]*?0/);
-  assert.match(security, /authenticated chỉ có SELECT/);
-  assert.match(security, /6 RLS-enabled tables without policies/);
-  assert.match(security, /0 bảng có browser INSERT\/UPDATE\/DELETE/);
-  assert.match(security, /Leaked Password Protection disabled/);
-  assert.match(security, /negative authorization tests/);
+  const current = sectionBetween(security, "## Supabase Hosted — verified read-only security review 01/01/2027", "Historical Hosted checkpoints bên dưới");
+  assert.match(current, /18\/18 source migrations/);
+  assert.match(current, /18\/18 public tables have RLS enabled/);
+  assert.match(current, /40 authenticated-callable SECURITY DEFINER functions/);
+  assert.match(current, /do not bulk-revoke EXECUTE/i);
+  assert.match(current, /no public table grants direct `INSERT`, `UPDATE` or `DELETE` to `authenticated`/);
+  assert.match(current, /6 RLS-enabled tables without policies/);
+  assert.match(current, /negative authorization tests/);
   const notificationDocs = await read("docs/NOTIFICATIONS.md");
   assert.match(notificationDocs, /20261227063319_system_notification_read_markers_server_managed/);
-  const db = await read("docs/DATABASE-MIGRATIONS.md");
-  assert.match(db, /15\/15 source migrations khớp Hosted history/);
 });
+

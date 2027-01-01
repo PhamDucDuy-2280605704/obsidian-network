@@ -1,3 +1,6 @@
+> **Historical snapshot — 30/12/2026:** the Hosted migration counts and pending-migration statements below describe the project on that date only. A read-only recheck on 01/01/2027 confirms 17/17 source migrations applied on Hosted, through `20261231120000_projects_tasks_role_boundaries`. Use `docs/DATABASE-MIGRATIONS.md`, `docs/SECURITY.md` and `docs/QUALITY-AND-ACCEPTANCE.md` for the current checkpoint. Do not treat the pending-migration instructions in this historical note as current deployment instructions.
+
+> **Historical document:** phần bên dưới ghi lại cách cấu hình/triển khai ngày 30/12/2026. Current Hosted checkpoint 01/01/2027: 18/18 source migrations applied, including `20261231234246_projects_tasks_and_account_deletion_fk_indexes`; 18/18 public tables have RLS; 49/49 public SECURITY DEFINER functions pin empty `search_path`; no unindexed-FK Advisor finding remains. See `docs/DATABASE-MIGRATIONS.md` and `docs/SECURITY.md` for the current state. Do not treat old pending-migration notes below as current.
 # Hosted recovery and local development setup — 30/12/2026
 
 ## Purpose

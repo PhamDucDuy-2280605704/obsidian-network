@@ -1,6 +1,6 @@
 # ERD — OBSIDIAN NETWORK
 
-**Snapshot:** 31/12/2026. Nội dung hiện tại phản ánh Hosted catalog sau khi migration Projects & Tasks nền được áp dụng; migration role-boundary vẫn pending.
+**Snapshot:** 01/01/2027. Hosted đã áp dụng đủ 18/18 migration source, mới nhất `20261231234246_projects_tasks_and_account_deletion_fk_indexes`; cả 18/18 public tables bật RLS; Projects & Tasks role-boundary đã hoạt động. Bảy supporting FK indexes bổ sung cũng đã được apply và xác minh.
 
 ## Inventory hiện tại
 
@@ -16,9 +16,14 @@ Schema `public` có **18 bảng** và cả 18 đều bật Row Level Security (R
 
 Không có bảng `admin_audit_logs` hoặc `security_events` trong schema `public` hiện tại. Audit cấp Platform Admin được lưu trong `platform_admin_action_logs`; audit theo Workspace được lưu trong `workspace_audit_logs`.
 
-## Projects & Tasks — bảng nền đã triển khai; role-boundary đang chờ
+## Projects & Tasks — schema và role boundaries đã triển khai
 
-Migration `20261230100000_workspace_projects_tasks.sql` đã được áp dụng trên Supabase Hosted. Hai bảng `workspace_projects` và `workspace_tasks` hiện thuộc schema `public`, bật RLS và được giới hạn đọc theo membership. Migration follow-up `20261231120000_projects_tasks_role_boundaries.sql` vẫn pending; các quy tắc Owner-only/Member-progress-only trong source local chưa được coi là quyền đang hoạt động trên Hosted cho đến khi migration này được review và apply riêng.
+### Supporting indexes — Hosted 01/01/2027
+
+Migration 20261231234246 bổ sung full/composite indexes cho ccount_deletion_requests.user_id, Project created_by/updated_by, và Task rchived_by/created_by/project_id + workspace_id/updated_by. Không có data rewrite hoặc grant/RLS thay đổi.
+
+
+Cả migration nền `20261230100000_workspace_projects_tasks.sql` và migration phân quyền `20261231120000_projects_tasks_role_boundaries.sql` đã được áp dụng trên Supabase Hosted. Hai bảng `workspace_projects` và `workspace_tasks` thuộc schema `public`, bật RLS và được giới hạn đọc theo Workspace membership. Owner quản lý Project và chi tiết Task; Member chỉ tạo Task tiêu chuẩn tự giao và cập nhật tiến độ Task được giao cho chính mình; Viewer chỉ đọc. Các ranh giới này được kiểm tra trong RPC phía database, không dựa riêng vào việc ẩn/hiện nút ở giao diện.
 
 - `workspaces` → `workspace_projects`: một Workspace có nhiều Project.
 - `workspace_projects` → `workspace_tasks`: một Project có nhiều Task; composite FK `(project_id, workspace_id)` buộc Task và Project thuộc cùng Workspace.
@@ -89,12 +94,12 @@ erDiagram
 - Gỡ thành viên chỉ tác động membership của đúng Workspace; không xóa Auth user, profile hoặc membership ở Workspace khác.
 - Invitation chỉ tạo qua RPC, chỉ cấp `member`/`viewer`, lưu token hash, hạn 7 ngày và accept sau khi xác minh email khớp.
 
-### Projects & Tasks — deployed schema, role-boundary follow-up pending
+### Projects & Tasks — deployed schema; role boundaries active
 
-- Migration nền `20261230100000` đã triển khai các bảng, RLS, trigger và 8 RPC Project/Task trên Hosted. Base RPC hiện vẫn cho Owner/Member tạo và cập nhật Project/Task; Viewer chỉ đọc; Project archive/reopen do Owner.
-- Follow-up `20261231120000` chưa áp dụng. Khi được duyệt và áp dụng, quyền mục tiêu là Owner quản lý Project/Task; Member chỉ tự tạo Task chuẩn cho mình và cập nhật trạng thái Task được giao; Viewer chỉ đọc; archive/restore Task chỉ Owner.
+- Migration nền `20261230100000` và migration phân quyền `20261231120000` đã áp dụng trên Hosted. Cả hai bảng Project/Task bật RLS; `authenticated` chỉ có SELECT trực tiếp và mọi thao tác ghi đi qua RPC.
+- Owner quản lý Project, tạo/sửa chi tiết Task, phân công, ưu tiên, hạn hoàn thành và archive/restore. Member chỉ tạo Task tiêu chuẩn tự giao cho mình và cập nhật trạng thái tiến độ của Task được giao cho chính mình; Member không được sửa tiêu đề, mô tả, người nhận, ưu tiên hoặc deadline. Viewer chỉ đọc.
 - Task chuyển `done` có `completed_at`; chuyển khỏi `done` xóa timestamp. Task archive/restore là soft state, không physical-delete. Project chỉ được hoàn thành khi tất cả Task chưa lưu trữ đã `done`.
-- Các RPC ghim `search_path = ''`, thu hồi direct table DML và chỉ cấp execute cho `authenticated`; RLS giới hạn SELECT theo membership. Negative pgTAP được đặt trong `supabase/tests/workspace_projects_tasks.test.sql`.
+- Các RPC ghim `search_path = ''`, kiểm tra `auth.uid()` và Workspace role, thu hồi direct table DML; RLS giới hạn SELECT theo membership. Negative pgTAP được đặt trong `supabase/tests/workspace_projects_tasks.test.sql`; các kiểm thử này chỉ chạy trên PostgreSQL target cô lập.
 
 ### Platform Admin
 
@@ -129,4 +134,4 @@ erDiagram
 ERD là inventory quan hệ, không phải bản sao đầy đủ mọi column/index/constraint. Catalog có thể thay đổi sau checkpoint; trước khi viết migration phải kiểm tra lại Hosted và source. Không dùng tài liệu này làm căn cứ tự động sửa database.
 
 
-Trạng thái 16/16 tables RLS và 12/12 migrations matching là snapshot lịch sử ngày 27/12. Snapshot Hosted follow-up 31/12 hiện có 18/18 tables RLS và 15/15 migrations source khớp history; role-boundary migration vẫn pending.
+Trạng thái 16/16 tables RLS và 12/12 migrations matching là snapshot lịch sử ngày 27/12. Snapshot 31/12 phản ánh 18/18 tables RLS và 15/15 migrations khớp tại thời điểm đó. Read-only recheck ngày 01/01/2027 xác nhận 18/18 tables RLS, 17/17 migrations source đã áp dụng và role-boundary migration `20261231120000` đang hoạt động.
