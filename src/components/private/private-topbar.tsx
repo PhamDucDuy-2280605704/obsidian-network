@@ -41,11 +41,11 @@ export function PrivateTopbar({ current, userId, email }: PrivateTopbarProps) {
           <BrandMark />
         </Link>
 
-        <nav className={styles.nav} aria-label="Điều hướng chính">
+        <nav className={styles.nav} aria-label="Điều hướng chính" data-tour="nav">
           <Link className={current === "dashboard" ? `${styles.link} ${styles.linkActive}` : styles.link}
-            href="/overview" aria-current={current === "dashboard" ? "page" : undefined}>Tổng quan</Link>
+            href="/overview" aria-current={current === "dashboard" ? "page" : undefined}>Việc của tôi</Link>
           <Link className={current === "workspaces" ? `${styles.link} ${styles.linkActive}` : styles.link}
-            href="/workspace" aria-current={current === "workspaces" ? "page" : undefined}>Workspace</Link>
+            href="/workspace" aria-current={current === "workspaces" ? "page" : undefined}>Nhóm làm việc</Link>
         </nav>
 
         <div className={styles.account}>
@@ -80,8 +80,8 @@ export function PrivateTopbarSkeleton({ current }: { current?: PrivateSection })
       <div className={styles.inner}>
         <Link className={styles.brand} href="/" aria-label="OBSIDIAN NETWORK — Trang chủ"><BrandMark /></Link>
         <nav className={styles.nav} aria-label="Điều hướng chính">
-          <Link className={current === "dashboard" ? `${styles.link} ${styles.linkActive}` : styles.link} href="/overview">Tổng quan</Link>
-          <Link className={current === "workspaces" ? `${styles.link} ${styles.linkActive}` : styles.link} href="/workspace">Workspace</Link>
+          <Link className={current === "dashboard" ? `${styles.link} ${styles.linkActive}` : styles.link} href="/overview">Việc của tôi</Link>
+          <Link className={current === "workspaces" ? `${styles.link} ${styles.linkActive}` : styles.link} href="/workspace">Nhóm làm việc</Link>
         </nav>
         <div className={styles.account} aria-hidden="true"><span className={styles.signOutPlaceholder}/></div>
       </div>

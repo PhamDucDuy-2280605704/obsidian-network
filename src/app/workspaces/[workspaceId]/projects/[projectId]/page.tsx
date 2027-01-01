@@ -207,7 +207,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
 
           <header className={styles.header}>
             <div>
-              <span className={styles.eyebrow}>PROJECT BOARD / {workspace.name}</span>
+              <span className={styles.eyebrow}>BẢNG DỰ ÁN / {workspace.name}</span>
               <h1>{project.name}</h1>
               <p>{project.description || "Theo dõi các công việc và tiến độ của Project."}</p>
             </div>

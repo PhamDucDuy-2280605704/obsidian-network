@@ -1,0 +1,38 @@
+/* Một mô hình chung cho mọi trang sau đăng nhập và trang tài khoản: lề, khung, chữ, ô nhập */
+:root { --sys-width: 1180px; --sys-gutter: clamp(16px, 3vw, 32px); --sys-top: 40px; --sys-gap: 20px; --sys-pad: clamp(16px, 2.4vw, 24px);
+  --sys-font: var(--font-ui, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif); }
+
+/* Phông chữ */
+body, body :is(button, input, select, textarea, h1, h2, h3, h4) { font-family: var(--sys-font); }
+
+/* Thang chữ (trang chủ công khai giữ tiêu đề lớn riêng) */
+body main#main-content:not(:has(.hero-section)) h1 { font-size: clamp(28px, 3vw, 36px); line-height: 1.2; letter-spacing: -.01em; overflow-wrap: anywhere; }
+body main#main-content:not(:has(.hero-section)) h2 { font-size: 22px; line-height: 1.35; }
+body main#main-content:not(:has(.hero-section)) h3 { font-size: 18px; line-height: 1.4; }
+
+/* Lề trên, dưới và bề rộng nội dung */
+body main#main-content.account-page { padding-block: var(--sys-top) 72px; }
+body main#main-content :is(.container:not(.account-card), [class$="_container"], [class*="_container "]) { width: min(var(--sys-width), 100% - 2 * var(--sys-gutter)); max-width: none; margin-inline: auto; }
+/* Trang một biểu mẫu: thẻ đứng giữa, bề rộng đọc thoải mái */
+body main#main-content > .container.account-card { width: min(720px, 100% - 2 * var(--sys-gutter)); }
+
+/* Khung */
+body main#main-content :is(.account-card, [class$="_accountPanel"], [class*="_accountPanel "], [class$="_dependencyCard"], [class*="_dependencyCard "], [class$="_createPanel"], [class*="_createPanel "], [class$="_adminFormCard"], [class*="_adminFormCard "], [class$="_contextCard"], [class*="_contextCard "], [class$="_identityCard"], [class*="_identityCard "], [class$="_projectCard"], [class*="_projectCard "], [class$="_chartCard"], [class*="_chartCard "], [class$="_panel"], [class*="_panel "]) {
+  padding: var(--sys-pad); border-radius: 14px; border: 1px solid rgba(148,163,216,.18); min-width: 0; }
+
+/* Ô nhập và nút */
+body main#main-content :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select) { min-height: 44px; border-radius: 10px; font-size: 16px; max-width: 100%; }
+body main#main-content textarea { border-radius: 10px; font-size: 16px; max-width: 100%; }
+body main#main-content :is(button, .button) { min-height: 44px; border-radius: 10px; }
+body main#main-content :is(p, li, dd, td) { overflow-wrap: anywhere; }
+
+/* Cột dính phải nằm DƯỚI thanh menu (cao khoảng 76px), không được chui vào trong */
+:root { --sys-bar: 76px; }
+body header:has(nav[data-tour="nav"]) { background: #0a0e1a; }
+body main#main-content [id] { scroll-margin-top: calc(var(--sys-bar) + 16px); }
+/* Cột phải nhiều khung, cao hơn màn hình: cho cuộn theo trang */
+body main#main-content :is([class$="_rightRail"], [class*="_rightRail "]) { position: static; }
+@media (min-width: 1021px) {
+  body main#main-content :is([class$="_leftRail"], [class*="_leftRail "], [class$="_createPanel"], [class*="_createPanel "]) {
+    top: calc(var(--sys-bar) + 16px); max-height: calc(100dvh - var(--sys-bar) - 32px); overflow-y: auto; }
+}

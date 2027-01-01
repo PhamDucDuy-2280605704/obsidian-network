@@ -137,7 +137,7 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
 
           <header className={styles.header}>
             <div>
-              <span className={styles.eyebrow}>OBSIDIAN WORKSPACE / DELIVERY</span>
+              <span className={styles.eyebrow}>OBSIDIAN WORKSPACE / TIẾN ĐỘ</span>
               <h1>Projects & Tasks</h1>
               <p>Chia mục tiêu thành dự án, theo dõi tiến độ và phối hợp công việc trong cùng Workspace.</p>
             </div>
@@ -160,7 +160,7 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
           </section>
 
           <div className={styles.sectionHeading}>
-            <div><span className={styles.eyebrow}>PROJECT DIRECTORY</span><h2>Dự án trong Workspace</h2></div>
+            <div><span className={styles.eyebrow}>DANH SÁCH DỰ ÁN</span><h2>Dự án trong Workspace</h2></div>
             <span className={styles.rolePill}>{role.toUpperCase()}</span>
           </div>
 

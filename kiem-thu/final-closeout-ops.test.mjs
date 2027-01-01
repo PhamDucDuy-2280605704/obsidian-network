@@ -79,7 +79,10 @@ test("Hosted migrations and current documentation match the verified 01/01/2027 
   assert.match(currentSecurity, /49 public SECURITY DEFINER functions/);
   assert.match(currentSecurity, /unindexed_foreign_keys/);
   assert.match(currentSecurity, /do not bulk-revoke EXECUTE/i);
-  assert.match(quality, /GitHub Actions Quality #28/);
+  assert.match(quality, /GitHub Actions Quality #29/);
+  assert.match(quality, /a47bcad40513b5d80b59688b70c0dd0e837da702/);
+  assert.match(quality, /53060540955/);
+  assert.match(quality, /dpl_Gs8aRo4xcU5dQU3BACySGRgEQt48/);
   assert.match(quality, /NOT RUN/);
   assert.equal((aggregator.match(/import "\.\/final-closeout-ops\.test\.mjs";/g) ?? []).length, 1);
   assert.equal((aggregator.match(/"final-closeout-ops\.test\.mjs"/g) ?? []).length, 1);

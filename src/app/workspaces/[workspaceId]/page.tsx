@@ -286,7 +286,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
 
         {isOwner && workspace.status === "active" && (
           <section id="workspace-settings" className="account-card">
-            <div className="account-card-heading"><div><span className="eyebrow">THÔNG TIN</span><h2>Cài đặt Workspace</h2></div><span className="account-status">OWNER ONLY</span></div>
+            <div className="account-card-heading"><div><span className="eyebrow">THÔNG TIN</span><h2>Cài đặt Workspace</h2></div><span className="account-status">CHỈ OWNER</span></div>
             <form className="auth-form" action={updateWorkspaceDetailsAction}>
               <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} />
               <label className="auth-field"><span>Tên</span><input name="name" defaultValue={workspace.name} required minLength={1} maxLength={100} /></label>
@@ -303,7 +303,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
         )}
 
         <section id="workspace-members" className="account-card">
-          <div className="account-card-heading"><div><span className="eyebrow">MEMBERSHIP</span><h2>Thành viên Workspace</h2></div><span className="account-status">{members.length} THÀNH VIÊN</span></div>
+          <div className="account-card-heading"><div><span className="eyebrow">THÀNH VIÊN</span><h2>Thành viên Workspace</h2></div><span className="account-status">{members.length} THÀNH VIÊN</span></div>
           <div className={styles.memberList}>
             {members.map((member) => (
               <article className={styles.memberRow} key={member.user_id}>
@@ -339,7 +339,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
 
         {isOwner && workspace.status === "active" && (
           <section id="workspace-invitations" className="account-card">
-            <div className="account-card-heading"><div><span className="eyebrow">INVITATIONS</span><h2>Mời thành viên</h2></div><span className="account-status">OWNER ONLY</span></div>
+            <div className="account-card-heading"><div><span className="eyebrow">LỜI MỜI</span><h2>Mời thành viên</h2></div><span className="account-status">CHỈ OWNER</span></div>
             <p className={styles.sectionText}>Lời mời có hiệu lực 7 ngày. Người nhận phải đăng nhập bằng chính email đã xác minh trùng với địa chỉ được mời. Resend sẽ tạo token mới và vô hiệu hóa liên kết cũ.</p>
             <form className="auth-form" action={createWorkspaceInvitationAction}>
               <input type="hidden" name="expected_user_id" value={user.id} /><input type="hidden" name="workspace_id" value={workspaceId} />
@@ -419,7 +419,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
         <aside className={styles.rightRail} aria-label="Thông tin và quyền truy cập Workspace">
           <section className={styles.contextCard}>
             <div className={styles.contextHeader}>
-              <span className={styles.contextEyebrow}>WORKSPACE OVERVIEW</span>
+              <span className={styles.contextEyebrow}>TỔNG QUAN WORKSPACE</span>
               <span className={workspace.status === "active" ? styles.contextActive : styles.contextArchived}>
                 <i aria-hidden="true" />
                 {workspace.status === "active" ? "Đang hoạt động" : "Đã lưu trữ"}
@@ -448,7 +448,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
 
           {isOwner && workspace.status === "active" && (
             <section className={styles.contextTip}>
-              <span className={styles.contextEyebrow}>INVITATION POLICY</span>
+              <span className={styles.contextEyebrow}>QUY ĐỊNH LỜI MỜI</span>
               <h3>Quy tắc lời mời</h3>
               <p>Lời mời có hiệu lực 7 ngày. Người nhận phải đăng nhập bằng đúng email đã xác minh trùng với địa chỉ được mời.</p>
               <a href="#workspace-invitations">Đi đến quản lý lời mời <span aria-hidden="true">↗</span></a>

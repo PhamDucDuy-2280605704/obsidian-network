@@ -4,6 +4,7 @@ import "./globals.css";
 import "./typography.css";
 import "./ui-foundation.css";
 import "./theme.css";
+import "./system.css";
 
 const siteDescription =
   "OBSIDIAN NETWORK — nền tảng quản lý workspace, thành viên và quyền truy cập với cấu trúc rõ ràng.";
