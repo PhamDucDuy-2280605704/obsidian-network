@@ -12,7 +12,8 @@
     "test:smoke": "node scripts/smoke-check.mjs",
     "test:production:http": "node scripts/production-http-acceptance.mjs",
     "test:production:browser": "node scripts/browser-release-acceptance.mjs",
-    "test:production": "npm run test:production:http && npm run test:production:browser"
+    "test:production": "npm run test:production:http && npm run test:production:browser",
+    "test:postgres:local": "node scripts/run-supabase-local-postgres-tests.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

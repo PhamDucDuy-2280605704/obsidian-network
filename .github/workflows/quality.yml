@@ -48,3 +48,19 @@ jobs:
 
       - name: Production smoke test
         run: npm run test:smoke
+
+      - name: Start isolated Supabase Local PostgreSQL
+        run: npx supabase start --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        env:
+          OBSIDIAN_AUTH_SMTP_HOST: localhost
+          OBSIDIAN_AUTH_SMTP_USER: local-test
+          OBSIDIAN_AUTH_SMTP_PASS: local-test-only
+          OBSIDIAN_AUTH_SMTP_FROM: noreply@example.test
+          OBSIDIAN_AUTH_SMTP_SENDER_NAME: Obsidian Local Test
+
+      - name: Run isolated PostgreSQL integration suites sequentially
+        run: npm run test:postgres:local
+
+      - name: Stop isolated Supabase Local PostgreSQL
+        if: always()
+        run: npx supabase stop --no-backup --project-id obsidian-network

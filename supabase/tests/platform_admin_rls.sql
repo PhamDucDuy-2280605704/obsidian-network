@@ -10,6 +10,9 @@
 -- ============================================================
 
 BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path TO extensions, public, auth;
+
 SELECT no_plan();
 
 -- ============================================================

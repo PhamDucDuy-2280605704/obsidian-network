@@ -38,16 +38,20 @@ test("Quality document separates current CI/deployment evidence from manual acce
   const quality = await read("docs/QUALITY-AND-ACCEPTANCE.md");
   const current = sectionBetween(quality, "> **Current audit — 01/01/2027 (read-only):**", "<!-- CLOSEOUT-BATCH-07-2026-12-30 -->");
   assertContainsAll(current, [
-    "GitHub `master` HEAD is `2e13c3e6dd9a244798a296404dc76d08552e6f3b`",
-    "Quality #28 (`52962207852`): **SUCCESS**",
-    "dpl_FM1P9fNN4ZTMdgwYgEcG8arcS3y6",
+    "GitHub `master` HEAD is `a47bcad40513b5d80b59688b70c0dd0e837da702`",
+    "Quality #29 (`53060540955`): **SUCCESS**",
+    "dpl_Gs8aRo4xcU5dQU3BACySGRgEQt48",
     "18/18",
+    "346 total / 341 PASS / 0 FAIL / 5 SKIP",
+    "Authenticated permission matrix: **18 PASS / 0 FAIL**",
+    "22 pages x 5 widths",
     "PostgreSQL/pgTAP suites",
     "NOT RUN",
   ], "Current quality checkpoint");
   const normalizedCurrent = current.replace(/[ `*_]/g, "").replace(/\s+/g, " ");
   assert.match(normalizedCurrent, /SKIP.{0,160}PASS|PASS.{0,160}SKIP/i);
-  assert.match(current, /was not run on their machine/i);
+  assert.match(current, /authenticated CSP Report-Only observed \*\*0 violations\*\*/i);
+  assert.match(current, /SKIP is not PASS/);
   assert.match(quality, /Backup\/restore drill/);
 });
 
@@ -89,6 +93,15 @@ test("ERD documents exactly the currently verified eighteen public tables", asyn
     "notification_preferences",
   ]) assert.ok(erd.includes(`\`${table}\``), `ERD missing table ${table}`);
   assert.doesNotMatch(erd, /ADMIN_AUDIT_LOGS|SECURITY_EVENTS/);
+  assert.doesNotMatch(erd, /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/, "ERD must not contain control characters.");
+  assert.match(erd, /18\/18 migrations source đã áp dụng/);
+  assert.match(erd, /account_deletion_requests\.user_id/);
+  assert.match(erd, /workspace_projects\.created_by/);
+  assert.match(erd, /workspace_projects\.updated_by/);
+  assert.match(erd, /workspace_tasks\.archived_by/);
+  assert.match(erd, /workspace_tasks\.created_by/);
+  assert.match(erd, /workspace_tasks\.project_id, workspace_tasks\.workspace_id/);
+  assert.match(erd, /workspace_tasks\.updated_by/);
 });
 
 test("Development standard prohibits unapproved Hosted mutations and destructive real-user testing", async () => {

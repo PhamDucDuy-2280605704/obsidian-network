@@ -51,3 +51,47 @@ test("Declared framework and React versions match the validated baseline", async
   assert.equal(pkg.devDependencies?.["eslint-config-next"], "16.5.3");
   assert.equal(pkg.devDependencies?.typescript, "^5");
 });
+
+
+test("CI provisions an isolated local PostgreSQL stack and runs the integration suites sequentially", async () => {
+  const pkg = JSON.parse(await read("package.json"));
+  const workflow = await read(".github/workflows/quality.yml");
+  const runner = await read("scripts/run-supabase-local-postgres-tests.mjs");
+
+  assert.equal(pkg.scripts?.["test:postgres:local"], "node scripts/run-supabase-local-postgres-tests.mjs");
+  assert.match(workflow, /supabase start --exclude gotrue,realtime,storage-api/);
+  assert.match(workflow, /npm run test:postgres:local/);
+  assert.match(workflow, /supabase stop --no-backup --project-id obsidian-network/);
+  assert.match(workflow, /if: always\(\)/);
+  assert.match(runner, /OBSIDIAN_PG_TEST_LOCAL: "1"/);
+  assert.match(runner, /spawnSync\(process\.execPath/);
+  assert.match(runner, /stdio: "inherit"/);
+  assert.match(runner, /result\.status !== 0/);
+
+  const suites = [
+    "kiem-thu/loi-moi-workspace-postgres-local.test.mjs",
+    "kiem-thu/quan-tri-nen-tang-postgres-local.test.mjs",
+    "kiem-thu/thong-bao-quan-tri-postgres-local.test.mjs",
+  ];
+  let previous = -1;
+  for (const suite of suites) {
+    const next = runner.indexOf(`"${suite}"`);
+    assert.ok(next > previous, `PostgreSQL suites must be serialized in this order: ${suite}`);
+    previous = next;
+  }
+});
+
+
+test("PostgreSQL integration fixtures enable pgTAP only inside rollback transactions", async () => {
+  const files = [
+    "supabase/tests/workspace_invitations.test.sql",
+    "supabase/tests/platform_admin_rls.sql",
+    "supabase/tests/admin_system_notification_audit_atomic.test.sql",
+  ];
+  for (const relative of files) {
+    const sql = await read(relative);
+    assert.match(sql, /BEGIN;\s*CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;\s*SET LOCAL search_path TO extensions, public, auth;/i);
+    assert.match(sql, /ROLLBACK;\s*$/i);
+    assert.doesNotMatch(sql, /^\s*COMMIT\s*;/im);
+  }
+});

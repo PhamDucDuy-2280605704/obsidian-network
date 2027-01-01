@@ -20,7 +20,7 @@ Không có bảng `admin_audit_logs` hoặc `security_events` trong schema `publ
 
 ### Supporting indexes — Hosted 01/01/2027
 
-Migration 20261231234246 bổ sung full/composite indexes cho ccount_deletion_requests.user_id, Project created_by/updated_by, và Task rchived_by/created_by/project_id + workspace_id/updated_by. Không có data rewrite hoặc grant/RLS thay đổi.
+Migration 20261231234246 bổ sung supporting B-tree indexes cho `account_deletion_requests.user_id`, `workspace_projects.created_by`, `workspace_projects.updated_by`, `workspace_tasks.archived_by`, `workspace_tasks.created_by`, `(workspace_tasks.project_id, workspace_tasks.workspace_id)` và `workspace_tasks.updated_by`. Không có data rewrite hoặc grant/RLS thay đổi.
 
 
 Cả migration nền `20261230100000_workspace_projects_tasks.sql` và migration phân quyền `20261231120000_projects_tasks_role_boundaries.sql` đã được áp dụng trên Supabase Hosted. Hai bảng `workspace_projects` và `workspace_tasks` thuộc schema `public`, bật RLS và được giới hạn đọc theo Workspace membership. Owner quản lý Project và chi tiết Task; Member chỉ tạo Task tiêu chuẩn tự giao và cập nhật tiến độ Task được giao cho chính mình; Viewer chỉ đọc. Các ranh giới này được kiểm tra trong RPC phía database, không dựa riêng vào việc ẩn/hiện nút ở giao diện.
@@ -124,7 +124,7 @@ erDiagram
 
 ## RLS và table access snapshot
 
-- 18/18 bảng `public` có `relrowsecurity = true` (Hosted snapshot 31/12/2026; bao gồm `workspace_projects` và `workspace_tasks`).
+- 18/18 bảng `public` có `relrowsecurity = true` (Hosted read-only snapshot 01/01/2027; bao gồm `workspace_projects` và `workspace_tasks`).
 - 6 bảng không có policy: `account_deletion_confirmations`, `platform_admin_access_logs`, `platform_admin_action_logs`, `platform_admins`, `system_settings`, `workspace_invitations`.
 - Kiểm tra ACL read-only xác nhận sáu bảng này không có quyền SELECT/INSERT/UPDATE/DELETE trực tiếp cho `anon` hoặc `authenticated`; chúng là bảng server/RPC-managed.
 - Không thêm policy rộng để làm biến mất Advisor finding. Nếu thiết kế truy cập thay đổi, phải review threat model, grants và test trước.
@@ -134,4 +134,4 @@ erDiagram
 ERD là inventory quan hệ, không phải bản sao đầy đủ mọi column/index/constraint. Catalog có thể thay đổi sau checkpoint; trước khi viết migration phải kiểm tra lại Hosted và source. Không dùng tài liệu này làm căn cứ tự động sửa database.
 
 
-Trạng thái 16/16 tables RLS và 12/12 migrations matching là snapshot lịch sử ngày 27/12. Snapshot 31/12 phản ánh 18/18 tables RLS và 15/15 migrations khớp tại thời điểm đó. Read-only recheck ngày 01/01/2027 xác nhận 18/18 tables RLS, 17/17 migrations source đã áp dụng và role-boundary migration `20261231120000` đang hoạt động.
+Trạng thái 16/16 tables RLS và 12/12 migrations matching là snapshot lịch sử ngày 27/12. Snapshot 31/12 phản ánh 18/18 tables RLS và 15/15 migrations khớp tại thời điểm đó. Read-only recheck ngày 01/01/2027 xác nhận 18/18 tables RLS và 18/18 migrations source đã áp dụng đến `20261231234246_projects_tasks_and_account_deletion_fk_indexes`; migration role-boundary `20261231120000` và 7 supporting FK indexes đã được xác minh trên Hosted.

@@ -1,5 +1,8 @@
 -- Supabase Local integration test. All fixture data is rolled back.
 BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path TO extensions, public, auth;
+
 SELECT no_plan();
 
 -- Browser users must use the recipient-scoped mark_my_system_notification_read RPC.

@@ -1,6 +1,9 @@
 
 -- OBSIDIAN NETWORK MODULE 4B INVITATION TESTS
 BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path TO extensions, public, auth;
+
 SELECT no_plan();
 
 INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
