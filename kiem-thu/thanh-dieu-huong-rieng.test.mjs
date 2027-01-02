@@ -84,19 +84,32 @@ test("User Portal navigation uses the shared icon registry and keeps every prima
   assert.match(topbar, /<Suspense fallback=\{null\}>\s*<UnreadBadge \/>/);
 });
 
-test("Admin Portal navigation is grouped and exposes direct audit, access and settings routes", async () => {
+test("Admin primary navigation groups the three log areas under one Activity entry", async () => {
   const shell = await read("src/components/admin/admin-shell.tsx");
-  for (const [group, href] of [
-    ["TRUNG TÂM", "/admin"],
-    ["QUẢN LÝ", "/admin/users"],
-    ["GIÁM SÁT & BẢO MẬT", "/admin/audit"],
-    ["HỆ THỐNG", "/admin/settings"],
-  ]) {
-    assert.ok(shell.includes(group), `thiếu nhóm ${group}`);
-    assert.ok(shell.includes(`href: "${href}"`), `thiếu route ${href}`);
-  }
-  assert.ok(shell.includes('href: "/admin/access-log"'));
-  assert.ok(shell.includes('href: "/admin/workspaces"'));
-  assert.match(shell, /aria-current=\{section === item\.key \? "page" : undefined\}/);
+  const logs = await read("src/app/admin/logs/page.tsx");
+  assert.ok(shell.includes('label: "TRUNG TÂM"'));
+  assert.ok(shell.includes('label: "QUẢN LÝ"'));
+  assert.ok(shell.includes('label: "HOẠT ĐỘNG"'));
+  assert.ok(shell.includes('label: "HỆ THỐNG"'));
+  const activityGroup = shell.slice(shell.indexOf('label: "HOẠT ĐỘNG"'), shell.indexOf('label: "HỆ THỐNG"'));
+  assert.ok(activityGroup.includes('href: "/admin/logs"'));
+  assert.doesNotMatch(activityGroup, /href: "\/admin\/(?:audit|access-log)"/);
+  for (const href of ['/admin/logs', '/admin/audit', '/admin/access-log']) assert.ok(shell.includes(`href="${href}"`), `thiếu tab ${href}`);
+  assert.match(shell, /const activeNavKey = section === "audit" \|\| section === "access" \? "logs" : section/);
+  assert.match(shell, /aria-current=\{activeNavKey === item\.key \? "page" : undefined\}/);
+  assert.doesNotMatch(logs, /<nav className=\{styles\.subnav\}/, "tab Hoạt động chỉ render một lần từ AdminShell");
   assert.match(shell, /href="\/login">Cổng người dùng/);
+});
+
+test("Workspace detail avoids a duplicate context rail and keeps its role-aware action navigation", async () => {
+  const page = await read("src/app/workspaces/[workspaceId]/page.tsx");
+  const css = await read("src/app/workspaces/[workspaceId]/workspace.module.css");
+  assert.doesNotMatch(page, /styles\.rightRail|styles\.contextCard|styles\.contextTip/);
+  assert.match(page, /styles\.leftRail/);
+  assert.match(page, /workspace-members/);
+  assert.match(page, /workspace-settings/);
+  assert.match(page, /workspace-invitations/);
+  assert.match(page, /workspace-ownership/);
+  assert.match(page, /workspace-lifecycle/);
+  assert.match(css, /grid-template-columns: minmax\(205px, 235px\) minmax\(0, 1fr\)/);
 });

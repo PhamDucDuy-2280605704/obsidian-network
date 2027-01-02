@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/admin-shell";
 import styles from "@/components/admin/admin.module.css";
@@ -19,10 +18,6 @@ export default async function AdminLogsPage() {
   ]);
   return (
     <AdminShell section="logs" userId={user.id} email={user.email ?? null} title="Nhật ký hoạt động." description="Tập trung các thao tác quản trị tài khoản/cấu hình và lịch sử mở Workspace. Nhật ký chỉ đọc, không thể chỉnh sửa từ giao diện.">
-      <nav className={styles.subnav} aria-label="Nhật ký chuyên sâu">
-        <Link className={styles.subLink} href="/admin/audit">Nhật ký Workspace Audit</Link>
-        <Link className={styles.subLink} href="/admin/access-log">Nhật ký truy cập Workspace</Link>
-      </nav>
       {adminError && <p className="auth-feedback auth-feedback--error">Không tải được nhật ký thao tác Admin. Kiểm tra service role.</p>}
       <section className={styles.section}>
         <div className={styles.sectionTitleRow}><h2>Thao tác quản trị</h2><span>{adminLogs?.length ?? 0} mục gần nhất</span></div>

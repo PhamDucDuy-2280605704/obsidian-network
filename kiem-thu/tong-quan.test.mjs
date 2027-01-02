@@ -1,174 +1,78 @@
-
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const root = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  ".."
-);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (relativePath) => readFile(path.join(root, relativePath), "utf8");
 
-const read = (relativePath) =>
-  readFile(path.join(root, relativePath), "utf8");
+test("Dashboard authenticates before loading core data and notification counters in parallel", async () => {
+  const page = await read("src/app/dashboard/page.tsx");
+  assert.match(page, /await connection\(\)/);
+  assert.match(page, /supabase\.auth\.getUser\(\)/);
+  assert.match(page, /redirect\("\/login\?next=%2Fdashboard"\)/);
+  assert.match(page, /\.from\("profiles"\)/);
+  assert.match(page, /\.from\("workspace_tasks"\)/);
+  assert.match(page, /\.from\("workspace_members"\)/);
+  assert.ok(page.indexOf("supabase.auth.getUser()") < page.indexOf('.from("profiles")'));
+  assert.match(page, /supabase\.rpc\("count_my_unread_notifications"\)/);
+  assert.match(page, /supabase\.rpc\("count_my_unread_system_notifications"\)/);
+  assert.doesNotMatch(page, /service_role|SERVICE_ROLE|sb_secret_/i);
+});
 
-test(
-  "Dashboard validates the server user before reading the private profile",
-  async () => {
-    const page = await read("src/app/dashboard/page.tsx");
+test("Dashboard focuses on one next action and two essential lists", async () => {
+  const shell = await read("src/components/dashboard/dashboard-shell.tsx");
+  assert.match(shell, /const next =/);
+  assert.match(shell, /data-tour="next"/);
+  assert.match(shell, /data-tour="tasks"/);
+  assert.match(shell, /data-tour="groups"/);
+  assert.match(shell, /Việc của tôi/);
+  assert.match(shell, /Workspace của tôi/);
+  assert.match(shell, /href="\/workspace"/);
+  assert.doesNotMatch(shell, /overviewStats|totalUnreadNotificationCount|notifications-heading|how-heading|account-heading|WorkspaceSwitcher/);
+});
 
-    assert.match(page, /await connection\(\)/);
-    assert.match(page, /supabase\.auth\.getUser\(\)/);
-    assert.match(
-      page,
-      /redirect\("\/login\?next=%2Fdashboard"\)/
-    );
+test("The next action respects task loading, assigned-task priority, email verification and empty Workspace states", async () => {
+  const shell = await read("src/components/dashboard/dashboard-shell.tsx");
+  assert.match(shell, /workspaceLoadError/);
+  assert.match(shell, /tasks === null/);
+  assert.match(shell, /nextTask/);
+  assert.match(shell, /!emailConfirmed/);
+  assert.match(shell, /!firstWorkspace/);
+  assert.match(shell, /projectsOf\(nextTask\.workspace_id\)/);
+});
 
-    assert.match(page, /\.from\("profiles"\)/);
-    assert.match(page, /\.eq\("id", user\.id\)/);
-    assert.match(page, /maybeSingle\(\)/);
-
-    assert.ok(
-      page.indexOf("supabase.auth.getUser()") <
-        page.indexOf('.from("profiles")'),
-      "Dashboard phải xác thực người dùng trước khi truy vấn profile"
-    );
-
-    assert.match(
-      page,
-      /robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/
-    );
-
-    assert.doesNotMatch(
-      page,
-      /service_role|SERVICE_ROLE|sb_secret_/i
-    );
+test("Dashboard guide only points to elements that exist after simplification", async () => {
+  const guide = await read("src/components/dashboard/guide-tour.tsx");
+  const shell = await read("src/components/dashboard/dashboard-shell.tsx");
+  const topbar = await read("src/components/private/private-topbar.tsx");
+  for (const target of ["next", "tasks", "groups"]) {
+    assert.ok(guide.includes(`target: "${target}"`), `thiếu tour target ${target}`);
+    assert.ok(shell.includes(`data-tour="${target}"`), `không có phần tử ${target}`);
   }
-);
+  assert.match(guide, /target: "nav"/);
+  assert.match(topbar, /data-tour="nav"/);
+  assert.match(guide, /target: "replay"/);
+  assert.match(guide, /data-tour="replay"/);
+  assert.doesNotMatch(guide, /target: "(?:how|inbox|account)"/);
+});
 
-test(
-  "Dashboard hiển thị Workspace và thông báo với dữ liệu thực",
-  async () => {
-    const shell = await read(
-      "src/components/dashboard/dashboard-shell.tsx"
-    );
+test("Notifications and account settings remain available from the shared navigation", async () => {
+  const topbar = await read("src/components/private/private-topbar.tsx");
+  const deletion = await read("src/app/account/deletion-request/page.tsx");
+  assert.ok(topbar.includes('href="/overview"'));
+  assert.ok(topbar.includes('href="/workspace"'));
+  assert.ok(topbar.includes('href="/notifications"'));
+  assert.ok(topbar.includes('href="/profile"'));
+  assert.match(topbar, /<Suspense fallback=\{null\}>\s*<UnreadBadge \/>/);
+  assert.match(deletion, /account-deletion|deletion/i);
+});
 
-    assert.doesNotMatch(shell, />\s*MODULE \d/i);
-    assert.match(shell, /unreadNotificationCount/);
-    assert.match(shell, /href="\/notifications"/);
-    assert.match(shell, /Workspace/i);
-
-    assert.doesNotMatch(
-      shell,
-      /\b(?:mock|fake)\b|0 thông báo|0 Workspace/i
-    );
-  }
-);
-
-test(
-  "Dashboard quick links có các route tài khoản và Workspace",
-  async () => {
-    const shell = await read(
-      "src/components/dashboard/dashboard-shell.tsx"
-    );
-
-    assert.match(shell, /href="\/profile"/);
-    assert.match(
-      shell,
-      /href="\/account\/deletion-request"/
-    );
-
-    assert.match(
-      shell,
-      /href="\/workspace/,
-      "Dashboard phải có liên kết Workspace"
-    );
-
-    assert.match(shell, /href="\/notifications/);
-
-    assert.doesNotMatch(
-      shell,
-      /href="\/admin(?:\/|")/
-    );
-  }
-);
-
-test(
-  "Dashboard loading state và guest smoke coverage được kiểm tra",
-  async () => {
-    const loading = await read(
-      "src/app/dashboard/loading.tsx"
-    );
-
-    const smoke = await read(
-      "scripts/smoke-check.mjs"
-    );
-
-    assert.match(loading, /role="status"/);
-
-    // URL cũ phải chuyển hướng về URL chuẩn.
-    assert.match(
-      smoke,
-      /checkCanonicalRedirect\(\s*"\/dashboard"\s*,\s*"\/overview"\s*\)/
-    );
-
-    // URL chuẩn phải được bảo vệ khi chưa đăng nhập.
-    assert.match(
-      smoke,
-      /checkProtected\("\/overview"\)/
-    );
-  }
-);
-
-test(
-  "Dashboard giữ monogram ON thẳng trong hình kim cương xoay",
-  async () => {
-    const shell = await read(
-      "src/components/dashboard/dashboard-shell.tsx"
-    );
-
-    const css = await read(
-      "src/components/dashboard/dashboard.module.css"
-    );
-
-    assert.match(
-      shell,
-      /className=\{styles\.welcomeMarkText\}>ON<\/span>/
-    );
-
-    assert.match(
-      css,
-      /\.welcomeMark\s*\{[^}]*transform:\s*rotate\(45deg\)/s
-    );
-
-    assert.match(
-      css,
-      /\.welcomeMarkText\s*\{[^}]*transform:\s*rotate\(-45deg\)/s
-    );
-  }
-);
-
-
-test(
-  "Dashboard summarizes unread counts from Workspace and System Notifications separately",
-  async () => {
-    const page = await read("src/app/dashboard/page.tsx");
-    const shell = await read("src/components/dashboard/dashboard-shell.tsx");
-
-    assert.match(page, /supabase\.rpc\("count_my_unread_notifications"\)/);
-    assert.match(page, /supabase\.rpc\("count_my_unread_system_notifications"\)/);
-    assert.match(page, /systemUnreadNotificationCount/);
-    assert.ok(
-      page.indexOf("supabase.auth.getUser()") <
-        page.indexOf('supabase.rpc("count_my_unread_system_notifications")'),
-      "Dashboard chỉ đọc số chưa đọc sau khi xác thực User Portal"
-    );
-
-    assert.match(shell, /systemUnreadNotificationCount: number \| null/);
-    assert.match(shell, /const totalUnreadNotificationCount =/);
-    assert.match(shell, /unreadNotificationCount === null \|\| systemUnreadNotificationCount === null/);
-    assert.match(shell, /Workspace:[\s\S]*Hệ thống:/);
-    assert.match(shell, /Hộp thư gồm thông báo Workspace[\s\S]*thông báo hệ thống/);
-  }
-);
+test("Dashboard legacy URL still canonicalizes while the current URL remains protected", async () => {
+  const smoke = await read("scripts/smoke-check.mjs");
+  const proxy = await read("src/proxy.ts");
+  assert.match(smoke, /checkCanonicalRedirect\(\s*"\/dashboard"\s*,\s*"\/overview"\s*\)/);
+  assert.match(smoke, /checkProtected\("\/overview"\)/);
+  assert.match(proxy, /if \(pathname === "\/dashboard"\) return `\/overview\$\{search\}`/);
+});

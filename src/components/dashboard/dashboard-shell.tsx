@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { MainLayout } from "@/components/private/main-layout";
-import { WorkspaceSwitcher, type WorkspaceSwitcherItem } from "@/components/workspaces/workspace-switcher";
 import styles from "./dashboard.module.css";
 import start from "./start.module.css";
 import { GuideTour } from "./guide-tour";
+
+// OBSIDIAN SIMPLE UX RESTRUCTURE 2027-01-02 / v1.1.0-r2
 
 type DashboardShellProps = {
   userId: string;
@@ -11,10 +12,7 @@ type DashboardShellProps = {
   displayName: string | null;
   email: string | null;
   emailConfirmed: boolean;
-  profileState: "ready" | "missing" | "error";
   workspaceLoadError: boolean;
-  unreadNotificationCount: number | null;
-  systemUnreadNotificationCount: number | null;
   tasks: Array<{ id: string; title: string; status: string; due_date: string | null; workspace_id: string; project_id: string }> | null;
   workspaces: Array<{
     id: string;
@@ -31,165 +29,90 @@ export function DashboardShell({
   displayName,
   email,
   emailConfirmed,
-  profileState,
+  workspaceLoadError,
   workspaces,
   tasks,
-  unreadNotificationCount,
-  systemUnreadNotificationCount,
-  workspaceLoadError,
 }: DashboardShellProps) {
-  const totalUnreadNotificationCount =
-    unreadNotificationCount === null || systemUnreadNotificationCount === null
-      ? null
-      : unreadNotificationCount + systemUnreadNotificationCount;
-
-  const active = workspaces.filter((w) => w.status === "active");
-  const first = active[0];
-  const task = tasks?.[0];
+  const activeWorkspaces = workspaces.filter((workspace) => workspace.status === "active");
+  const firstWorkspace = activeWorkspaces[0];
+  const nextTask = tasks?.[0];
   const projectsOf = (id: string) => `/workspace/${id}/projects`;
 
-  // Chỉ chọn MỘT việc quan trọng nhất để người dùng biết bắt đầu từ đâu.
+  // Chỉ một hành động ưu tiên; các lối vào thường dùng nằm ở hai danh sách bên dưới.
   const next = workspaceLoadError
-    ? { title: "Chưa tải được dữ liệu của bạn", text: "Hãy tải lại trang sau ít phút.", href: "/overview", action: "Tải lại" }
-    : task
-      ? { title: task.title, text: "Đây là việc được giao cho bạn có hạn gần nhất. Mở ra để làm và cập nhật trạng thái.", href: `${projectsOf(task.workspace_id)}/${task.project_id}`, action: "Mở công việc này" }
-      : !first && !emailConfirmed
-        ? { title: "Xác minh email của bạn", text: "Mở thư xác minh trong hộp thư. Xác minh xong bạn mới tạo được Workspace.", href: "/profile", action: "Xem tài khoản" }
-        : !first
-          ? { title: "Tạo nhóm làm việc đầu tiên", text: "Nhóm làm việc (Workspace) là nơi chứa dự án, công việc và thành viên.", href: "/workspace#tao-workspace", action: "Tạo Workspace" }
-          : { title: `Vào dự án của ${first.name}`, text: "Bạn chưa có việc được giao. Mở danh sách dự án để xem hoặc thêm công việc.", href: projectsOf(first.id), action: "Xem dự án" };
-
-  const steps = [
-    { name: "Tạo nhóm", text: "Một Workspace cho mỗi nhóm của bạn.", done: Boolean(first), href: "/workspace#tao-workspace", action: "Tạo Workspace" },
-    { name: "Mời người và lập dự án", text: "Mời thành viên, rồi tạo dự án trong nhóm.", done: false, href: first ? projectsOf(first.id) : null, action: "Mở dự án" },
-    { name: "Giao và làm việc", text: "Thêm công việc, chọn người làm, kéo theo trạng thái.", done: false, href: first ? `/workspace/${first.id}` : null, action: "Mở nhóm" },
-  ];
+    ? { title: "Chưa tải được Workspace", text: "Hãy tải lại trang sau ít phút. Quyền truy cập vẫn được kiểm tra ở từng trang đích.", href: "/overview", action: "Tải lại" }
+    : tasks === null
+      ? { title: "Chưa tải được việc của bạn", text: "Dữ liệu công việc tạm thời chưa sẵn sàng. Bạn vẫn có thể mở Workspace để tiếp tục.", href: firstWorkspace ? `/workspace/${firstWorkspace.id}` : "/workspace", action: "Mở Workspace" }
+      : nextTask
+        ? { title: nextTask.title, text: "Công việc được giao có hạn gần nhất. Mở bảng Project để cập nhật tiến độ.", href: `${projectsOf(nextTask.workspace_id)}/${nextTask.project_id}`, action: "Mở công việc" }
+        : !emailConfirmed
+          ? { title: "Xác minh email của bạn", text: "Xác minh email trước khi tạo Workspace hoặc gửi lời mời thành viên.", href: "/profile", action: "Xem tài khoản" }
+          : !firstWorkspace
+            ? { title: "Tạo Workspace đầu tiên", text: "Workspace là nơi tập trung thành viên, Project và công việc của một nhóm.", href: "/workspace#tao-workspace", action: "Tạo Workspace" }
+            : { title: `Tiếp tục với ${firstWorkspace.name}`, text: "Bạn chưa có công việc được giao cần xử lý. Mở danh sách Project để theo dõi hoặc tạo mục tiêu mới.", href: projectsOf(firstWorkspace.id), action: "Xem Project" };
 
   return (
-      <MainLayout current="dashboard" userId={userId} email={email}>
+    <MainLayout current="dashboard" userId={userId} email={email}>
       <main tabIndex={-1} id="main-content" className={styles.page}>
-
-      <div className={styles.container}>
-        <section className={styles.welcome} aria-labelledby="dashboard-title">
-          <div>
-            <h1 id="dashboard-title">{displayName ? `Chào ${displayName}.` : "Chào bạn."}</h1>
-            <p className={styles.lead}>Việc bạn nên làm ngay bây giờ ở ngay bên dưới.</p>
-            <GuideTour autoStart={showGuide} />
-          </div>
-          <span className={styles.welcomeMark} aria-hidden="true"><span className={styles.welcomeMarkText}>ON</span></span>
-        </section>
-
-        <section className={start.next} data-tour="next" aria-labelledby="next-heading">
-          <div>
-            <h2 id="next-heading">{next.title}</h2>
-            <p>{next.text}</p>
-          </div>
-          <Link className={start.go} href={next.href}>{next.action}</Link>
-        </section>
-
-        <div className={start.columns}>
-          <section className={start.panel} aria-labelledby="tasks-heading" data-tour="tasks">
-            <h2 id="tasks-heading">Việc của tôi</h2>
-            {tasks === null ? <p role="alert">Chưa tải được danh sách công việc.</p>
-              : tasks.length === 0 ? <p>Chưa có việc nào được giao cho bạn.</p>
-              : tasks.slice(0, 5).map((item) => (
-                <Link className={start.row} key={item.id} href={`${projectsOf(item.workspace_id)}/${item.project_id}`}>
-                  <strong>{item.title}</strong>
-                  <small>{item.status === "blocked" ? "Đang bị chặn" : item.status === "in_progress" ? "Đang làm" : "Cần làm"}{item.due_date ? `, hạn ${item.due_date.split("-").reverse().join("/")}` : ""}</small>
-                </Link>
-              ))}
+        <div className={styles.container}>
+          <section className={styles.welcome} aria-labelledby="dashboard-title">
+            <div>
+              <span className={styles.eyebrow}>OBSIDIAN NETWORK / TỔNG QUAN</span>
+              <h1 id="dashboard-title">{displayName ? `Chào ${displayName}.` : "Chào bạn."}</h1>
+              <p className={styles.lead}>Mọi việc cần làm và các nhóm của bạn được gom tại đây.</p>
+              <GuideTour autoStart={showGuide} />
+            </div>
+            <span className={styles.welcomeMark} aria-hidden="true"><span className={styles.welcomeMarkText}>ON</span></span>
           </section>
 
-          <section className={start.panel} aria-labelledby="workspace-heading" data-tour="groups">
-            <h2 id="workspace-heading">Nhóm của tôi</h2>
-            {!workspaceLoadError && <WorkspaceSwitcher workspaces={workspaces as WorkspaceSwitcherItem[]} />}
-            {workspaceLoadError ? <p role="alert">Không thể tải Workspace và membership.</p>
-              : workspaces.length === 0 ? <p>Bạn chưa ở trong nhóm nào.</p>
-              : workspaces.slice(0, 5).map((w) => (
-                <Link className={start.row} key={w.id} href={`/workspace/${w.id}`}>
-                  <strong>{w.name}</strong>
-                  <small>{w.role === "owner" ? "Bạn là chủ nhóm" : w.role === "member" ? "Thành viên" : "Chỉ xem"}{w.status === "archived" ? ", đã lưu trữ" : ""}</small>
-                </Link>
-              ))}
-            <Link className={start.more} href="/workspace">Xem tất cả hoặc tạo Workspace</Link>
+          <section className={start.next} data-tour="next" aria-labelledby="next-heading">
+            <div>
+              <span className={start.nextLabel}>VIỆC ƯU TIÊN</span>
+              <h2 id="next-heading">{next.title}</h2>
+              <p>{next.text}</p>
+            </div>
+            <Link className={start.go} href={next.href}>{next.action}<span aria-hidden="true">↗</span></Link>
           </section>
+
+          <div className={start.columns}>
+            <section className={start.panel} aria-labelledby="tasks-heading" data-tour="tasks">
+              <div className={start.panelHeading}>
+                <h2 id="tasks-heading">Việc của tôi</h2>
+                <span>{tasks === null ? "—" : tasks.length}</span>
+              </div>
+              {tasks === null ? <p role="alert" className={start.emptyText}>Chưa tải được danh sách công việc. Hãy thử tải lại.</p>
+                : tasks.length === 0 ? <p className={start.emptyText}>Chưa có công việc nào được giao cho bạn.</p>
+                : tasks.slice(0, 5).map((task) => (
+                  <Link className={start.row} key={task.id} href={`${projectsOf(task.workspace_id)}/${task.project_id}`}>
+                    <strong>{task.title}</strong>
+                    <small>{task.status === "blocked" ? "Đang bị chặn" : task.status === "in_progress" ? "Đang thực hiện" : "Cần thực hiện"}{task.due_date ? ` · Hạn ${task.due_date.split("-").reverse().join("/")}` : ""}</small>
+                  </Link>
+                ))}
+            </section>
+
+            <section className={start.panel} aria-labelledby="workspace-heading" data-tour="groups">
+              <div className={start.panelHeading}>
+                <h2 id="workspace-heading">Workspace của tôi</h2>
+                <span>{workspaceLoadError ? "—" : workspaces.length}</span>
+              </div>
+              {workspaceLoadError ? <p role="alert" className={start.emptyText}>Không thể tải Workspace và quyền thành viên lúc này.</p>
+                : workspaces.length === 0 ? <p className={start.emptyText}>Bạn chưa tham gia Workspace nào.</p>
+                : workspaces.slice(0, 5).map((workspace) => (
+                  <Link className={start.row} key={workspace.id} href={`/workspace/${workspace.id}`}>
+                    <strong>{workspace.name}</strong>
+                    <small>{workspace.role === "owner" ? "Owner" : workspace.role === "member" ? "Member" : "Viewer"}{workspace.status === "archived" ? " · Đã lưu trữ" : " · Đang hoạt động"}</small>
+                  </Link>
+                ))}
+              <Link className={start.more} href="/workspace">Xem tất cả Workspace <span aria-hidden="true">→</span></Link>
+            </section>
+          </div>
+
+          <footer className={styles.footer}>
+            <span>OBSIDIAN NETWORK</span>
+            <Link href="/workspace">Quản lý Workspace</Link>
+          </footer>
         </div>
-
-        <section className={start.panel} aria-labelledby="how-heading" data-tour="how">
-          <h2 id="how-heading">Hệ thống dùng thế nào?</h2>
-          <ol className={start.steps}>
-            {steps.map((step) => (
-              <li key={step.name} data-done={step.done || undefined}>
-                <strong>{step.name}{step.done ? " (đã xong)" : ""}</strong>
-                <p>{step.text}</p>
-                {step.href && !step.done && <Link href={step.href}>{step.action}</Link>}
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className={styles.overviewStats} aria-label="Chỉ số tổng quan">
-          <article className={styles.overviewStat}><span className={styles.overviewStatLabel}>Tổng Workspace</span><strong className={styles.overviewStatValue}>{workspaces.length}</strong></article>
-          <article className={styles.overviewStat}><span className={styles.overviewStatLabel}>Đang hoạt động</span><strong className={styles.overviewStatValue}>{workspaces.filter((workspace) => workspace.status === "active").length}</strong></article>
-          <article className={styles.overviewStat}><span className={styles.overviewStatLabel}>Đã lưu trữ</span><strong className={styles.overviewStatValue}>{workspaces.filter((workspace) => workspace.status === "archived").length}</strong></article>
-          <article className={styles.overviewStat}><span className={styles.overviewStatLabel}>Chưa đọc</span><strong className={styles.overviewStatValue}>{unreadNotificationCount === null ? "—" : unreadNotificationCount}</strong></article>
-        </section>
-
-        <section className={start.panel} aria-labelledby="notifications-heading" data-tour="inbox">
-          <h2 id="notifications-heading">{totalUnreadNotificationCount === null ? "Chưa tải được số thông báo" : totalUnreadNotificationCount > 0 ? `${totalUnreadNotificationCount} thông báo chưa đọc` : "Bạn đã đọc hết thông báo"}</h2>
-          <p>Workspace: {unreadNotificationCount ?? "chưa tải được"}. Hệ thống: {systemUnreadNotificationCount ?? "chưa tải được"}. Hộp thư gồm thông báo Workspace (lời mời, thành viên) và thông báo hệ thống.</p>
-          <Link className={start.more} href="/notifications">Mở thông báo</Link>
-        </section>
-
-        <details className={start.account} data-tour="account">
-          <summary>Tài khoản và quyền riêng tư</summary>
-        <section className={styles.accountPanel} aria-labelledby="account-heading">
-          <div className={styles.sectionHeading}>
-            <div>
-              <p className={styles.eyebrow}>TÀI KHOẢN</p>
-              <h2 id="account-heading">Thông tin của bạn</h2>
-            </div>
-            <span className={emailConfirmed ? styles.verified : styles.unverified}>
-              {emailConfirmed ? "EMAIL ĐÃ XÁC MINH" : "EMAIL CHƯA XÁC MINH"}
-            </span>
-          </div>
-
-          <dl className={styles.identityGrid}>
-            <div>
-              <dt>Tên hiển thị</dt>
-              <dd>{profileState === "ready" ? displayName : "Chưa có dữ liệu hồ sơ"}</dd>
-            </div>
-            <div>
-              <dt>Email đăng nhập</dt>
-              <dd className={styles.emailValue}>{email ?? "Supabase Auth không cung cấp email cho phiên này"}</dd>
-            </div>
-          </dl>
-
-          {profileState === "error" && (
-            <p className={styles.notice} role="status">
-              Chưa đọc được hồ sơ từ Supabase. Thông tin tài khoản vẫn được xác thực từ phiên đăng nhập; hãy mở trang hồ sơ để kiểm tra lại.
-            </p>
-          )}
-          {profileState === "missing" && (
-            <p className={styles.notice} role="status">
-              Chưa tìm thấy hàng hồ sơ cho tài khoản này. Không có dữ liệu tên hiển thị để trình bày; hãy mở trang hồ sơ để kiểm tra.
-            </p>
-          )}
-
-          <div className={styles.panelActions}>
-            <Link className={styles.primaryAction} href="/profile">Quản lý hồ sơ <span aria-hidden="true">↗</span></Link>
-            <Link className={styles.secondaryAction} href="/account/deletion-request">Quyền riêng tư và yêu cầu xóa tài khoản</Link>
-          </div>
-        </section>
-
-        </details>
-
-        <footer className={styles.footer}>
-          <span>OBSIDIAN NETWORK</span>
-          <Link href="/workspace">Về Workspace</Link>
-        </footer>
-      </div>
       </main>
-      </MainLayout>
+    </MainLayout>
   );
 }

@@ -689,3 +689,31 @@
 /* Nút chính cùng một kiểu trên toàn ứng dụng */
 .panelActions .primaryAction, p .primaryAction { background: var(--on-grad); border-color: transparent; color: #fff; }
 .panelActions a, p .primaryAction { border-radius: var(--on-radius-control); }
+
+
+/* OBSIDIAN SIMPLE UX RESTRUCTURE 2027-01-02 / v1.1.0-r2 — additive compact layout */
+.page { min-height: calc(100vh - 76px); }
+.container {
+  width: min(1120px, calc(100% - 48px));
+  gap: 22px;
+  margin-inline: auto;
+  padding-block: 38px 46px;
+}
+.welcome {
+  min-height: 0;
+  padding: clamp(24px, 4vw, 38px);
+  border-color: rgba(181, 140, 255, .24);
+  border-radius: var(--on-radius-card, 13px);
+  background: linear-gradient(120deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .015));
+}
+.eyebrow { display: block; margin-bottom: 9px; font-size: var(--on-size-caption); }
+.welcome h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.18; letter-spacing: -.035em; }
+.lead { margin-top: 11px; font-size: var(--on-size-body); line-height: 1.65; }
+.welcomeMark { width: 62px; height: 62px; flex: 0 0 62px; font-size: 21px; }
+.footer { gap: 16px; padding-top: 16px; }
+@media (max-width: 640px) {
+  .container { width: calc(100% - 28px); gap: 16px; padding-block: 24px 34px; }
+  .welcome { align-items: flex-start; padding: 22px 18px; }
+  .welcomeMark { width: 42px; height: 42px; flex-basis: 42px; font-size: 15px; }
+  .footer { align-items: flex-start; flex-direction: column; }
+}

@@ -24,12 +24,8 @@ const NAV_GROUPS: readonly AdminNavGroup[] = [
     ],
   },
   {
-    label: "GIÁM SÁT & BẢO MẬT",
-    items: [
-      { key: "logs", href: "/admin/logs", label: "Nhật ký quản trị", icon: "activity" },
-      { key: "audit", href: "/admin/audit", label: "Kiểm toán Workspace", icon: "clipboard-list" },
-      { key: "access", href: "/admin/access-log", label: "Nhật ký truy cập", icon: "shield-check" },
-    ],
+    label: "HOẠT ĐỘNG",
+    items: [{ key: "logs", href: "/admin/logs", label: "Hoạt động", icon: "activity" }],
   },
   {
     label: "HỆ THỐNG",
@@ -47,6 +43,7 @@ type AdminShellProps = {
 };
 
 export function AdminShell({ section, userId, email, title, description, children }: AdminShellProps) {
+  const activeNavKey = section === "audit" || section === "access" ? "logs" : section;
   return (
     <div className={styles.adminRoot}>
       <aside className={styles.sidebar}>
@@ -65,9 +62,9 @@ export function AdminShell({ section, userId, email, title, description, childre
                   <Link
                     key={item.key}
                     href={item.href}
-                    className={section === item.key ? `${styles.sidebarLink} ${styles.sidebarLinkActive}` : styles.sidebarLink}
+                    className={activeNavKey === item.key ? `${styles.sidebarLink} ${styles.sidebarLinkActive}` : styles.sidebarLink}
                     title={item.label}
-                    aria-current={section === item.key ? "page" : undefined}
+                    aria-current={activeNavKey === item.key ? "page" : undefined}
                   >
                     <Icon name={item.icon} size={18} />
                     <span>{item.label}</span>
@@ -120,7 +117,13 @@ export function AdminShell({ section, userId, email, title, description, childre
               <p>{description}</p>
             </div>
           </header>
-          {children}
+          {(section === "logs" || section === "audit" || section === "access") && (
+            <nav className={styles.subnav} aria-label="Các mục Hoạt động">
+              <Link className={styles.subLink} href="/admin/logs" aria-current={section === "logs" ? "page" : undefined}>Nhật ký quản trị</Link>
+              <Link className={styles.subLink} href="/admin/audit" aria-current={section === "audit" ? "page" : undefined}>Kiểm toán Workspace</Link>
+              <Link className={styles.subLink} href="/admin/access-log" aria-current={section === "access" ? "page" : undefined}>Nhật ký truy cập</Link>
+            </nav>
+          )}          {children}
         </main>
       </div>
     </div>

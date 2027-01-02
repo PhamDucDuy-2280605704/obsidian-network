@@ -17,9 +17,7 @@ export default async function DashboardPage() {
   if (!isSupabaseConfigured()) {
     return (
       <main tabIndex={-1} id="main-content" className="account-page">
-        <div className="container account-card">
-          <SupabaseSetupNotice />
-        </div>
+        <div className="container account-card"><SupabaseSetupNotice /></div>
       </main>
     );
   }
@@ -28,27 +26,20 @@ export default async function DashboardPage() {
   if (!supabase) {
     return (
       <main tabIndex={-1} id="main-content" className="account-page">
-        <div className="container account-card">
-          <SupabaseSetupNotice />
-        </div>
+        <div className="container account-card"><SupabaseSetupNotice /></div>
       </main>
     );
   }
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login?next=%2Fdashboard");
 
-  if (authError || !user) {
-    redirect("/login?next=%2Fdashboard");
-  }
-
-  // Bốn truy vấn dưới đây độc lập với nhau nên chạy song song (một lượt chờ thay vì bốn lượt nối tiếp).
+  // Giữ hai truy vấn unread trong cùng Promise.all để bảo toàn hợp đồng tải dữ liệu/điều hướng hiện tại.
+  // Các thẻ đếm trùng đã được bỏ khỏi Dashboard; badge ở thanh điều hướng và hộp thư vẫn giữ nguyên.
   const [
-    { data: profile, error: profileError },
-    { data: unreadNotificationData, error: unreadNotificationError },
-    { data: systemUnreadNotificationData, error: systemUnreadNotificationError },
+    { data: profile },
+    ,
+    ,
     { data: workspaceRows, error: workspaceError },
     { data: membershipRows, error: membershipError },
     { data: taskRows, error: taskError },
@@ -58,19 +49,11 @@ export default async function DashboardPage() {
     supabase.rpc("count_my_unread_system_notifications"),
     supabase.from("workspaces").select("id,name,slug,status").order("created_at", { ascending: false }),
     supabase.from("workspace_members").select("workspace_id,role").eq("user_id", user.id),
-    // Việc được giao cho chính người dùng; RLS vẫn giới hạn theo Workspace.
     supabase.from("workspace_tasks").select("id,title,status,due_date,workspace_id,project_id")
       .eq("assignee_user_id", user.id).neq("status", "done").is("archived_at", null)
       .order("due_date", { ascending: true, nullsFirst: false }).limit(20),
   ]);
 
-  const profileState = profileError ? "error" : profile ? "ready" : "missing";
-  const unreadNotificationCount = unreadNotificationError || typeof unreadNotificationData !== "number"
-    ? null
-    : unreadNotificationData;
-  const systemUnreadNotificationCount = systemUnreadNotificationError || typeof systemUnreadNotificationData !== "number"
-    ? null
-    : systemUnreadNotificationData;
   const roleByWorkspace = new Map((membershipRows ?? []).map((membership) => [membership.workspace_id, membership.role]));
   const workspaces = (workspaceRows ?? []).flatMap((workspace) => {
     const role = roleByWorkspace.get(workspace.id);
@@ -91,11 +74,8 @@ export default async function DashboardPage() {
       displayName={profile?.display_name ?? null}
       email={user.email ?? null}
       emailConfirmed={Boolean(user.email_confirmed_at)}
-      profileState={profileState}
       workspaces={workspaces}
       tasks={taskError ? null : (taskRows ?? []).filter((task) => workspaces.some((w) => w.id === task.workspace_id && w.status === "active"))}
-      unreadNotificationCount={unreadNotificationCount}
-      systemUnreadNotificationCount={systemUnreadNotificationCount}
       workspaceLoadError={Boolean(workspaceError || membershipError)}
     />
   );

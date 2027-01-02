@@ -79,13 +79,18 @@ test("UI/UX Batch 01 shares interaction tokens across the six product modules", 
   assert.match(notifications, /UI\/UX POLISH BATCH 01 — NOTIFICATIONS START/);
 });
 
-test("Dashboard visual summary uses existing workspace and unread-notification data only", async () => {
+test("Dashboard stays compact and shares the common interaction tokens", async () => {
   const shell = await read("src/components/dashboard/dashboard-shell.tsx");
-  const css = await read("src/components/dashboard/dashboard.module.css");
-  assert.match(shell, /className=\{styles\.overviewStats\}/);
-  assert.match(shell, /workspaces\.filter\(\(workspace\) => workspace\.status === "active"\)/);
-  assert.match(shell, /workspaces\.filter\(\(workspace\) => workspace\.status === "archived"\)/);
-  assert.match(shell, /unreadNotificationCount === null \? "—" : unreadNotificationCount/);
-  assert.match(css, /\.overviewStats\s*\{[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
-  assert.match(css, /@media\s*\(max-width:\s*900px\)[\s\S]*?\.overviewStats\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  const dashboard = await read("src/components/dashboard/dashboard.module.css");
+  const panels = await read("src/components/dashboard/start.module.css");
+  const foundation = await read("src/app/ui-foundation.css");
+  assert.match(shell, /className=\{start\.next\}/);
+  assert.match(shell, /className=\{start\.columns\}/);
+  assert.match(shell, /data-tour="tasks"/);
+  assert.match(shell, /data-tour="groups"/);
+  assert.doesNotMatch(shell, /overviewStats|totalUnreadNotificationCount|how-heading|account-heading/);
+  assert.match(dashboard, /--on-radius-card/);
+  assert.match(panels, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(panels, /@media \(max-width: 760px\)/);
+  assert.match(foundation, /--on-control-height:\s*44px/);
 });

@@ -8,7 +8,7 @@ Nguồn đối chiếu: `src/app`, `src/proxy.ts`, `src/lib/supabase` và server
 - User Portal và Admin Portal có login/session độc lập.
 - Proxy bảo vệ route trước khi render; Server Components và Server Actions tiếp tục xác minh identity/role.
 - RLS/RPC là lớp bảo vệ cuối cùng tại PostgreSQL.
-- Legacy aliases chuẩn hóa bằng HTTP 308, sau đó route đích vẫn áp dụng guard.
+- Legacy aliases chuẩn hóa bằng HTTP 308, sau đó route đích vẫn áp dụng guard. Menu chính chỉ hiển thị các điểm vào thường dùng; URL tương thích không được quảng bá trong điều hướng.
 
 ## Public và Auth
 
@@ -55,12 +55,12 @@ Redirect không bỏ qua authentication: route đích tiếp tục được bả
 | `/admin/workspaces`, `/admin/workspaces/[id]` | Workspace operations | `/admin/login` |
 | `/admin/notifications` | System Notifications | `/admin/login` |
 | `/admin/settings` | System settings | `/admin/login` |
-| `/admin/logs` | Admin logs | `/admin/login` |
+| `/admin/logs` | Điểm vào Hoạt động: nhật ký quản trị và liên kết sang kiểm toán/truy cập | `/admin/login` |
 | `/admin/audit` | Audit events | `/admin/login` |
 | `/admin/access-log` | Access log | `/admin/login` |
 | `/admin/profile` | Admin profile | `/admin/login` |
 
-User thường không được cấp Platform Admin bằng metadata hoặc client form. Platform Admin và Workspace roles là hai miền quyền độc lập.
+Menu Admin chỉ có một mục **Hoạt động**; từ `/admin/logs` vẫn mở được hai trang chuyên biệt `/admin/audit` và `/admin/access-log`. Các URL chuyên biệt được giữ nguyên để bảo toàn bookmark và phân trang. User thường không được cấp Platform Admin bằng metadata hoặc client form. Platform Admin và Workspace roles là hai miền quyền độc lập.
 
 ## Auth API
 

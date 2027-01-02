@@ -413,48 +413,9 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
           </section>
         )}
 
-          <footer className={styles.footer}><Link href="/workspace">← Danh sách Workspace</Link><Link href="/dashboard">Tổng quan tài khoản</Link></footer>
+          <footer className={styles.footer}><Link href="/workspace">← Danh sách Workspace</Link><Link href="/overview">Tổng quan tài khoản</Link></footer>
         </div>
 
-        <aside className={styles.rightRail} aria-label="Thông tin và quyền truy cập Workspace">
-          <section className={styles.contextCard}>
-            <div className={styles.contextHeader}>
-              <span className={styles.contextEyebrow}>TỔNG QUAN WORKSPACE</span>
-              <span className={workspace.status === "active" ? styles.contextActive : styles.contextArchived}>
-                <i aria-hidden="true" />
-                {workspace.status === "active" ? "Đang hoạt động" : "Đã lưu trữ"}
-              </span>
-            </div>
-            <h2>{workspace.name}</h2>
-            <p className={styles.contextDescription}>{workspace.description || "Workspace chưa có mô tả."}</p>
-            <dl className={styles.contextFacts}>
-              <div><dt>Vai trò của bạn</dt><dd>{isOwner ? "Owner" : membership.role === "member" ? "Member" : "Viewer"}</dd></div>
-              <div><dt>Thành viên</dt><dd>{members.length}</dd></div>
-              <div><dt>Ngày tạo</dt><dd>{displayDate(workspace.created_at)}</dd></div>
-              <div><dt>Đường dẫn</dt><dd>/{workspace.slug}</dd></div>
-              <div><dt>Mã Workspace</dt><dd>{workspace.id.slice(0, 8)}…</dd></div>
-            </dl>
-          </section>
-
-          <section className={styles.contextCard}>
-            <span className={styles.contextEyebrow}>QUYỀN TRUY CẬP</span>
-            <div className={styles.contextRole}>{isOwner ? "Workspace Owner" : membership.role === "member" ? "Workspace Member" : "Workspace Viewer"}</div>
-            <p className={styles.contextDescription}>
-              {isOwner
-                ? "Bạn có quyền quản trị Workspace: cập nhật thông tin, quản lý thành viên, lời mời và trạng thái lưu trữ."
-                : "Các cài đặt và thao tác quản trị trên trang này chỉ hiển thị với Owner. Liên hệ Owner khi cần thay đổi thông tin hoặc quyền truy cập."}
-            </p>
-          </section>
-
-          {isOwner && workspace.status === "active" && (
-            <section className={styles.contextTip}>
-              <span className={styles.contextEyebrow}>QUY ĐỊNH LỜI MỜI</span>
-              <h3>Quy tắc lời mời</h3>
-              <p>Lời mời có hiệu lực 7 ngày. Người nhận phải đăng nhập bằng đúng email đã xác minh trùng với địa chỉ được mời.</p>
-              <a href="#workspace-invitations">Đi đến quản lý lời mời <span aria-hidden="true">↗</span></a>
-            </section>
-          )}
-        </aside>
       </div>
     </main>
     </>
