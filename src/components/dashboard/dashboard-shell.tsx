@@ -36,13 +36,15 @@ export function DashboardShell({
   const activeWorkspaces = workspaces.filter((workspace) => workspace.status === "active");
   const firstWorkspace = activeWorkspaces[0];
   const nextTask = tasks?.[0];
+  // Nếu khối ưu tiên đang báo lỗi Workspace thì không bỏ task đầu tiên khỏi danh sách.
+  const otherTasks = tasks === null ? [] : (workspaceLoadError ? tasks : tasks.slice(1)).slice(0, 5);
   const projectsOf = (id: string) => `/workspace/${id}/projects`;
 
   // Chỉ một hành động ưu tiên; các lối vào thường dùng nằm ở hai danh sách bên dưới.
   const next = workspaceLoadError
     ? { title: "Chưa tải được Workspace", text: "Hãy tải lại trang sau ít phút. Quyền truy cập vẫn được kiểm tra ở từng trang đích.", href: "/overview", action: "Tải lại" }
     : tasks === null
-      ? { title: "Chưa tải được việc của bạn", text: "Dữ liệu công việc tạm thời chưa sẵn sàng. Bạn vẫn có thể mở Workspace để tiếp tục.", href: firstWorkspace ? `/workspace/${firstWorkspace.id}` : "/workspace", action: "Mở Workspace" }
+      ? { title: "Chưa tải được việc của bạn", text: "Dữ liệu công việc tạm thời chưa sẵn sàng. Hãy tải lại trang để thử lại.", href: "/overview", action: "Tải lại" }
       : nextTask
         ? { title: nextTask.title, text: "Công việc được giao có hạn gần nhất. Mở bảng Project để cập nhật tiến độ.", href: `${projectsOf(nextTask.workspace_id)}/${nextTask.project_id}`, action: "Mở công việc" }
         : !emailConfirmed
@@ -82,7 +84,8 @@ export function DashboardShell({
               </div>
               {tasks === null ? <p role="alert" className={start.emptyText}>Chưa tải được danh sách công việc. Hãy thử tải lại.</p>
                 : tasks.length === 0 ? <p className={start.emptyText}>Chưa có công việc nào được giao cho bạn.</p>
-                : tasks.slice(0, 5).map((task) => (
+                : otherTasks.length === 0 ? <p className={start.emptyText}>Việc ưu tiên đã hiển thị ở trên; hiện không còn công việc nào khác.</p>
+                : otherTasks.map((task) => (
                   <Link className={start.row} key={task.id} href={`${projectsOf(task.workspace_id)}/${task.project_id}`}>
                     <strong>{task.title}</strong>
                     <small>{task.status === "blocked" ? "Đang bị chặn" : task.status === "in_progress" ? "Đang thực hiện" : "Cần thực hiện"}{task.due_date ? ` · Hạn ${task.due_date.split("-").reverse().join("/")}` : ""}</small>
@@ -103,13 +106,16 @@ export function DashboardShell({
                     <small>{workspace.role === "owner" ? "Owner" : workspace.role === "member" ? "Member" : "Viewer"}{workspace.status === "archived" ? " · Đã lưu trữ" : " · Đang hoạt động"}</small>
                   </Link>
                 ))}
-              <Link className={start.more} href="/workspace">Xem tất cả Workspace <span aria-hidden="true">→</span></Link>
+              {workspaces.length > 5 && (
+                <Link className={start.more} href="/workspace">
+                  Xem tất cả Workspace ({workspaces.length}) <span aria-hidden="true">→</span>
+                </Link>
+              )}
             </section>
           </div>
 
           <footer className={styles.footer}>
             <span>OBSIDIAN NETWORK</span>
-            <Link href="/workspace">Quản lý Workspace</Link>
           </footer>
         </div>
       </main>

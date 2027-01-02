@@ -113,3 +113,30 @@ test("Workspace detail avoids a duplicate context rail and keeps its role-aware 
   assert.match(page, /workspace-lifecycle/);
   assert.match(css, /grid-template-columns: minmax\(205px, 235px\) minmax\(0, 1fr\)/);
 });
+
+// OBSIDIAN NAVIGATION DEDUP R5 — WORKSPACE / PROJECT REGRESSION
+
+test("Workspace list and detail expose one directory entry and avoid duplicate switchers", async () => {
+  const list = await read("src/app/workspaces/page.tsx");
+  const detail = await read("src/app/workspaces/[workspaceId]/page.tsx");
+  assert.doesNotMatch(list, /WorkspaceSwitcher|WorkspaceSwitcherItem/);
+  assert.match(list, /<WorkspaceList workspaces=\{workspaces\} \/>/);
+  assert.doesNotMatch(detail, /WorkspaceSwitcher|switcherRows|switcherMemberships|switcherWorkspaces/);
+  assert.doesNotMatch(detail, /Tất cả Workspace|Danh sách Workspace <span/);
+  assert.equal((detail.match(/href="\/workspace"/g) ?? []).length, 0, "Workspace detail dùng thanh điều hướng chung để về danh sách");
+  assert.doesNotMatch(detail, /href="\/overview"/, "footer không lặp lại điều hướng tổng quan");
+  assert.match(detail, /workspace-members|workspace-settings|workspace-invitations|workspace-ownership|workspace-lifecycle/);
+});
+
+test("Projects pages use breadcrumb as the single parent-navigation control", async () => {
+  const projects = await read("src/app/workspaces/[workspaceId]/projects/page.tsx");
+  const project = await read("src/app/workspaces/[workspaceId]/projects/[projectId]/page.tsx");
+  assert.doesNotMatch(projects, /href="\/workspace">Workspaces/);
+  assert.match(projects, /<Link href=\{`\/workspace\/\$\{workspaceId\}`}\>\{workspace\.name\}<\/Link>/);
+  const projectsHeader = projects.slice(projects.indexOf('<header className={styles.header}>'), projects.indexOf('<section className={styles.stats}'));
+  assert.doesNotMatch(projectsHeader, /Quay lại Workspace/);
+  assert.doesNotMatch(projects, /Mở Project/);
+  assert.match(projects, /<h3><Link href=\{`\/workspace\/\$\{workspaceId\}\/projects\/\$\{project\.project_id\}`}\>\{project\.name\}<\/Link><\/h3>/);
+  assert.doesNotMatch(project, /href="\/workspace">Workspaces|Tất cả Project/);
+  assert.match(project, /<Link href=\{`\/workspace\/\$\{workspaceId\}\/projects`\}>Projects & Tasks<\/Link>/);
+});

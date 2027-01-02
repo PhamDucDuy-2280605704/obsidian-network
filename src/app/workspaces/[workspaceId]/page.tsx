@@ -17,7 +17,7 @@ import {
   updateWorkspaceDetailsAction,
 } from "@/app/actions/workspaces";
 import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
-import { WorkspaceSwitcher, type WorkspaceSwitcherItem } from "@/components/workspaces/workspace-switcher";
+
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import styles from "./workspace.module.css";
@@ -125,13 +125,11 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect(`/login?next=${encodeURIComponent(`/workspace/${workspaceId}`)}`);
 
-  // Năm truy vấn độc lập nên chạy song song. Quyền truy cập vẫn được kiểm tra ngay sau đó (notFound) và
+  // Ba truy vấn độc lập chạy song song. Quyền truy cập được kiểm tra ngay sau đó (notFound) và
   // list_workspace_members tự từ chối người không phải thành viên ở phía database (lỗi 42501, kết quả bị bỏ).
   const [
     { data: workspace, error: workspaceError },
     { data: membership },
-    { data: switcherRows, error: switcherWorkspaceError },
-    { data: switcherMemberships, error: switcherMembershipError },
     { data: memberData, error: membersError },
   ] = await Promise.all([
     supabase
@@ -145,8 +143,6 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
       .eq("workspace_id", workspaceId)
       .eq("user_id", user.id)
       .maybeSingle(),
-    supabase.from("workspaces").select("id,name,slug,status").order("created_at", { ascending: false }),
-    supabase.from("workspace_members").select("workspace_id,role").eq("user_id", user.id),
     supabase.rpc("list_workspace_members", { p_workspace_id: workspaceId }),
   ]);
   // Lỗi dịch vụ khác với "không tồn tại": không hiển thị 404 khi chỉ là sự cố tạm thời.
@@ -162,7 +158,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
                 "Không thể tải Workspace lúc này. Hãy thử lại sau ít phút.",
               )}
             </p>
-            <p><Link href="/workspace">← Danh sách Workspace</Link></p>
+
           </div>
         </main>
       </>
@@ -170,19 +166,6 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
   }
   if (!workspace) notFound();
   if (!membership || !["owner", "member", "viewer"].includes(membership.role)) notFound();
-  const switcherLoadError = Boolean(switcherWorkspaceError || switcherMembershipError);
-  const switcherRoleByWorkspace = new Map((switcherMemberships ?? []).map((row) => [row.workspace_id, row.role]));
-  const switcherWorkspaces: WorkspaceSwitcherItem[] = (switcherRows ?? []).flatMap((row) => {
-    const role = switcherRoleByWorkspace.get(row.id);
-    if (role !== "owner" && role !== "member" && role !== "viewer") return [];
-    return [{
-      id: row.id,
-      name: row.name,
-      slug: row.slug,
-      status: row.status as "active" | "archived",
-      role,
-    }];
-  });
 
   const members = (memberData ?? []) as MemberRow[];
   const isOwner = membership.role === "owner";
@@ -253,7 +236,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
           <div className={styles.railFooter}>
             <span className={styles.railFooterLabel}>VAI TRÒ CỦA BẠN</span>
             <strong>{isOwner ? "Owner" : membership.role === "member" ? "Member" : "Viewer"}</strong>
-            <Link href="/workspace">Danh sách Workspace <span aria-hidden="true">↗</span></Link>
+
           </div>
         </aside>
 
@@ -266,14 +249,12 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
           </div>
           <div className={styles.headerActions}>
             <span className={workspace.status === "active" ? styles.activeStatus : styles.archivedStatus}>{workspace.status === "active" ? "ĐANG HOẠT ĐỘNG" : "ĐÃ LƯU TRỮ"}</span>
-            <Link href="/workspace" className="button button--outline button--small">Tất cả Workspace</Link>
+
           </div>
         </header>
 
         {notice && <p className={`auth-feedback auth-feedback--${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}>{notice.text}</p>}
 
-        {switcherLoadError && <p className="auth-feedback auth-feedback--error" role="alert">Không thể tải danh sách Workspace để chuyển ngữ cảnh. Trang hiện tại vẫn được giới hạn theo membership của bạn.</p>}
-        {!switcherLoadError && <WorkspaceSwitcher workspaces={switcherWorkspaces} currentWorkspaceId={workspaceId} />}
 
         <section id="workspace-summary" className={styles.identityCard}>
           <div><span className={styles.label}>VAI TRÒ CỦA BẠN</span><strong>{isOwner ? "Owner" : membership.role === "member" ? "Member" : "Viewer"}</strong><small>Tham gia từ {displayDate(membership.joined_at)}</small></div>
@@ -413,7 +394,7 @@ async function WorkspaceDetailPageContent({ params, searchParams }: PageProps) {
           </section>
         )}
 
-          <footer className={styles.footer}><Link href="/workspace">← Danh sách Workspace</Link><Link href="/overview">Tổng quan tài khoản</Link></footer>
+
         </div>
 
       </div>

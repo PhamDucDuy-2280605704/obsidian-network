@@ -130,7 +130,6 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
       <main id="main-content" tabIndex={-1} className={`account-page ${styles.page}`}>
         <div className={styles.container}>
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-            <Link href="/workspace">Workspaces</Link><span aria-hidden="true">/</span>
             <Link href={`/workspace/${workspaceId}`}>{workspace.name}</Link><span aria-hidden="true">/</span>
             <span aria-current="page">Projects & Tasks</span>
           </nav>
@@ -145,7 +144,7 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
               <span className={workspace.status === "active" ? styles.activeBadge : styles.archivedBadge}>
                 {workspace.status === "active" ? "WORKSPACE ACTIVE" : "WORKSPACE ARCHIVED"}
               </span>
-              <Link className={styles.secondaryButton} href={`/workspace/${workspaceId}`}>Quay lại Workspace</Link>
+
             </div>
           </header>
 
@@ -205,7 +204,6 @@ async function ProjectsPageContent({ params, searchParams }: PageProps) {
                     <div className={styles.progressTrack} role="progressbar" aria-label={`Tiến độ ${project.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div>
                     <div className={styles.cardFooter}>
                       <span>Cập nhật {new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(new Date(project.updated_at))}</span>
-                      <Link href={`/workspace/${workspaceId}/projects/${project.project_id}`}>Mở Project <span aria-hidden="true">↗</span></Link>
                     </div>
                   </article>
                 );

@@ -10,10 +10,7 @@ import {
   WorkspaceList,
   type WorkspaceListItem,
 } from "@/components/workspaces/workspace-list";
-import {
-  WorkspaceSwitcher,
-  type WorkspaceSwitcherItem,
-} from "@/components/workspaces/workspace-switcher";
+
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { PrivateTopbar } from "@/components/private/private-topbar";
@@ -207,9 +204,6 @@ async function WorkspacesPageContent({ searchParams }: PageProps) {
             </li>
           </ul>
 
-          <WorkspaceSwitcher
-            workspaces={workspaces as WorkspaceSwitcherItem[]}
-          />
 
           <div className={pageStyles.split}>
             <WorkspaceList workspaces={workspaces} />

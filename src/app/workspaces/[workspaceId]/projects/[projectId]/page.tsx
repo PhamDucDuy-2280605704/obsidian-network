@@ -231,7 +231,6 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
       <main id="main-content" tabIndex={-1} className={`account-page ${styles.page}`}>
         <div className={styles.container}>
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-            <Link href="/workspace">Workspaces</Link><span aria-hidden="true">/</span>
             <Link href={`/workspace/${workspaceId}`}>{workspace.name}</Link><span aria-hidden="true">/</span>
             <Link href={`/workspace/${workspaceId}/projects`}>Projects & Tasks</Link><span aria-hidden="true">/</span>
             <span aria-current="page">{project.name}</span>
@@ -247,7 +246,7 @@ async function ProjectDetailContent({ params, searchParams }: PageProps) {
               <span className={project.status === "active" ? styles.activeBadge : project.status === "completed" ? styles.completedBadge : styles.archivedBadge}>
                 {project.status === "active" ? "ĐANG THỰC HIỆN" : project.status === "completed" ? "HOÀN THÀNH" : "ĐÃ LƯU TRỮ"}
               </span>
-              <Link className={styles.secondaryButton} href={`/workspace/${workspaceId}/projects`}>Tất cả Project</Link>
+
             </div>
           </header>
 

@@ -76,3 +76,23 @@ test("Dashboard legacy URL still canonicalizes while the current URL remains pro
   assert.match(smoke, /checkProtected\("\/overview"\)/);
   assert.match(proxy, /if \(pathname === "\/dashboard"\) return `\/overview\$\{search\}`/);
 });
+
+// OBSIDIAN NAVIGATION DEDUP R5 — DASHBOARD REGRESSION
+
+test("Dashboard không lặp liên kết Workspace và không hiển thị lại việc ưu tiên trong danh sách", async () => {
+  const shell = await read("src/components/dashboard/dashboard-shell.tsx");
+  const thresholdMatch = shell.match(/workspaces\.length > (\d+)/);
+  assert.ok(thresholdMatch, "phải có ngưỡng hiển thị liên kết danh sách đầy đủ");
+  const threshold = Number(thresholdMatch[1]);
+  assert.equal(threshold, 5);
+  assert.deepEqual([0, 1, 5, 6].map((count) => count > threshold), [false, false, false, true]);
+  assert.match(shell, /workspaces\.slice\(0, 5\)/, "Dashboard chỉ hiển thị tối đa 5 Workspace");
+  assert.match(shell, /workspaces\.length === 0/, "trạng thái 0 Workspace vẫn có empty state");
+  assert.match(shell, /Xem tất cả Workspace \(\{workspaces\.length\}\)/);
+  assert.equal((shell.match(/href="\/workspace"/g) ?? []).length, 1, "Dashboard chỉ có một liên kết trực tiếp tới danh sách Workspace");
+  assert.doesNotMatch(shell, /<footer[\s\S]*?href="\/workspace"/, "footer không lặp lại liên kết Workspace");
+  assert.match(shell, /const otherTasks = tasks === null \? \[\] : \(workspaceLoadError \? tasks : tasks\.slice\(1\)\)\.slice\(0, 5\)/);
+  assert.match(shell, /otherTasks\.length === 0[\s\S]*?Việc ưu tiên đã hiển thị ở trên/);
+  assert.match(shell, /otherTasks\.map\(\(task\) =>/);
+  assert.match(shell, /tasks === null[\s\S]*?href: "\/overview", action: "Tải lại"/);
+});
