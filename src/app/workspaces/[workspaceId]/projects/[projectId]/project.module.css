@@ -133,3 +133,166 @@ button.primaryButton { background: var(--on-grad); color: #fff; }
 .projectReactivateButton small { color:#c4b8ed; font-size:10px; font-weight:650; }
 .projectReactivateButton:hover { border-color:rgba(181,140,255,.68); background:linear-gradient(115deg,rgba(157,124,255,.32),rgba(110,158,246,.25)); }
 @media (max-width:720px) { .projectReactivateNotice { align-items:stretch; flex-direction:column; } .projectReactivateForm,.projectReactivateButton { width:100%; } }
+/* OBSIDIAN COMPACT PROJECT ARCHIVE UI v1.0.6
+   Presentation-only layer: keeps all existing JSX, forms, Server Actions and RPCs. */
+
+/* Keep the user's role visible, remove the large explanatory panel. */
+.roleGuide {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.roleGuide > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.roleGuide .eyebrow,
+.roleGuide p,
+.roleGuide ul {
+  display: none;
+}
+.roleGuide h2 {
+  margin: 0;
+  color: #c9c1e8;
+  font-size: var(--on-size-caption);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Column headings already contain live task counts, so the second summary row is redundant. */
+.summary {
+  display: none !important;
+}
+
+/* Status notices become short inline messages, not another large card. */
+.lockNotice {
+  margin: 10px 0 0;
+  padding: 7px 10px;
+  border: 0;
+  border-left: 2px solid rgba(255, 194, 122, .48);
+  border-radius: 0;
+  background: rgba(209, 140, 62, .055);
+  color: #e8c99d;
+  line-height: 1.5;
+}
+
+/* Project settings and Add Task are compact action chips until opened. */
+.projectSettings,
+.createTask {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  margin: 12px 8px 0 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  vertical-align: top;
+}
+.projectSettings > summary,
+.createTask > summary {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid rgba(181, 140, 255, .24);
+  border-radius: 9px;
+  background: rgba(181, 140, 255, .075);
+  color: #d8cff5;
+  font-size: var(--on-size-caption);
+  font-weight: 750;
+}
+.projectSettings[open],
+.createTask[open] {
+  display: block;
+  width: 100%;
+  margin-right: 0;
+}
+.projectSettings[open] > summary,
+.createTask[open] > summary {
+  margin-bottom: 7px;
+}
+.settingsForm,
+.taskForm {
+  max-width: 860px;
+  padding: 12px;
+  border: 1px solid rgba(169, 180, 211, .12);
+  border-radius: 11px;
+  background: rgba(16, 21, 34, .58);
+}
+
+/* Make the board the visual focus. */
+.boardHeading {
+  align-items: center;
+  margin: 20px 0 10px;
+}
+.boardHeading h2 {
+  font-size: 21px;
+}
+.boardTools {
+  gap: 7px;
+}
+.viewFilters {
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.column {
+  min-height: 210px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(17, 22, 35, .66);
+}
+.taskList {
+  gap: 8px;
+  padding-top: 9px;
+}
+.taskCard {
+  padding: 10px;
+  border-radius: 9px;
+  background: rgba(25, 31, 47, .78);
+}
+.taskEditor {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+.taskEditor > summary {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  padding: 5px 8px;
+  border: 1px solid rgba(181, 140, 255, .16);
+  border-radius: 7px;
+  background: rgba(181, 140, 255, .055);
+}
+.footerNote {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .roleGuide {
+    margin-top: 8px;
+  }
+  .projectSettings,
+  .createTask {
+    margin-top: 10px;
+  }
+  .projectSettings[open],
+  .createTask[open] {
+    width: 100%;
+  }
+  .boardHeading {
+    gap: 10px;
+    margin-top: 16px;
+  }
+}

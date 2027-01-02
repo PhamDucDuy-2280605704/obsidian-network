@@ -78,3 +78,31 @@ test("Board communicates Owner, Member and Viewer rights and separates completed
   assert.match(rbac, /Sửa tiêu đề, mô tả, người phụ trách, ưu tiên và hạn Task/);
   assert.match(rbac, /Member là người thực hiện/);
 });
+
+test("Project Archive compact UI reduces duplicate panels and preserves lifecycle actions", async () => {
+  const css = await read("src/app/workspaces/[workspaceId]/projects/[projectId]/project.module.css");
+  const board = await read("src/app/workspaces/[workspaceId]/projects/[projectId]/page.tsx");
+
+  assert.match(css, /OBSIDIAN COMPACT PROJECT ARCHIVE UI v1\.0\.6/);
+  assert.match(css, /\.roleGuide\s*\{[\s\S]*?display:\s*flex/);
+  assert.match(css, /\.summary\s*\{\s*display:\s*none !important;/);
+  assert.match(css, /\.projectSettings\s*,\s*\.createTask\s*\{/);
+  assert.match(css, /\.footerNote\s*\{\s*display:\s*none;/);
+
+  // These are presentation-only assertions: existing lifecycle actions and
+  // server boundaries must remain in place after the CSS update.
+  for (const marker of [
+    "archiveWorkspaceTaskAction",
+    "restoreWorkspaceTaskAction",
+    "updateWorkspaceProjectAction",
+    "project.status === \"completed\"",
+    "archived_at",
+  ]) assert.ok(board.includes(marker), `Project Archive behavior must remain: ${marker}`);
+  for (const selector of [
+    ".projectReopenButton",
+    ".projectCompleteButton",
+    ".completeTaskButton",
+    ".reopenTaskButton",
+    ".archivedLabel",
+  ]) assert.ok(css.includes(selector), `Existing lifecycle styling must remain: ${selector}`);
+});
